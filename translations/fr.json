@@ -253,5 +253,7 @@
   "offres_error_description_long": "La description ne peut pas dépasser {max} caractères.",
   "offres_error_language": "Choisissez une langue dans la liste.",
   "offres_error_salary": "Le salaire doit être un nombre entier positif, par exemple 150000.",
-  "offres_company_only_text": "Les offres d'emploi sont gérées par les comptes des entreprises clientes."
+  "offres_company_only_text": "Les offres d'emploi sont gérées par les comptes des entreprises clientes.",
+  "offres_intro": "Créez, modifiez et fermez les offres d'emploi de votre entreprise.",
+  "espace_breadcrumb_label": "Fil d'Ariane"
 }

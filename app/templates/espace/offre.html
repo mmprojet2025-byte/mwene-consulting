@@ -1,23 +1,33 @@
 {% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
 {# Détail d'une offre de l'entreprise du compte connecté (sinon 404, voir routes.py). #}
 {% set robots = "noindex, nofollow" %}
 
 {% block title %}{{ offre.titre }} — Mwene Consulting{% endblock %}
 
 {% block content %}
-<section aria-labelledby="offer-title" class="section">
-<div class="container" style="max-width:800px;">
-<p><a href="{{ url_for('espace.offres') }}">{{ t('offres_back_to_list') }}</a></p>
+<section aria-labelledby="offer-title" class="espace">
+<div class="container">
+{% set liste = url_for('espace.offres') %}
+{{ nav.fil([
+  (t('nav_home'), url_for('vitrine.accueil', lang=lang)),
+  (t('espace_dashboard_title'), url_for('espace.tableau_de_bord')),
+  (t('offres_title'), liste),
+  (offre.titre, None),
+], liste, t('offres_back_to_list')) }}
 
-{% for categorie, cle in get_flashed_messages(with_categories=true) %}
-<p class="form-hint" role="status">{{ t(cle) }}</p>
-{% endfor %}
-
+<div class="espace-head">
+<div class="espace-head__title">
 <h1 id="offer-title">{{ offre.titre }}</h1>
+<span class="badge badge--{{ offre.statut }}">{{ t('offres_status_' ~ offre.statut) }}</span>
+</div>
+<a class="btn btn--primary" href="{{ url_for('espace.modifier_offre', id_offre=offre.id) }}">{{ t('offres_edit') }}</a>
+</div>
 
-<dl>
-<dt>{{ t('offres_col_status') }}</dt>
-<dd>{{ t('offres_status_' ~ offre.statut) }}</dd>
+{{ nav.messages_flash() }}
+
+<div class="card">
+<dl class="espace-details">
 <dt>{{ t('offres_language_label') }}</dt>
 <dd>{{ t('language_' ~ offre.langue) }}</dd>
 <dt>{{ t('offres_salary_label') }}</dt>
@@ -25,20 +35,23 @@
 <dt>{{ t('offres_col_created') }}</dt>
 <dd>{{ offre.cree_le.strftime('%Y-%m-%d') }}</dd>
 </dl>
+</div>
 
+<div class="card">
 <h2>{{ t('offres_description_label') }}</h2>
-{# pre-line : les retours à la ligne saisis sont conservés, sans HTML. #}
-<p style="white-space:pre-line;">{{ offre.description }}</p>
-
-<p><a class="btn btn--primary" href="{{ url_for('espace.modifier_offre', id_offre=offre.id) }}">{{ t('offres_edit') }}</a></p>
+{# espace-text (pre-line) : les retours à la ligne saisis sont conservés, sans HTML. #}
+<p class="espace-text">{{ offre.description }}</p>
+</div>
 
 {% if offre.est_ouverte %}
+<div class="card">
 {# Fermeture par un formulaire POST avec jeton CSRF, et non par un simple lien. #}
 <form action="{{ url_for('espace.fermer_offre', id_offre=offre.id) }}" method="post">
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
 <p class="form-hint">{{ t('offres_close_hint') }}</p>
 <button class="btn btn--outline" type="submit">{{ t('offres_close') }}</button>
 </form>
+</div>
 {% endif %}
 </div>
 </section>

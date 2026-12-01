@@ -1,51 +1,64 @@
 {% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
 {# Administration Mwene : entreprises clientes et leurs comptes (réservé à is_admin). #}
 {% set robots = "noindex, nofollow" %}
 
 {% block title %}{{ t('meta_title_admin') }}{% endblock %}
 
 {% block content %}
-<section aria-labelledby="admin-title" class="section">
-<div class="container" style="max-width:800px;">
-<h1 id="admin-title">{{ t('admin_title') }}</h1>
-<p>{{ t('admin_intro') }}</p>
-<p><a href="{{ url_for('espace.tableau_de_bord') }}">{{ t('espace_back_to_dashboard') }}</a></p>
+<section aria-labelledby="admin-title" class="espace">
+<div class="container">
+{% set tableau_de_bord = url_for('espace.tableau_de_bord') %}
+{{ nav.fil([
+  (t('nav_home'), url_for('vitrine.accueil', lang=lang)),
+  (t('espace_dashboard_title'), tableau_de_bord),
+  (t('admin_title'), None),
+], tableau_de_bord, t('espace_back_to_dashboard')) }}
 
-{% for categorie, cle in get_flashed_messages(with_categories=true) %}
-<p class="form-hint" role="status">{{ t(cle) }}</p>
-{% endfor %}
+<div class="espace-head">
+<div>
+<h1 id="admin-title">{{ t('admin_title') }}</h1>
+<p class="espace-intro">{{ t('admin_intro') }}</p>
+</div>
+</div>
+
+{{ nav.messages_flash() }}
 
 {# --- Liste des entreprises --- #}
+<div class="card">
 <h2>{{ t('admin_companies_title') }}</h2>
 {% if entreprises %}
-<table>
+<table class="table table--stack">
 <thead>
 <tr><th scope="col">{{ t('admin_col_name') }}</th><th scope="col">{{ t('admin_col_country') }}</th><th scope="col">{{ t('admin_col_accounts') }}</th></tr>
 </thead>
 <tbody>
 {% for entreprise in entreprises %}
 <tr>
-<td>{{ entreprise.nom }}</td>
-<td>{{ entreprise.country.nom(lang) }}</td>
-<td>
+<td data-label="{{ t('admin_col_name') }}"><strong>{{ entreprise.nom }}</strong></td>
+<td data-label="{{ t('admin_col_country') }}">{{ entreprise.country.nom(lang) }}</td>
+<td data-label="{{ t('admin_col_accounts') }}">
+<div>
 {{ entreprise.users | length }}
 {% if entreprise.users %}
 <ul>{% for compte in entreprise.users | sort(attribute='email') %}<li>{{ compte.email }}</li>{% endfor %}</ul>
 {% endif %}
+</div>
 </td>
 </tr>
 {% endfor %}
 </tbody>
 </table>
 {% else %}
-<p>{{ t('admin_no_company') }}</p>
+<p class="empty-state">{{ t('admin_no_company') }}</p>
 {% endif %}
+</div>
 
+<div class="espace-grid">
 {# --- Nouvelle entreprise --- #}
+<div class="card">
 <h2 id="new-company-title">{{ t('admin_new_company_title') }}</h2>
-{% for cle in erreurs_entreprise %}
-<p class="form-error visible" role="alert">{{ t(cle) }}</p>
-{% endfor %}
+{{ nav.erreurs(erreurs_entreprise) }}
 <form action="{{ url_for('espace.creer_entreprise') }}" aria-labelledby="new-company-title" method="post">
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
 <div class="form-group">
@@ -62,13 +75,13 @@
 </div>
 <button class="btn btn--primary" type="submit">{{ t('admin_create_company_submit') }}</button>
 </form>
+</div>
 
 {# --- Nouveau compte d'entreprise --- #}
+<div class="card">
 <h2 id="new-user-title">{{ t('admin_new_user_title') }}</h2>
 {% if entreprises %}
-{% for cle in erreurs_compte %}
-<p class="form-error visible" role="alert">{{ t(cle) | replace('{min}', longueur_min | string) }}</p>
-{% endfor %}
+{{ nav.erreurs(erreurs_compte, {'admin_error_password_short': {'{min}': longueur_min}}) }}
 <form action="{{ url_for('espace.creer_compte') }}" aria-labelledby="new-user-title" method="post">
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
 <div class="form-group">
@@ -92,8 +105,10 @@
 <button class="btn btn--primary" type="submit">{{ t('admin_create_user_submit') }}</button>
 </form>
 {% else %}
-<p>{{ t('admin_need_company_first') }}</p>
+<p class="empty-state">{{ t('admin_need_company_first') }}</p>
 {% endif %}
+</div>
+</div>
 </div>
 </section>
 {% endblock %}

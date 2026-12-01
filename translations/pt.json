@@ -253,5 +253,7 @@
   "offres_error_description_long": "A descrição não pode ter mais de {max} caracteres.",
   "offres_error_language": "Escolha um idioma da lista.",
   "offres_error_salary": "O salário deve ser um número inteiro positivo, por exemplo 150000.",
-  "offres_company_only_text": "As ofertas de emprego são geridas pelas contas das empresas clientes."
+  "offres_company_only_text": "As ofertas de emprego são geridas pelas contas das empresas clientes.",
+  "offres_intro": "Crie, edite e feche as ofertas de emprego da sua empresa.",
+  "espace_breadcrumb_label": "Navegação estrutural"
 }

@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {# Page d'erreur de l'Espace Recrutement : 403 (réservé aux admins, ou aux comptes
-   d'entreprise via entreprise_requise), 429 (trop de tentatives) et 400 (jeton CSRF). cle_titre et cle_texte sont des clés de traduction
-   données par create_app(). Lien de retour : vers la connexion, sauf si
-   endpoint_retour et cle_retour sont précisés. #}
+   d'entreprise via entreprise_requise), 429 (trop de tentatives) et 400 (jeton CSRF).
+   cle_titre et cle_texte sont des clés de traduction données par create_app().
+   Lien de retour : vers la connexion, sauf si endpoint_retour et cle_retour sont précisés. #}
 {% set endpoint_retour = endpoint_retour | default('espace.connexion') %}
 {% set cle_retour = cle_retour | default('espace_back_to_login') %}
 {% set robots = "noindex, nofollow" %}
@@ -10,11 +10,13 @@
 {% block title %}{{ t(cle_titre) }} — Mwene Consulting{% endblock %}
 
 {% block content %}
-<section aria-labelledby="error-title" class="section">
-<div class="container" style="max-width:480px;">
+<section aria-labelledby="error-title" class="espace espace--narrow">
+<div class="container">
+<div class="card card--center">
 <h1 id="error-title">{{ t(cle_titre) }}</h1>
-<p>{{ t(cle_texte) }}</p>
-<a class="btn btn--primary" href="{{ url_for(endpoint_retour, lang=lang) }}">{{ t(cle_retour) }}</a>
+<p class="espace-intro">{{ t(cle_texte) }}</p>
+<a class="btn btn--primary mt-24" href="{{ url_for(endpoint_retour, lang=lang) }}">{{ t(cle_retour) }}</a>
+</div>
 </div>
 </section>
 {% endblock %}

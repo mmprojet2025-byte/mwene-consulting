@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
 {# Formulaire d'offre : création (offre = None) ou modification d'une offre existante.
    « saisie » contient les valeurs à afficher dans les champs. #}
 {% set robots = "noindex, nofollow" %}
@@ -7,19 +8,29 @@
 {% block title %}{{ t(cle_titre) }} — Mwene Consulting{% endblock %}
 
 {% block content %}
-<section aria-labelledby="offer-form-title" class="section">
-<div class="container" style="max-width:800px;">
+<section aria-labelledby="offer-form-title" class="espace">
+<div class="container">
+{% set etapes = [
+  (t('nav_home'), url_for('vitrine.accueil', lang=lang)),
+  (t('espace_dashboard_title'), url_for('espace.tableau_de_bord')),
+  (t('offres_title'), url_for('espace.offres')),
+] %}
 {% if offre %}
-<p><a href="{{ url_for('espace.voir_offre', id_offre=offre.id) }}">{{ t('offres_back_to_offer') }}</a></p>
+{% set detail = url_for('espace.voir_offre', id_offre=offre.id) %}
+{{ nav.fil(etapes + [(offre.titre, detail), (t(cle_titre), None)], detail, t('offres_back_to_offer')) }}
 {% else %}
-<p><a href="{{ url_for('espace.offres') }}">{{ t('offres_back_to_list') }}</a></p>
+{{ nav.fil(etapes + [(t(cle_titre), None)], url_for('espace.offres'), t('offres_back_to_list')) }}
 {% endif %}
 
+<div class="espace-head">
 <h1 id="offer-form-title">{{ t(cle_titre) }}</h1>
+</div>
 
-{% for cle in erreurs %}
-<p class="form-error visible" role="alert">{{ t(cle) | replace('{max}', (longueur_max_titre if cle == 'offres_error_title_long' else longueur_max_description) | string) }}</p>
-{% endfor %}
+<div class="card">
+{{ nav.erreurs(erreurs, {
+  'offres_error_title_long': {'{max}': longueur_max_titre},
+  'offres_error_description_long': {'{max}': longueur_max_description},
+}) }}
 
 <form action="{{ url_for('espace.modifier_offre', id_offre=offre.id) if offre else url_for('espace.creer_offre') }}" aria-labelledby="offer-form-title" method="post">
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
@@ -31,6 +42,7 @@
 <label class="form-label" for="offer-description">{{ t('offres_description_label') }}</label>
 <textarea class="form-control" id="offer-description" maxlength="{{ longueur_max_description }}" name="description" required="" rows="12">{{ saisie.get('description', '') }}</textarea>
 </div>
+<div class="form-row">
 <div class="form-group">
 <label class="form-label" for="offer-language">{{ t('offres_language_label') }}</label>
 <select class="form-control" id="offer-language" name="langue" required="">
@@ -44,8 +56,10 @@
 <input aria-describedby="offer-salary-hint" class="form-control" id="offer-salary" inputmode="numeric" name="salaire" type="text" value="{{ saisie.get('salaire', '') }}"/>
 <span class="form-hint" id="offer-salary-hint">{{ t('offres_salary_hint') }}</span>
 </div>
+</div>
 <button class="btn btn--primary" type="submit">{{ t('offres_save') }}</button>
 </form>
+</div>
 </div>
 </section>
 {% endblock %}

@@ -1,0 +1,42 @@
+{# Macros communes aux pages de l'Espace Recrutement.
+   À importer avec : {% import "espace/_navigation.html" as nav with context %} #}
+
+{# Fil d'Ariane + lien « retour ».
+   etapes : liste de (texte déjà traduit, adresse). La dernière est la page en cours :
+   elle n'est pas un lien. #}
+{% macro fil(etapes, retour_url, retour_texte) %}
+<nav aria-label="{{ t('espace_breadcrumb_label') }}" class="espace-breadcrumb">
+<ol>
+{% for texte, adresse in etapes %}
+{% if loop.last %}
+<li aria-current="page" title="{{ texte }}">{{ texte }}</li>
+{% else %}
+<li><a href="{{ adresse }}">{{ texte }}</a></li>
+{% endif %}
+{% endfor %}
+</ol>
+</nav>
+<a class="espace-back" href="{{ retour_url }}"><span aria-hidden="true">←</span> {{ retour_texte }}</a>
+{% endmacro %}
+
+{# Messages « flash » (clés de traduction), affichés après une action réussie. #}
+{% macro messages_flash() %}
+{% for categorie, cle in get_flashed_messages(with_categories=true) %}
+<div class="alert alert--success" role="status"><p>{{ t(cle) }}</p></div>
+{% endfor %}
+{% endmacro %}
+
+{# Erreurs de saisie (clés de traduction).
+   remplacements : {clé: {motif: valeur}}, ex. {'admin_error_password_short': {'{min}': '12'}}. #}
+{% macro erreurs(cles, remplacements={}) %}
+{% if cles %}
+<div class="alert alert--error" role="alert">
+{% for cle in cles %}
+{# namespace : une variable modifiée dans une boucle garde sa valeur après la boucle. #}
+{% set ns = namespace(message=t(cle)) %}
+{% for motif, valeur in remplacements.get(cle, {}).items() %}{% set ns.message = ns.message | replace(motif, valeur | string) %}{% endfor %}
+<p>{{ ns.message }}</p>
+{% endfor %}
+</div>
+{% endif %}
+{% endmacro %}

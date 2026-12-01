@@ -253,5 +253,7 @@
   "offres_error_description_long": "The description cannot be longer than {max} characters.",
   "offres_error_language": "Choose a language from the list.",
   "offres_error_salary": "The salary must be a positive whole number, for example 150000.",
-  "offres_company_only_text": "Job offers are managed by client company accounts."
+  "offres_company_only_text": "Job offers are managed by client company accounts.",
+  "offres_intro": "Create, edit and close your company's job offers.",
+  "espace_breadcrumb_label": "Breadcrumb"
 }
