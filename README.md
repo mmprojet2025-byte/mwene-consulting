@@ -70,29 +70,36 @@ L'IA ne fait que **proposer** un résumé. Elle ne change jamais un statut et ne
 | Langage | Python 3 |
 | Framework web | Flask 3.1 |
 | Base de données | SQLite avec Flask-SQLAlchemy 3.1 |
+| Connexion | Flask-Login |
+| Protection CSRF | Flask-WTF |
+| Limite des tentatives de connexion | Flask-Limiter |
 | Tests | pytest |
 | Gabarits HTML | Jinja (inclus dans Flask) |
 | Styles | le `style.css` de la v1, repris tel quel |
 
-Prévus dans les prochaines étapes (voir le plan) : Flask-Login (connexion), Flask-WTF (protection CSRF), Flask-Limiter (limite des tentatives de connexion), python-dotenv (lecture du fichier `.env`), pypdf (lecture du texte des CV) et le SDK `anthropic` (API de l'IA).
+Prévus dans les prochaines étapes (voir le plan) : python-dotenv (lecture du fichier `.env`), pypdf (lecture du texte des CV) et le SDK `anthropic` (API de l'IA).
 
 ## Structure des dossiers
 
-État actuel (après l'étape 5) :
+État actuel (après l'étape 9) :
 
 ```
 app/
   __init__.py        ← create_app() : la « fabrique » qui construit l'application
-  config.py          ← réglages (développement, test)
+  config.py          ← réglages (développement, test, production)
   i18n.py            ← t(clé, langue), adresses des pages dans chaque langue
+  models.py          ← Country, Company, User
+  securite.py        ← connexion, CSRF, limite de tentatives, admin_requis
   seo.py             ← /sitemap.xml et /robots.txt, produits par Flask
   vitrine/routes.py  ← pages publiques : /pt/, /fr/, /en/ + services, about, contact…
-  templates/         ← base.html, partials/ (en-tête, pied de page), vitrine/, 404.html, sitemap.xml
+  espace/routes.py   ← Espace Recrutement : connexion, tableau de bord, administration
+  templates/         ← base.html, partials/ (en-tête, pied de page), vitrine/, espace/, 404.html, sitemap.xml
   static/            ← css/style.css et js/main.js (repris de la v1)
 translations/        ← pt.json, fr.json, en.json (mêmes clés dans les trois)
 tests/
   conftest.py        ← fixtures pytest « app » et « client »
-  test_app.py, test_i18n.py, test_vitrine.py, test_seo.py
+  test_app.py, test_i18n.py, test_vitrine.py, test_seo.py, test_models.py,
+  test_comptes.py, test_espace.py, test_admin.py, test_securite_http.py
 docs/
   PLAN-v2.md         ← plan détaillé de la v2, en 14 étapes
   GUIDE-v1.md        ← guide de la v1 (site statique)
@@ -166,7 +173,17 @@ pytest tests/test_app.py    # un seul fichier
 
 ## Avancement
 
-**Étape 5 sur 14 terminée** : le site vitrine est entièrement repris en Flask, dans les 3 langues (étapes 1 à 4). Les anciens fichiers de la v1 ont été retirés de cette branche, et le référencement est en place (étape 5).
+**Étape 9 sur 14 terminée** :
+
+- **Étapes 1 à 5** : le site vitrine est entièrement repris en Flask, dans les 3 langues. Les anciens fichiers de la v1 ont été retirés de cette branche, et le référencement est en place.
+- **Étape 6** : base de données SQLite et modèle `Country` (seul l'Angola est ajouté, avec `flask --app app init-db`).
+- **Étape 7** : entreprises et comptes (`Company`, `User`), mots de passe hachés, commande `flask --app app create-admin`.
+- **Étape 8** : connexion et déconnexion à l'Espace Recrutement, protection CSRF, limite de 5 tentatives par minute. Un lien « Espace client » dans l'en-tête mène à la connexion, ou au tableau de bord si l'on est connecté.
+- **Étape 9** : page d'administration Mwene pour créer les entreprises clientes et leurs comptes (réservée aux administrateurs, 403 pour un compte client).
+
+Avant l'étape 10, un audit a ajouté une configuration de production (`ProductionConfig`), des en-têtes de sécurité sur toutes les réponses, et une correction du sélecteur de langue (paramètres `?_…` ignorés).
+
+**Prochaine étape : 10, offres d'emploi (sans IA).**
 
 Le détail des 14 étapes, avec ce que chacune construit et comment la vérifier, se trouve dans [docs/PLAN-v2.md](docs/PLAN-v2.md).
 
@@ -183,6 +200,7 @@ Le détail des 14 étapes, avec ce que chacune construit et comment la vérifier
 Rien n'est inventé, mais certains textes n'ont pas encore été relus :
 
 - **Titres et descriptions des pages en français et en anglais** (clés `meta_title_*` et `meta_desc_*`). Le portugais reprend mot pour mot celui de la v1. Le français et l'anglais ont été traduits à partir de celui-ci et doivent être validés.
+- **Lien « Espace client » du menu** (clé `nav_espace`) : « Área de Cliente » (PT), « Espace client » (FR), « Client area » (EN). En portugais, la page de connexion s'appelle « Área de Recrutamento » : il faut choisir si le lien garde son nom actuel ou reprend celui-ci.
 
 ## Version 1
 
