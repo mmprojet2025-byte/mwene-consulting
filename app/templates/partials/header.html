@@ -1,5 +1,6 @@
 {# Traduction en Jinja de renderHeader() (js/components.js).
-   « page » indique le lien actif du menu : home, services, about, contact. #}
+   « page » indique le lien actif du menu : home, services, about, contact, espace.
+   Le lien « Espace client » mène au tableau de bord si l'on est connecté, sinon à la connexion. #}
 <header class="site-header" role="banner">
   <div class="container">
     <div class="header-inner">
@@ -22,6 +23,8 @@
           ('services', url_for('vitrine.services'), 'nav_services'),
           ('about', url_for('vitrine.about'), 'nav_about'),
           ('contact', url_for('vitrine.contact'), 'nav_contact'),
+          ('espace', url_for('espace.tableau_de_bord') if current_user.is_authenticated
+                     else url_for('espace.connexion'), 'nav_espace'),
         ] %}
         {% for nom, href, cle in liens %}
         <a href="{{ href }}" class="nav-link{% if page == nom %} active{% endif %}"{% if page == nom %} aria-current="page"{% endif %}>{{ t(cle) }}</a>

@@ -37,13 +37,13 @@ def connexion():
         # Message neutre : on ne dit pas si c'est l'e-mail ou le mot de passe.
         echec = True
 
-    return render_template("espace/connexion.html", email=email, echec=echec)
+    return render_template("espace/connexion.html", email=email, echec=echec, page="espace")
 
 
 @espace.route("/tableau-de-bord")
 @login_required
 def tableau_de_bord():
-    return render_template("espace/tableau-de-bord.html")
+    return render_template("espace/tableau-de-bord.html", page="espace")
 
 
 @espace.route("/deconnexion", methods=["POST"])  # POST + jeton CSRF : pas de déconnexion par simple lien
@@ -79,6 +79,7 @@ def _afficher_admin(erreurs_entreprise=(), erreurs_compte=(), saisie=None, statu
         erreurs_compte=erreurs_compte,
         saisie=saisie or {},
         longueur_min=LONGUEUR_MIN_MOT_DE_PASSE,
+        page="espace",
     ), statut
 
 

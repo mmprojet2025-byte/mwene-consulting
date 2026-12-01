@@ -128,6 +128,26 @@ def test_deja_connecte_redirige_vers_le_tableau_de_bord(client, compte):
     assert response.headers["Location"] == "/pt/espace/tableau-de-bord"
 
 
+# --- Lien « Espace client » de l'en-tête ----------------------------------------
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_lien_espace_client_vers_le_tableau_de_bord_une_fois_connecte(client, compte, lang):
+    se_connecter(client, lang=lang)
+    html = client.get(f"/{lang}/").get_data(as_text=True)
+    assert f'<a href="/{lang}/espace/tableau-de-bord" class="nav-link">{texte("nav_espace", lang)}</a>' in html
+    assert f'href="/{lang}/espace/connexion" class="nav-link"' not in html
+
+
+@pytest.mark.parametrize("adresse", ["/en/espace/connexion", "/en/espace/tableau-de-bord"])
+def test_lien_espace_client_actif_dans_l_espace(client, compte, adresse):
+    if adresse.endswith("tableau-de-bord"):
+        se_connecter(client, lang="en")
+    html = client.get(adresse).get_data(as_text=True)
+    assert 'class="nav-link active" aria-current="page">Client area</a>' in html
+    assert html.count("nav-link active") == 1
+
+
 # --- Tableau de bord protégé ---------------------------------------------------
 
 

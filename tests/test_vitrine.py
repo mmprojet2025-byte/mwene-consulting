@@ -75,6 +75,13 @@ def test_lien_actif_du_menu(client, chemin, nom_lien):
     assert html.count("nav-link active") == 1
 
 
+@pytest.mark.parametrize("lang", LANGUES)
+def test_lien_espace_client_vers_la_connexion(client, lang):
+    """Sans être connecté, le lien « Espace client » de l'en-tête mène à la connexion."""
+    html = client.get(f"/{lang}/").get_data(as_text=True)
+    assert f'<a href="/{lang}/espace/connexion" class="nav-link">{texte("nav_espace", lang)}</a>' in html
+
+
 def test_ancres_des_services(client):
     html = client.get("/pt/services").get_data(as_text=True)
     for ancre in ("recrutamento", "organizacao-rh", "formacoes"):
