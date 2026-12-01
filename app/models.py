@@ -5,11 +5,13 @@ chaque attribut est une colonne, chaque objet est une ligne.
 """
 
 import re
+import secrets
 import sqlite3
+from datetime import datetime, timezone
 
 from flask_login import UserMixin
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import CheckConstraint, ForeignKey, String, event
+from sqlalchemy import CheckConstraint, ForeignKey, String, Text, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -95,6 +97,7 @@ class Company(db.Model):
 
     country: Mapped[Country] = relationship()
     users: Mapped[list["User"]] = relationship(back_populates="company")
+    offres: Mapped[list["JobOffer"]] = relationship(back_populates="company")
 
     @validates("nom")
     def _verifier_nom(self, cle, valeur):
@@ -165,6 +168,95 @@ class User(UserMixin, db.Model):
         # Volontairement sans l'empreinte : elle ne doit pas finir dans les logs.
         role = "admin" if self.is_admin else f"entreprise {self.company_id}"
         return f"<User {self.email} ({role})>"
+
+
+OFFRE_OUVERTE = "ouverte"
+OFFRE_FERMEE = "fermee"
+STATUTS_OFFRE = (OFFRE_OUVERTE, OFFRE_FERMEE)
+
+# Longueurs maximales des champs d'une offre (aussi vérifiées dans le formulaire).
+LONGUEUR_MAX_TITRE = 200
+LONGUEUR_MAX_DESCRIPTION = 20000
+
+
+def _nouvel_identifiant_public():
+    """Identifiant aléatoire, impossible à deviner, pour l'adresse publique de l'offre.
+
+    On n'utilise pas l'id numérique (1, 2, 3…) : on pourrait deviner
+    les offres des autres entreprises en essayant les nombres un par un.
+    """
+    return secrets.token_urlsafe(16)
+
+
+def _maintenant():
+    return datetime.now(timezone.utc)
+
+
+class JobOffer(db.Model):
+    """Une offre d'emploi, qui appartient toujours à une seule entreprise.
+
+    Pour lire ou modifier des offres depuis une page, passez toujours par
+    _offres_de_mon_entreprise() (app/espace/routes.py) : elle filtre par
+    l'entreprise du compte connecté.
+    """
+
+    __tablename__ = "job_offers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"))
+    identifiant_public: Mapped[str] = mapped_column(
+        String(32), unique=True, default=_nouvel_identifiant_public
+    )
+    titre: Mapped[str] = mapped_column(String(LONGUEUR_MAX_TITRE))
+    description: Mapped[str] = mapped_column(Text)
+    # Langue dans laquelle l'offre est rédigée : une des langues du site.
+    langue: Mapped[str] = mapped_column(String(2))
+    # Facultatif. Nombre entier, dans la devise ci-dessous.
+    salaire: Mapped[int | None] = mapped_column()
+    # Copiée du pays de l'entreprise à la création (ISO 4217, ex. AOA).
+    devise: Mapped[str] = mapped_column(String(3))
+    statut: Mapped[str] = mapped_column(String(10), default=OFFRE_OUVERTE)
+    cree_le: Mapped[datetime] = mapped_column(default=_maintenant)
+
+    company: Mapped[Company] = relationship(back_populates="offres")
+
+    @validates("titre", "description")
+    def _verifier_texte(self, cle, valeur):
+        valeur = (valeur or "").strip()
+        if not valeur:
+            raise ValueError(f"Le champ {cle} est obligatoire.")
+        return valeur
+
+    @validates("langue")
+    def _verifier_langue(self, cle, valeur):
+        if valeur not in LANGUES:
+            raise ValueError(f"Langue invalide : {valeur!r} (attendu : {', '.join(LANGUES)})")
+        return valeur
+
+    @validates("salaire")
+    def _verifier_salaire(self, cle, valeur):
+        if valeur is not None and valeur <= 0:
+            raise ValueError("Le salaire doit être un nombre positif.")
+        return valeur
+
+    @validates("devise")
+    def _verifier_devise(self, cle, valeur):
+        if not re.fullmatch(r"[A-Z]{3}", valeur or ""):
+            raise ValueError(f"Devise invalide : {valeur!r} (3 lettres majuscules, ex. AOA)")
+        return valeur
+
+    @validates("statut")
+    def _verifier_statut(self, cle, valeur):
+        if valeur not in STATUTS_OFFRE:
+            raise ValueError(f"Statut invalide : {valeur!r} (attendu : {', '.join(STATUTS_OFFRE)})")
+        return valeur
+
+    @property
+    def est_ouverte(self):
+        return self.statut == OFFRE_OUVERTE
+
+    def __repr__(self):
+        return f"<JobOffer {self.id} {self.titre!r} ({self.statut}, entreprise {self.company_id})>"
 
 
 # Pays ajoutés par « flask init-db ». Uniquement l'Angola pour l'instant.

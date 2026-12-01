@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{# Liste des offres de l'entreprise du compte connecté (filtrée dans routes.py). #}
+{% set robots = "noindex, nofollow" %}
+
+{% block title %}{{ t('meta_title_offers') }}{% endblock %}
+
+{% block content %}
+<section aria-labelledby="offers-title" class="section">
+<div class="container" style="max-width:800px;">
+<h1 id="offers-title">{{ t('offres_title') }}</h1>
+<p><a href="{{ url_for('espace.tableau_de_bord') }}">{{ t('espace_back_to_dashboard') }}</a></p>
+
+{% for categorie, cle in get_flashed_messages(with_categories=true) %}
+<p class="form-hint" role="status">{{ t(cle) }}</p>
+{% endfor %}
+
+<p><a class="btn btn--primary" href="{{ url_for('espace.creer_offre') }}">{{ t('offres_new') }}</a></p>
+
+{% if offres %}
+<table>
+<thead>
+<tr><th scope="col">{{ t('offres_col_title') }}</th><th scope="col">{{ t('offres_col_status') }}</th><th scope="col">{{ t('offres_col_created') }}</th></tr>
+</thead>
+<tbody>
+{% for offre in offres %}
+<tr>
+<td><a href="{{ url_for('espace.voir_offre', id_offre=offre.id) }}">{{ offre.titre }}</a></td>
+<td>{{ t('offres_status_' ~ offre.statut) }}</td>
+<td>{{ offre.cree_le.strftime('%Y-%m-%d') }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+<p>{{ t('offres_none') }}</p>
+{% endif %}
+</div>
+</section>
+{% endblock %}

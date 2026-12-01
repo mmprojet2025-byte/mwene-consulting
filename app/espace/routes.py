@@ -3,13 +3,31 @@
 Toutes les adresses commencent par /<lang>/espace/.
 """
 
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+import re
+
+from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy.exc import IntegrityError
 
-from app.i18n import brancher_langue
-from app.models import LONGUEUR_MIN_MOT_DE_PASSE, Company, Country, User, db
-from app.securite import LIMITE_CONNEXION, admin_requis, limiter, verifier_identifiants
+from app.i18n import LANGUES, brancher_langue
+from app.models import (
+    LONGUEUR_MAX_DESCRIPTION,
+    LONGUEUR_MAX_TITRE,
+    LONGUEUR_MIN_MOT_DE_PASSE,
+    OFFRE_FERMEE,
+    Company,
+    Country,
+    JobOffer,
+    User,
+    db,
+)
+from app.securite import (
+    LIMITE_CONNEXION,
+    admin_requis,
+    entreprise_requise,
+    limiter,
+    verifier_identifiants,
+)
 
 espace = Blueprint("espace", __name__, url_prefix="/<lang>/espace")
 
@@ -156,3 +174,146 @@ def creer_compte():
         )
     flash("admin_user_created", "succes")
     return redirect(url_for("espace.admin"))
+
+
+# --- Offres d'emploi (comptes d'entreprise uniquement) ---------------------------
+# Règle d'isolation : une entreprise ne voit et ne modifie QUE ses offres.
+# Toutes les routes passent par _offres_de_mon_entreprise(), le seul endroit
+# où ce filtre est écrit. Ne faites jamais db.session.get(JobOffer, …) ici.
+
+
+def _offres_de_mon_entreprise():
+    """Requête : les offres de l'entreprise du compte connecté (et aucune autre)."""
+    return db.select(JobOffer).where(JobOffer.company_id == current_user.company_id)
+
+
+def _mon_offre_ou_404(id_offre):
+    """L'offre demandée si elle appartient à mon entreprise, sinon erreur 404.
+
+    404 et non 403 : on ne révèle même pas qu'une offre existe chez une autre entreprise.
+    """
+    offre = db.session.execute(
+        _offres_de_mon_entreprise().where(JobOffer.id == id_offre)
+    ).scalar_one_or_none()
+    if offre is None:
+        abort(404)
+    return offre
+
+
+def _lire_formulaire_offre(formulaire):
+    """Vérifie la saisie. Renvoie (valeurs propres, liste de clés d'erreur)."""
+    titre = formulaire.get("titre", "").strip()
+    description = formulaire.get("description", "").strip()
+    langue = formulaire.get("langue", "")
+    # « 150 000 » ou « 150000 » : on retire les espaces avant de lire le nombre.
+    salaire_saisi = re.sub(r"\s", "", formulaire.get("salaire", ""))
+
+    erreurs = []
+    if not titre:
+        erreurs.append("offres_error_title")
+    elif len(titre) > LONGUEUR_MAX_TITRE:
+        erreurs.append("offres_error_title_long")
+    if not description:
+        erreurs.append("offres_error_description")
+    elif len(description) > LONGUEUR_MAX_DESCRIPTION:
+        erreurs.append("offres_error_description_long")
+    if langue not in LANGUES:
+        erreurs.append("offres_error_language")
+
+    salaire = None
+    if salaire_saisi:
+        # Chiffres 0-9 uniquement, 12 au maximum (évite un nombre trop grand pour la base).
+        if re.fullmatch(r"[0-9]{1,12}", salaire_saisi) and int(salaire_saisi) > 0:
+            salaire = int(salaire_saisi)
+        else:
+            erreurs.append("offres_error_salary")
+
+    valeurs = {"titre": titre, "description": description, "langue": langue, "salaire": salaire}
+    return valeurs, erreurs
+
+
+def _afficher_formulaire_offre(offre=None, saisie=None, erreurs=(), statut=200):
+    """Formulaire de création (offre=None) ou de modification d'une offre."""
+    return render_template(
+        "espace/offre-formulaire.html",
+        offre=offre,
+        saisie=saisie or {},
+        erreurs=erreurs,
+        langues=LANGUES,
+        devise=offre.devise if offre else current_user.company.country.devise,
+        longueur_max_titre=LONGUEUR_MAX_TITRE,
+        longueur_max_description=LONGUEUR_MAX_DESCRIPTION,
+        page="espace",
+    ), statut
+
+
+@espace.route("/offres")
+@entreprise_requise
+def offres():
+    liste = db.session.execute(
+        _offres_de_mon_entreprise().order_by(JobOffer.cree_le.desc(), JobOffer.id.desc())
+    ).scalars().all()
+    return render_template("espace/offres.html", offres=liste, page="espace")
+
+
+@espace.route("/offres/nouvelle", methods=["GET", "POST"])
+@entreprise_requise
+def creer_offre():
+    pays = current_user.company.country
+    if request.method == "GET":
+        # Langue proposée par défaut : celle du pays de l'entreprise.
+        return _afficher_formulaire_offre(saisie={"langue": pays.langue_par_defaut})
+
+    valeurs, erreurs = _lire_formulaire_offre(request.form)
+    if erreurs:
+        return _afficher_formulaire_offre(saisie=request.form, erreurs=erreurs, statut=400)
+
+    # L'entreprise et la devise viennent du compte connecté, jamais du formulaire.
+    offre = JobOffer(company_id=current_user.company_id, devise=pays.devise, **valeurs)
+    db.session.add(offre)
+    db.session.commit()
+    flash("offres_created", "succes")
+    return redirect(url_for("espace.voir_offre", id_offre=offre.id))
+
+
+@espace.route("/offres/<int:id_offre>")
+@entreprise_requise
+def voir_offre(id_offre):
+    offre = _mon_offre_ou_404(id_offre)
+    return render_template("espace/offre.html", offre=offre, page="espace")
+
+
+@espace.route("/offres/<int:id_offre>/modifier", methods=["GET", "POST"])
+@entreprise_requise
+def modifier_offre(id_offre):
+    offre = _mon_offre_ou_404(id_offre)
+    if request.method == "GET":
+        saisie = {
+            "titre": offre.titre,
+            "description": offre.description,
+            "langue": offre.langue,
+            "salaire": "" if offre.salaire is None else str(offre.salaire),
+        }
+        return _afficher_formulaire_offre(offre=offre, saisie=saisie)
+
+    valeurs, erreurs = _lire_formulaire_offre(request.form)
+    if erreurs:
+        return _afficher_formulaire_offre(offre=offre, saisie=request.form, erreurs=erreurs, statut=400)
+
+    # Seuls ces 4 champs sont modifiables : ni l'entreprise, ni la devise, ni le statut.
+    for champ, valeur in valeurs.items():
+        setattr(offre, champ, valeur)
+    db.session.commit()
+    flash("offres_updated", "succes")
+    return redirect(url_for("espace.voir_offre", id_offre=offre.id))
+
+
+@espace.route("/offres/<int:id_offre>/fermer", methods=["POST"])  # POST + jeton CSRF
+@entreprise_requise
+def fermer_offre(id_offre):
+    offre = _mon_offre_ou_404(id_offre)
+    if offre.est_ouverte:
+        offre.statut = OFFRE_FERMEE
+        db.session.commit()
+        flash("offres_closed", "succes")
+    return redirect(url_for("espace.voir_offre", id_offre=offre.id))

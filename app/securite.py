@@ -5,7 +5,7 @@ Les trois outils sont créés ici, puis reliés à l'application dans create_app
 
 from functools import wraps
 
-from flask import abort
+from flask import abort, render_template
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_login import LoginManager, current_user, login_required
@@ -43,6 +43,32 @@ def admin_requis(vue):
     def enveloppe(*args, **kwargs):
         if not current_user.is_admin:
             abort(403)
+        return vue(*args, **kwargs)
+
+    return enveloppe
+
+
+def entreprise_requise(vue):
+    """Décorateur : page réservée aux comptes d'une entreprise cliente (offres…).
+
+    - pas connecté -> redirection vers la page de connexion ;
+    - compte sans entreprise (administrateur Mwene) -> 403, avec un texte
+      qui explique que ces pages sont celles des entreprises.
+    Les données affichées sont ensuite filtrées par current_user.company_id :
+    ce décorateur garantit que cette valeur n'est jamais vide.
+    """
+
+    @wraps(vue)
+    @login_required
+    def enveloppe(*args, **kwargs):
+        if current_user.company_id is None:
+            return render_template(
+                "espace/erreur.html",
+                cle_titre="espace_forbidden_title",
+                cle_texte="offres_company_only_text",
+                endpoint_retour="espace.tableau_de_bord",
+                cle_retour="espace_back_to_dashboard",
+            ), 403
         return vue(*args, **kwargs)
 
     return enveloppe
