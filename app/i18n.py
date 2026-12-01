@@ -81,9 +81,14 @@ def url_pour_langue(langue):
     les paramètres après « ? » sont gardés, comme dans la v1.
     Si la page en cours n'est pas connue (page d'erreur), on renvoie vers
     l'accueil de cette langue.
+
+    Les paramètres qui commencent par « _ » sont ignorés : url_for() leur donne
+    un sens spécial (_external, _scheme, _anchor…), et un visiteur pourrait
+    sinon changer le lien produit avec ?_anchor=… ou ?_external=1.
     """
     if request.endpoint and request.view_args is not None:
-        parametres = {**request.args.to_dict(), **request.view_args, "lang": langue}
+        args = {cle: valeur for cle, valeur in request.args.to_dict().items() if not cle.startswith("_")}
+        parametres = {**args, **request.view_args, "lang": langue}
         return url_for(request.endpoint, **parametres)
     return url_for("vitrine.accueil", lang=langue)
 

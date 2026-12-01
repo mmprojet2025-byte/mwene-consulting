@@ -4,6 +4,7 @@ create_app() construit une nouvelle application à chaque appel.
 Les tests peuvent ainsi en créer une avec leurs propres réglages.
 """
 
+import os
 from datetime import date
 
 import click
@@ -26,6 +27,16 @@ from app.securite import csrf, limiter, login_manager
 def create_app(config_class=DevelopmentConfig):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_class)
+
+    # En production, pas de clé de repli : sans SECRET_KEY dans l'environnement,
+    # l'application refuse de démarrer (sinon les cookies seraient falsifiables).
+    if app.config.get("SECRET_KEY_OBLIGATOIRE"):
+        cle = os.environ.get("SECRET_KEY", "").strip()
+        if not cle:
+            raise RuntimeError(
+                "SECRET_KEY doit être définie dans l'environnement en production."
+            )
+        app.config["SECRET_KEY"] = cle
 
     # Base de données : l'adresse est lue dans SQLALCHEMY_DATABASE_URI (config.py).
     db.init_app(app)
@@ -98,6 +109,17 @@ def create_app(config_class=DevelopmentConfig):
             "langue_par_defaut": LANGUE_PAR_DEFAUT,
             "annee": date.today().year,
         }
+
+    @app.after_request
+    def entetes_de_securite(reponse):
+        """En-têtes de sécurité ajoutés à toutes les réponses (pages, erreurs, fichiers statiques)."""
+        # Interdit d'afficher le site dans une <iframe> d'un autre site (clickjacking).
+        reponse.headers.setdefault("X-Frame-Options", "DENY")
+        # Le navigateur respecte le type annoncé et ne « devine » pas (un .txt exécuté comme script…).
+        reponse.headers.setdefault("X-Content-Type-Options", "nosniff")
+        # Vers un autre site, seul le domaine est transmis, jamais le chemin ni les « ?… ».
+        reponse.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        return reponse
 
     # Sécurité de l'Espace Recrutement (voir app/securite.py).
     login_manager.init_app(app)

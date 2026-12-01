@@ -65,6 +65,15 @@ def test_selecteur_garde_la_page_et_le_service(client):
     assert 'href="/en/contact?service=formacao"' in html
 
 
+def test_selecteur_ignore_les_parametres_avec_tiret_bas(client):
+    """?_anchor=… ou ?_external=1 ne doivent pas modifier les liens du sélecteur."""
+    html = client.get("/pt/contact?service=formacao&_anchor=pirate&_external=1&_scheme=ftp").get_data(as_text=True)
+    assert 'href="/fr/contact?service=formacao"' in html
+    assert 'href="/en/contact?service=formacao"' in html
+    assert "pirate" not in html
+    assert "ftp:" not in html
+
+
 @pytest.mark.parametrize(
     "chemin, nom_lien",
     [("", "Home"), ("services", "Services"), ("about", "About"), ("contact", "Contact")],

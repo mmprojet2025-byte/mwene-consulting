@@ -35,6 +35,21 @@ class DevelopmentConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite:///mwene.db"
 
 
+class ProductionConfig(Config):
+    """Réglages pour le site en ligne.
+
+    SECRET_KEY n'a pas de valeur de repli : create_app() lit la variable
+    d'environnement et refuse de démarrer si elle est absente ou vide.
+    """
+
+    DEBUG = False
+    SECRET_KEY = None
+    SECRET_KEY_OBLIGATOIRE = True
+    # Le cookie de session n'est envoyé que par HTTPS.
+    SESSION_COOKIE_SECURE = True
+    SQLALCHEMY_DATABASE_URI = "sqlite:///mwene.db"
+
+
 class TestConfig(Config):
     """Réglages utilisés par pytest."""
 
