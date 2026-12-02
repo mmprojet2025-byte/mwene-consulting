@@ -24,6 +24,10 @@ db = SQLAlchemy()
 # Longueur minimale d'un mot de passe.
 LONGUEUR_MIN_MOT_DE_PASSE = 12
 
+# Forme d'une adresse e-mail : quelque chose@domaine.extension (comptes et candidats).
+MOTIF_EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+LONGUEUR_MAX_EMAIL = 254
+
 
 @event.listens_for(Engine, "connect")
 def _activer_cles_etrangeres(connexion, _infos):
@@ -128,7 +132,7 @@ class User(UserMixin, db.Model):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     # Toujours enregistré en minuscules (voir _normaliser_email).
-    email: Mapped[str] = mapped_column(String(254), unique=True)
+    email: Mapped[str] = mapped_column(String(LONGUEUR_MAX_EMAIL), unique=True)
     # Empreinte du mot de passe (scrypt, via werkzeug). Jamais le mot de passe lui-même.
     password_hash: Mapped[str] = mapped_column(String(255))
     # Vide pour un administrateur Mwene, qui n'appartient à aucune entreprise cliente.
@@ -141,7 +145,7 @@ class User(UserMixin, db.Model):
     def _normaliser_email(self, cle, valeur):
         """« Ana@Exemple.com » et « ana@exemple.com » sont le même compte."""
         valeur = (valeur or "").strip().lower()
-        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", valeur):
+        if not MOTIF_EMAIL.fullmatch(valeur):
             raise ValueError(f"Adresse e-mail invalide : {valeur!r}")
         return valeur
 
@@ -219,6 +223,7 @@ class JobOffer(db.Model):
     cree_le: Mapped[datetime] = mapped_column(default=_maintenant)
 
     company: Mapped[Company] = relationship(back_populates="offres")
+    candidats: Mapped[list["Candidate"]] = relationship(back_populates="offre")
 
     @validates("titre", "description")
     def _verifier_texte(self, cle, valeur):
@@ -257,6 +262,81 @@ class JobOffer(db.Model):
 
     def __repr__(self):
         return f"<JobOffer {self.id} {self.titre!r} ({self.statut}, entreprise {self.company_id})>"
+
+
+CANDIDAT_RECU = "recu"
+# Les autres statuts (présélectionné, entretien, retenu, refusé) arrivent à l'étape 12.
+STATUTS_CANDIDAT = (CANDIDAT_RECU,)
+
+LONGUEUR_MAX_NOM_CANDIDAT = 200
+
+# Version du texte de consentement (clé « candidature_consent_text » des traductions).
+# À augmenter à CHAQUE modification de ce texte : on saura ainsi quel texte
+# chaque candidat a accepté.
+VERSION_CONSENTEMENT = "1"
+
+
+class Candidate(db.Model):
+    """Une candidature envoyée depuis la page publique d'une offre.
+
+    Données personnelles : le candidat appartient à une offre, donc à une seule
+    entreprise. Le CV n'est pas dans la base : seul le nom aléatoire du fichier
+    (dans DOSSIER_CV, voir app/cv.py) y est gardé.
+    """
+
+    __tablename__ = "candidates"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_offer_id: Mapped[int] = mapped_column(ForeignKey("job_offers.id"))
+    nom: Mapped[str] = mapped_column(String(LONGUEUR_MAX_NOM_CANDIDAT))
+    email: Mapped[str] = mapped_column(String(LONGUEUR_MAX_EMAIL))
+    # Nom aléatoire donné par le serveur (ex. 3f9a…c1.pdf), jamais celui du candidat.
+    cv_fichier: Mapped[str] = mapped_column(String(40), unique=True)
+    statut: Mapped[str] = mapped_column(String(20), default=CANDIDAT_RECU)
+    # Preuve du consentement : quand, quelle version du texte, dans quelle langue.
+    # Pas de valeur par défaut : la route doit les remplir elle-même.
+    consentement_le: Mapped[datetime] = mapped_column()
+    consentement_version: Mapped[str] = mapped_column(String(20))
+    consentement_langue: Mapped[str] = mapped_column(String(2))
+    cree_le: Mapped[datetime] = mapped_column(default=_maintenant)
+
+    offre: Mapped[JobOffer] = relationship(back_populates="candidats")
+
+    @validates("nom")
+    def _verifier_nom(self, cle, valeur):
+        valeur = (valeur or "").strip()
+        if not valeur:
+            raise ValueError("Le nom du candidat est obligatoire.")
+        return valeur
+
+    @validates("email")
+    def _verifier_email(self, cle, valeur):
+        valeur = (valeur or "").strip().lower()
+        if not MOTIF_EMAIL.fullmatch(valeur):
+            raise ValueError(f"Adresse e-mail invalide : {valeur!r}")
+        return valeur
+
+    @validates("statut")
+    def _verifier_statut(self, cle, valeur):
+        if valeur not in STATUTS_CANDIDAT:
+            raise ValueError(f"Statut invalide : {valeur!r}")
+        return valeur
+
+    @validates("consentement_version")
+    def _verifier_version(self, cle, valeur):
+        if not valeur:
+            raise ValueError("La version du texte de consentement est obligatoire.")
+        return valeur
+
+    @validates("consentement_langue")
+    def _verifier_langue(self, cle, valeur):
+        if valeur not in LANGUES:
+            raise ValueError(f"Langue invalide : {valeur!r}")
+        return valeur
+
+    def __repr__(self):
+        # Ni nom ni e-mail : ce sont des données personnelles, elles n'ont rien à faire dans les logs.
+        return f"<Candidate {self.id} (offre {self.job_offer_id}, {self.statut})>"
 
 
 # Pays ajoutés par « flask init-db ». Uniquement l'Angola pour l'instant.

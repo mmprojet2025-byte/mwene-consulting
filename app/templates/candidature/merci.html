@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{# Confirmation après l'envoi d'une candidature (redirection après POST). #}
+{% set robots = "noindex, nofollow" %}
+
+{% block title %}{{ t('candidature_thanks_title') }} — Mwene Consulting{% endblock %}
+
+{% block content %}
+<section aria-labelledby="thanks-title" class="espace espace--narrow">
+<div class="container">
+<div class="card card--center">
+<h1 id="thanks-title">{{ t('candidature_thanks_title') }}</h1>
+<p class="espace-intro">{{ t('candidature_thanks_text') }}</p>
+<a class="btn btn--primary mt-24" href="{{ url_for('candidature.voir_offre', identifiant=offre.identifiant_public) }}">{{ t('candidature_back_to_offer') }}</a>
+</div>
+</div>
+</section>
+{% endblock %}

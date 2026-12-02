@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
+{# Page publique d'une offre + formulaire de candidature (ouverte à tous, sans connexion).
+   L'interface est dans la langue de l'adresse ; le titre et la description de l'offre
+   sont dans la langue choisie par l'entreprise (attribut lang="{{ offre.langue }}").
+   noindex : l'entreprise partage le lien elle-même ; l'indexation des offres par les
+   moteurs de recherche sera une décision à prendre plus tard. #}
+{% set robots = "noindex, nofollow" %}
+
+{% block title %}{{ offre.titre }} — Mwene Consulting{% endblock %}
+
+{% block content %}
+<section aria-labelledby="offer-title" class="espace">
+<div class="container">
+<div class="espace-head">
+<div class="espace-head__title">
+<h1 id="offer-title" lang="{{ offre.langue }}">{{ offre.titre }}</h1>
+{% if not offre.est_ouverte %}<span class="badge badge--fermee">{{ t('offres_status_fermee') }}</span>{% endif %}
+</div>
+</div>
+
+<div class="card">
+<dl class="espace-details">
+<dt>{{ t('candidature_company_label') }}</dt>
+<dd>{{ offre.company.nom }}</dd>
+<dt>{{ t('offres_salary_label') }}</dt>
+<dd>{% if offre.salaire is not none %}{{ '{:,}'.format(offre.salaire) | replace(',', ' ') }} {{ offre.devise }}{% else %}{{ t('offres_salary_none') }}{% endif %}</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>{{ t('offres_description_label') }}</h2>
+<p class="espace-text" lang="{{ offre.langue }}">{{ offre.description }}</p>
+</div>
+
+<div class="card" id="candidature">
+{% if offre.est_ouverte %}
+<h2 id="apply-title">{{ t('candidature_form_title') }}</h2>
+{{ nav.erreurs(erreurs, {
+  'candidature_error_name_long': {'{max}': longueur_max_nom},
+  'candidature_error_cv_size': {'{max}': taille_max_mo},
+}) }}
+{# enctype multipart/form-data : obligatoire pour envoyer un fichier. #}
+<form action="{{ url_for('candidature.voir_offre', identifiant=offre.identifiant_public) }}#candidature" aria-labelledby="apply-title" enctype="multipart/form-data" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<!-- Honeypot anti-spam -->
+<div aria-hidden="true" style="display:none;">
+<label for="website">Ne pas remplir</label>
+<input autocomplete="off" id="website" name="website" tabindex="-1" type="text"/>
+</div>
+<div class="form-row">
+<div class="form-group">
+<label class="form-label" for="apply-name">{{ t('candidature_name_label') }}</label>
+<input autocomplete="name" class="form-control" id="apply-name" maxlength="{{ longueur_max_nom }}" name="nom" required="" type="text" value="{{ saisie.get('nom', '') }}"/>
+</div>
+<div class="form-group">
+<label class="form-label" for="apply-email">{{ t('candidature_email_label') }}</label>
+<input autocomplete="email" class="form-control" id="apply-email" maxlength="{{ longueur_max_email }}" name="email" required="" type="email" value="{{ saisie.get('email', '') }}"/>
+</div>
+</div>
+<div class="form-group">
+<label class="form-label" for="apply-cv">{{ t('candidature_cv_label') }}</label>
+{# accept : aide le navigateur à proposer des PDF. Ce n'est PAS un contrôle de sécurité :
+   le vrai contrôle est fait par le serveur (app/cv.py). #}
+<input accept="application/pdf,.pdf" aria-describedby="apply-cv-hint" class="form-control" id="apply-cv" name="cv" required="" type="file"/>
+<span class="form-hint" id="apply-cv-hint">{{ t('candidature_cv_hint') | replace('{max}', taille_max_mo | string) }}</span>
+</div>
+<div class="form-group form-consent">
+{# Case jamais pré-cochée : le consentement doit être un geste du candidat. #}
+<input id="apply-consent" name="consentement" required="" type="checkbox" value="oui"/>
+<label for="apply-consent">{{ t('candidature_consent_text') }}</label>
+</div>
+<button class="btn btn--primary" type="submit">{{ t('candidature_submit') }}</button>
+</form>
+{% else %}
+<p class="espace-intro">{{ t('candidature_closed') }}</p>
+{% endif %}
+</div>
+</div>
+</section>
+{% endblock %}

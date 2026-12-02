@@ -1021,6 +1021,12 @@ select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
 .espace-actions { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
 .espace-account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
 .espace-account p { margin: 0; }
+.espace-link { margin: 8px 0 0; overflow-wrap: anywhere; } /* une longue adresse passe à la ligne */
+
+/* Case de consentement (candidature) : case à gauche, texte à droite */
+.form-consent { display: flex; align-items: flex-start; gap: 12px; }
+.form-consent input { flex-shrink: 0; width: 18px; height: 18px; margin-top: 3px; accent-color: var(--blue); }
+.form-consent label { font-size: 0.9rem; line-height: 1.5; color: var(--text); }
 
 @media (max-width: 640px) {
   .espace { padding: 20px 0 48px; }

@@ -38,6 +38,10 @@ def create_app(config_class=DevelopmentConfig):
             )
         app.config["SECRET_KEY"] = cle
 
+    # Dossier des CV envoyés : instance/uploads/ si aucun autre n'est indiqué.
+    if not app.config.get("DOSSIER_CV"):
+        app.config["DOSSIER_CV"] = os.path.join(app.instance_path, "uploads")
+
     # Base de données : l'adresse est lue dans SQLALCHEMY_DATABASE_URI (config.py).
     db.init_app(app)
 
@@ -126,12 +130,14 @@ def create_app(config_class=DevelopmentConfig):
     csrf.init_app(app)
     limiter.init_app(app)
 
+    from app.candidature.routes import candidature
     from app.espace.routes import espace
     from app.seo import seo
     from app.vitrine.routes import vitrine
 
     app.register_blueprint(vitrine)
     app.register_blueprint(espace)
+    app.register_blueprint(candidature)
     app.register_blueprint(seo)
 
     @app.route("/")
@@ -166,20 +172,50 @@ def create_app(config_class=DevelopmentConfig):
             cle_retour="espace_back_to_dashboard",
         ), 403
 
+    def retour_vers_l_offre():
+        """Sur la page publique d'une offre, une page d'erreur renvoie vers l'offre.
+
+        Un candidat n'a pas de compte : le lien habituel (« Retour à la connexion »)
+        n'aurait pas de sens pour lui. Renvoie {} sur les autres pages.
+        """
+        identifiant = (request.view_args or {}).get("identifiant")
+        if request.blueprint != "candidature" or not identifiant:
+            return {}
+        return {
+            "url_retour": url_for("candidature.voir_offre", lang=g.lang, identifiant=identifiant),
+            "cle_retour": "candidature_back_to_offer",
+        }
+
     @app.errorhandler(429)
     def trop_de_tentatives(erreur):
-        """Plus de LIMITE_CONNEXION tentatives : message traduit, code 429 conservé."""
+        """Trop d'envois (connexion ou candidature) : message traduit, code 429 conservé."""
+        langue_de_la_page_d_erreur()
+        retour = retour_vers_l_offre()
+        cle_texte = "candidature_too_many_text" if retour else "espace_too_many_text"
+        return render_template(
+            "espace/erreur.html", cle_titre="espace_too_many_title", cle_texte=cle_texte, **retour
+        ), 429
+
+    @app.errorhandler(413)
+    def requete_trop_grosse(erreur):
+        """Envoi plus gros que MAX_CONTENT_LENGTH (un CV beaucoup trop lourd)."""
         langue_de_la_page_d_erreur()
         return render_template(
-            "espace/erreur.html", cle_titre="espace_too_many_title", cle_texte="espace_too_many_text"
-        ), 429
+            "espace/erreur.html",
+            cle_titre="erreur_too_large_title",
+            cle_texte="erreur_too_large_text",
+            **retour_vers_l_offre(),
+        ), 413
 
     @app.errorhandler(CSRFError)
     def jeton_csrf_invalide(erreur):
         """Formulaire sans jeton CSRF valide (absent, expiré, ou venant d'un autre site)."""
         langue_de_la_page_d_erreur()
         return render_template(
-            "espace/erreur.html", cle_titre="espace_csrf_title", cle_texte="espace_csrf_text"
+            "espace/erreur.html",
+            cle_titre="espace_csrf_title",
+            cle_texte="espace_csrf_text",
+            **retour_vers_l_offre(),
         ), 400
 
     return app

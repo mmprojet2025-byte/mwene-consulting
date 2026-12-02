@@ -25,6 +25,15 @@ class Config:
     # suffisant en développement et en test. Remis à zéro au redémarrage.
     RATELIMIT_STORAGE_URI = "memory://"
 
+    # Taille maximale d'une requête entière : un CV de 5 Mo (limite vérifiée dans
+    # app/cv.py) + les autres champs, avec une marge. Au-delà, Flask arrête la
+    # lecture et répond 413 avant même d'avoir tout reçu.
+    MAX_CONTENT_LENGTH = 6 * 1024 * 1024
+
+    # Dossier des CV : None = « uploads » dans le dossier instance/ (voir create_app).
+    # Jamais dans static/ : un CV ne doit pas avoir d'adresse publique.
+    DOSSIER_CV = None
+
 
 class DevelopmentConfig(Config):
     """Réglages pour travailler en local."""

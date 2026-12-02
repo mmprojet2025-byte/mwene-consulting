@@ -45,6 +45,14 @@
 
 {% if offre.est_ouverte %}
 <div class="card">
+<h2>{{ t('offres_public_link_title') }}</h2>
+<p class="form-hint">{{ t('offres_public_link_hint') }}</p>
+{# Lien dans la langue de l'offre, avec l'identifiant public aléatoire (jamais l'id). #}
+{% set lien_public = url_for('candidature.voir_offre', lang=offre.langue, identifiant=offre.identifiant_public, _external=True) %}
+<p class="espace-link"><a href="{{ lien_public }}" rel="noopener" target="_blank">{{ lien_public }}</a></p>
+</div>
+
+<div class="card">
 {# Fermeture par un formulaire POST avec jeton CSRF, et non par un simple lien. #}
 <form action="{{ url_for('espace.fermer_offre', id_offre=offre.id) }}" method="post">
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
