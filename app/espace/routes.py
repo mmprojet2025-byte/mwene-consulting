@@ -11,6 +11,7 @@ from flask import (
     Blueprint,
     abort,
     flash,
+    g,
     redirect,
     render_template,
     request,
@@ -22,6 +23,7 @@ from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy.exc import IntegrityError
 from werkzeug.utils import secure_filename
 
+from app.ai import ErreurIA, ia_disponible, proposer_brouillon
 from app.cv import chemin_cv, supprimer_cv
 from app.i18n import LANGUES, brancher_langue
 from app.models import (
@@ -248,8 +250,12 @@ def _lire_formulaire_offre(formulaire):
     return valeurs, erreurs
 
 
-def _afficher_formulaire_offre(offre=None, saisie=None, erreurs=(), statut=200):
-    """Formulaire de création (offre=None) ou de modification d'une offre."""
+def _afficher_formulaire_offre(offre=None, saisie=None, erreurs=(), statut=200, mode_brouillon=None):
+    """Formulaire de création (offre=None) ou de modification d'une offre.
+
+    mode_brouillon : "ia" ou "demo" quand la description vient d'être proposée
+    par le bouton « Proposer un brouillon » (un message le signale au-dessus).
+    """
     return render_template(
         "espace/offre-formulaire.html",
         offre=offre,
@@ -259,6 +265,8 @@ def _afficher_formulaire_offre(offre=None, saisie=None, erreurs=(), statut=200):
         devise=offre.devise if offre else current_user.company.country.devise,
         longueur_max_titre=LONGUEUR_MAX_TITRE,
         longueur_max_description=LONGUEUR_MAX_DESCRIPTION,
+        ia_active=ia_disponible(),
+        mode_brouillon=mode_brouillon,
         page="espace",
     ), statut
 
@@ -328,6 +336,99 @@ def modifier_offre(id_offre):
     db.session.commit()
     flash("offres_updated", "succes")
     return redirect(url_for("espace.voir_offre", id_offre=offre.id))
+
+
+# --- Aide de l'IA : « Proposer un brouillon » (voir app/ai.py) ------------------
+# Le bouton envoie le formulaire de l'offre vers une de ces deux routes. Elles
+# renvoient le même formulaire, avec la description remplie par le brouillon.
+# RIEN n'est enregistré : la personne relit, modifie, puis clique sur « Enregistrer ».
+
+# Au plus 20 appels à l'IA par heure et PAR ENTREPRISE (tous ses comptes ensemble),
+# pour limiter les coûts. Une seule limite pour les deux routes (shared_limit).
+LIMITE_IA = "20 per hour"
+ENDPOINTS_BROUILLON = ("espace.brouillon_nouvelle_offre", "espace.brouillon_offre")
+
+
+def _cle_limite_ia():
+    """Le compteur est celui de l'entreprise, pas celui de l'adresse IP."""
+    return f"entreprise-{current_user.company_id}"
+
+
+def _sans_compteur_ia():
+    """Pas de compteur en mode démo (aucun appel à l'IA), ni pour un visiteur sans
+    entreprise (il est de toute façon refusé par @entreprise_requise)."""
+    return (
+        not ia_disponible()
+        or not current_user.is_authenticated
+        or current_user.company_id is None
+    )
+
+
+limite_ia = limiter.shared_limit(
+    LIMITE_IA,
+    scope="ia-brouillon",
+    key_func=_cle_limite_ia,
+    exempt_when=_sans_compteur_ia,
+    # Seules les demandes qui ont vraiment appelé l'IA sont décomptées
+    # (pas celles refusées parce que le titre manque, par exemple).
+    deduct_when=lambda reponse: g.get("ia_appelee", False),
+)
+
+
+def _proposer_brouillon(offre):
+    """Lit le formulaire, demande un brouillon, et réaffiche le formulaire rempli."""
+    valeurs, erreurs = _lire_formulaire_offre(request.form)
+    # Pour un brouillon, la description est facultative : ce sont les notes de la personne.
+    erreurs = [cle for cle in erreurs if cle != "offres_error_description"]
+    if erreurs:
+        return _afficher_formulaire_offre(offre=offre, saisie=request.form, erreurs=erreurs, statut=400)
+
+    entreprise = current_user.company
+    champs = {
+        "titre": valeurs["titre"],
+        "notes": valeurs["description"],
+        "langue": valeurs["langue"],
+        "salaire": valeurs["salaire"],
+        "devise": offre.devise if offre else entreprise.country.devise,
+        "entreprise": entreprise.nom,
+        "pays": entreprise.country.nom(valeurs["langue"]),
+    }
+    # Avant l'appel : une demande qui échoue compte aussi (elle a pu coûter).
+    g.ia_appelee = ia_disponible()
+    try:
+        brouillon = proposer_brouillon(champs)
+    except ErreurIA:
+        # 502 : le service extérieur (l'IA) n'a pas répondu correctement. La saisie est gardée.
+        return _afficher_formulaire_offre(
+            offre=offre, saisie=request.form, erreurs=["ia_error_failed"], statut=502
+        )
+
+    saisie = {**request.form.to_dict(), "description": brouillon.texte}
+    return _afficher_formulaire_offre(offre=offre, saisie=saisie, mode_brouillon=brouillon.mode)
+
+
+def reponse_limite_ia():
+    """Limite d'appels à l'IA atteinte : le formulaire est réaffiché avec un message,
+    sans perdre la saisie (appelée par la page d'erreur 429 de create_app)."""
+    id_offre = (request.view_args or {}).get("id_offre")
+    offre = _mon_offre_ou_404(id_offre) if id_offre is not None else None
+    return _afficher_formulaire_offre(
+        offre=offre, saisie=request.form, erreurs=["ia_error_too_many"], statut=429
+    )
+
+
+@espace.route("/offres/nouvelle/brouillon", methods=["POST"])  # POST + jeton CSRF
+@entreprise_requise
+@limite_ia
+def brouillon_nouvelle_offre():
+    return _proposer_brouillon(None)
+
+
+@espace.route("/offres/<int:id_offre>/modifier/brouillon", methods=["POST"])  # POST + jeton CSRF
+@entreprise_requise
+@limite_ia
+def brouillon_offre(id_offre):
+    return _proposer_brouillon(_mon_offre_ou_404(id_offre))
 
 
 @espace.route("/offres/<int:id_offre>/fermer", methods=["POST"])  # POST + jeton CSRF

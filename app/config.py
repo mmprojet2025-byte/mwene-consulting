@@ -34,6 +34,12 @@ class Config:
     # Jamais dans static/ : un CV ne doit pas avoir d'adresse publique.
     DOSSIER_CV = None
 
+    # Clé de l'API de l'IA : None = lue dans la variable d'environnement
+    # ANTHROPIC_API_KEY par create_app(). La commande « flask » charge le fichier
+    # .env (grâce à python-dotenv) avant de démarrer. Sans clé : mode démo.
+    # Jamais écrite dans le code.
+    ANTHROPIC_API_KEY = None
+
 
 class DevelopmentConfig(Config):
     """Réglages pour travailler en local."""
@@ -67,3 +73,7 @@ class TestConfig(Config):
     # Base SQLite en mémoire : vide au départ, aucun fichier créé,
     # et une base neuve pour chaque test.
     SQLALCHEMY_DATABASE_URI = "sqlite://"
+    # Chaîne vide (et non None) : la variable d'environnement n'est jamais lue
+    # pendant les tests, qui sont donc en mode démo. Les tests de l'IA mettent une
+    # clé factice ET remplacent l'appel à l'IA : aucun appel réel, aucun coût.
+    ANTHROPIC_API_KEY = ""

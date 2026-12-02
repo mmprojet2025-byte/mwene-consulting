@@ -27,6 +27,12 @@
 </div>
 
 <div class="card">
+{# Brouillon qui vient d'être proposé : toujours signalé, et rien n'est encore enregistré. #}
+{% if mode_brouillon == 'demo' %}
+<div class="alert alert--info" role="status"><p><strong>{{ t('ia_demo_label') }}</strong></p><p>{{ t('ia_draft_review') }}</p></div>
+{% elif mode_brouillon == 'ia' %}
+<div class="alert alert--info" role="status"><p><strong>{{ t('ia_draft_label') }}</strong></p><p>{{ t('ia_draft_review') }}</p></div>
+{% endif %}
 {{ nav.erreurs(erreurs, {
   'offres_error_title_long': {'{max}': longueur_max_titre},
   'offres_error_description_long': {'{max}': longueur_max_description},
@@ -57,7 +63,15 @@
 <span class="form-hint" id="offer-salary-hint">{{ t('offres_salary_hint') }}</span>
 </div>
 </div>
+{# Deux boutons pour le même formulaire :
+   - « Enregistrer » (le premier : c'est lui que déclenche la touche Entrée) ;
+   - « Proposer un brouillon » : formaction envoie le formulaire vers la route du
+     brouillon, formnovalidate permet de l'utiliser avec une description vide. #}
+<div class="espace-actions">
 <button class="btn btn--primary" type="submit">{{ t('offres_save') }}</button>
+<button aria-describedby="offer-draft-hint" class="btn btn--outline" formaction="{{ url_for('espace.brouillon_offre', id_offre=offre.id) if offre else url_for('espace.brouillon_nouvelle_offre') }}" formnovalidate="" type="submit">{{ t('ia_draft_button') }}</button>
+</div>
+<p class="form-hint mt-16" id="offer-draft-hint">{{ t('ia_draft_hint' if ia_active else 'ia_draft_hint_demo') }}</p>
 </form>
 </div>
 </div>

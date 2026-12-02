@@ -306,5 +306,20 @@
   "candidats_delete_hint": "The application and the CV file are permanently deleted.",
   "candidats_delete": "Delete application and CV",
   "candidats_delete_confirm": "Permanently delete this application and the CV?",
-  "candidats_deleted": "Application and CV deleted."
+  "candidats_deleted": "Application and CV deleted.",
+  "ia_draft_button": "Suggest a draft",
+  "ia_draft_hint": "An AI suggests a text based on the title, the salary and your notes in the Description field. Nothing is saved automatically: you review, correct and save it yourself.",
+  "ia_draft_hint_demo": "Demo mode: no API key is configured. The draft is built from your fields, without AI. Nothing is saved automatically.",
+  "ia_demo_label": "Demo mode — text generated without AI",
+  "ia_draft_label": "Draft suggested by AI — to be checked",
+  "ia_draft_review": "Review, correct and complete the text. Nothing has been saved: the offer only changes when you click Save.",
+  "ia_error_failed": "The AI could not suggest a draft. Please try again later or write the text yourself.",
+  "ia_error_too_many": "Your company has reached the limit of AI drafts. Please try again in an hour.",
+  "ia_demo_intro": "We are looking for a {titre} to join the {entreprise} team.",
+  "ia_demo_missions": "Main missions",
+  "ia_demo_profile": "Profile sought",
+  "ia_demo_conditions": "Conditions",
+  "ia_demo_salary": "Salary: {salaire}",
+  "ia_demo_missing": "[to be completed]",
+  "ia_demo_notes": "Information provided"
 }

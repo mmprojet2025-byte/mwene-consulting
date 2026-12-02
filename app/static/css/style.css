@@ -971,6 +971,7 @@ select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
 .alert p + p { margin-top: 4px; }
 .alert--success { background: rgba(30,132,73,0.08); border-color: rgba(30,132,73,0.25); color: var(--success); }
 .alert--error { background: rgba(192,57,43,0.06); border-color: rgba(192,57,43,0.25); color: var(--error); }
+.alert--info { background: rgba(27,79,114,0.06); border-color: rgba(27,79,114,0.25); color: var(--blue); }
 
 /* Badges de statut */
 .badge {

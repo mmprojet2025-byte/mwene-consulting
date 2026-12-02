@@ -10,6 +10,7 @@ from datetime import date
 import click
 import sqlalchemy
 from flask import Flask, g, redirect, render_template, request, url_for
+from flask_login import current_user
 from flask_wtf.csrf import CSRFError
 
 from app.config import DevelopmentConfig
@@ -41,6 +42,11 @@ def create_app(config_class=DevelopmentConfig):
     # Dossier des CV envoyés : instance/uploads/ si aucun autre n'est indiqué.
     if not app.config.get("DOSSIER_CV"):
         app.config["DOSSIER_CV"] = os.path.join(app.instance_path, "uploads")
+
+    # Clé de l'IA : lue dans l'environnement si la configuration ne la fixe pas.
+    # Vide ou absente -> mode démo (voir app/ai.py).
+    if app.config.get("ANTHROPIC_API_KEY") is None:
+        app.config["ANTHROPIC_API_KEY"] = os.environ.get("ANTHROPIC_API_KEY", "").strip()
 
     # Base de données : l'adresse est lue dans SQLALCHEMY_DATABASE_URI (config.py).
     db.init_app(app)
@@ -188,8 +194,17 @@ def create_app(config_class=DevelopmentConfig):
 
     @app.errorhandler(429)
     def trop_de_tentatives(erreur):
-        """Trop d'envois (connexion ou candidature) : message traduit, code 429 conservé."""
+        """Trop d'envois (connexion, candidature, brouillons IA) : message traduit, code 429."""
+        from app.espace.routes import ENDPOINTS_BROUILLON, reponse_limite_ia
+
         langue_de_la_page_d_erreur()
+        # Brouillons IA : on réaffiche le formulaire de l'offre (la saisie n'est pas perdue).
+        if (
+            request.endpoint in ENDPOINTS_BROUILLON
+            and current_user.is_authenticated
+            and current_user.company_id is not None
+        ):
+            return reponse_limite_ia()
         retour = retour_vers_l_offre()
         cle_texte = "candidature_too_many_text" if retour else "espace_too_many_text"
         return render_template(

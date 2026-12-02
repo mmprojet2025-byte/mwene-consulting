@@ -306,5 +306,20 @@
   "candidats_delete_hint": "A candidatura e o ficheiro do CV são apagados definitivamente.",
   "candidats_delete": "Apagar a candidatura e o CV",
   "candidats_delete_confirm": "Apagar definitivamente esta candidatura e o CV?",
-  "candidats_deleted": "Candidatura e CV apagados."
+  "candidats_deleted": "Candidatura e CV apagados.",
+  "ia_draft_button": "Propor um rascunho",
+  "ia_draft_hint": "Uma IA propõe um texto a partir do título, do salário e das suas notas no campo Descrição. Nada é guardado automaticamente: é você que relê, corrige e guarda.",
+  "ia_draft_hint_demo": "Modo demo: nenhuma chave de API configurada. O rascunho é construído a partir dos seus campos, sem IA. Nada é guardado automaticamente.",
+  "ia_demo_label": "Modo demo — texto gerado sem IA",
+  "ia_draft_label": "Rascunho proposto por IA — a verificar",
+  "ia_draft_review": "Releia, corrija e complete o texto. Nada foi guardado: a oferta só muda quando clicar em Guardar.",
+  "ia_error_failed": "A IA não conseguiu propor um rascunho. Tente novamente mais tarde ou redija o texto você mesmo.",
+  "ia_error_too_many": "A sua empresa atingiu o limite de rascunhos por IA. Tente novamente dentro de uma hora.",
+  "ia_demo_intro": "Procuramos um(a) {titre} para integrar a equipa da {entreprise}.",
+  "ia_demo_missions": "Missões principais",
+  "ia_demo_profile": "Perfil procurado",
+  "ia_demo_conditions": "Condições",
+  "ia_demo_salary": "Salário: {salaire}",
+  "ia_demo_missing": "[a completar]",
+  "ia_demo_notes": "Informações fornecidas"
 }

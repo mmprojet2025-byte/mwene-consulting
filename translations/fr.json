@@ -306,5 +306,20 @@
   "candidats_delete_hint": "La candidature et le fichier du CV sont supprimés définitivement.",
   "candidats_delete": "Supprimer la candidature et le CV",
   "candidats_delete_confirm": "Supprimer définitivement cette candidature et le CV ?",
-  "candidats_deleted": "Candidature et CV supprimés."
+  "candidats_deleted": "Candidature et CV supprimés.",
+  "ia_draft_button": "Proposer un brouillon",
+  "ia_draft_hint": "Une IA propose un texte à partir du titre, du salaire et de vos notes dans le champ Description. Rien n'est enregistré automatiquement : c'est vous qui relisez, corrigez et enregistrez.",
+  "ia_draft_hint_demo": "Mode démo : aucune clé d'API n'est configurée. Le brouillon est construit à partir de vos champs, sans IA. Rien n'est enregistré automatiquement.",
+  "ia_demo_label": "Mode démo — texte généré sans IA",
+  "ia_draft_label": "Brouillon proposé par l'IA — à vérifier",
+  "ia_draft_review": "Relisez, corrigez et complétez le texte. Rien n'a été enregistré : l'offre ne change que lorsque vous cliquez sur Enregistrer.",
+  "ia_error_failed": "L'IA n'a pas pu proposer de brouillon. Réessayez plus tard ou rédigez le texte vous-même.",
+  "ia_error_too_many": "Votre entreprise a atteint la limite de brouillons par IA. Réessayez dans une heure.",
+  "ia_demo_intro": "Nous recherchons un(e) {titre} pour rejoindre l'équipe de {entreprise}.",
+  "ia_demo_missions": "Missions principales",
+  "ia_demo_profile": "Profil recherché",
+  "ia_demo_conditions": "Conditions",
+  "ia_demo_salary": "Salaire : {salaire}",
+  "ia_demo_missing": "[à compléter]",
+  "ia_demo_notes": "Informations fournies"
 }
