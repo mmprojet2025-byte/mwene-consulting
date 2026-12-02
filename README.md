@@ -81,7 +81,7 @@ Prévus dans les prochaines étapes (voir le plan) : python-dotenv (lecture du f
 
 ## Structure des dossiers
 
-État actuel (après l'étape 11) :
+État actuel (après l'étape 12) :
 
 ```
 app/
@@ -93,7 +93,7 @@ app/
   cv.py              ← contrôle (vrai PDF, 5 Mo) et stockage des CV
   seo.py             ← /sitemap.xml et /robots.txt, produits par Flask
   vitrine/routes.py  ← pages publiques : /pt/, /fr/, /en/ + services, about, contact…
-  espace/routes.py   ← Espace Recrutement : connexion, tableau de bord, administration, offres d'emploi
+  espace/routes.py   ← Espace Recrutement : connexion, tableau de bord, administration, offres, candidats
   candidature/routes.py ← page publique d'une offre + envoi de CV
   templates/         ← base.html, partials/ (en-tête, pied de page), vitrine/, espace/, candidature/, 404.html, sitemap.xml
   static/            ← css/style.css et js/main.js (repris de la v1)
@@ -102,7 +102,7 @@ tests/
   conftest.py        ← fixtures pytest « app » et « client »
   test_app.py, test_i18n.py, test_vitrine.py, test_seo.py, test_models.py,
   test_comptes.py, test_espace.py, test_admin.py, test_securite_http.py,
-  test_offres.py, test_candidature.py
+  test_offres.py, test_candidature.py, test_suivi_candidats.py
 docs/
   PLAN-v2.md         ← plan détaillé de la v2, en 14 étapes
   GUIDE-v1.md        ← guide de la v1 (site statique)
@@ -180,7 +180,7 @@ pytest tests/test_app.py    # un seul fichier
 
 ## Avancement
 
-**Étape 11 sur 14 terminée** :
+**Étape 12 sur 14 terminée** :
 
 - **Étapes 1 à 5** : le site vitrine est entièrement repris en Flask, dans les 3 langues. Les anciens fichiers de la v1 ont été retirés de cette branche, et le référencement est en place.
 - **Étape 6** : base de données SQLite et modèle `Country` (seul l'Angola est ajouté, avec `flask --app app init-db`).
@@ -194,7 +194,9 @@ Avant l'étape 10, un audit a ajouté une configuration de production (`Producti
 
 - **Étape 11** : page publique d'une offre (`/pt/offres/<identifiant>`) où un candidat, sans compte, envoie son nom, son e-mail et son CV en PDF, avec une case de consentement obligatoire. La date, la version et la langue du texte accepté sont enregistrées. Le CV est contrôlé (vrai PDF, 5 Mo maximum) puis rangé sous un nom aléatoire dans `instance/uploads/`, hors de `static/`. Une offre fermée n'accepte plus de candidatures. L'entreprise voit le lien public de chaque offre ouverte dans son Espace.
 
-**Prochaine étape : 12, suivi des candidats (liste, statuts, téléchargement et suppression du CV).**
+- **Étape 12** : suivi des candidats. Pour chaque offre, l'entreprise voit la liste de ses candidats, ouvre leur fiche (avec la preuve du consentement) et choisit leur statut : reçu, présélectionné, entretien, retenu ou refusé. Elle télécharge le CV, toujours en pièce jointe et jamais affiché dans le navigateur. Elle peut supprimer une candidature **et son fichier** (droit à l'effacement). Une entreprise n'a jamais accès aux candidats d'une autre (404).
+
+**Prochaine étape : 13, IA : aide à la rédaction d'une offre.**
 
 Le détail des 14 étapes, avec ce que chacune construit et comment la vérifier, se trouve dans [docs/PLAN-v2.md](docs/PLAN-v2.md).
 
@@ -215,6 +217,17 @@ Rien n'est inventé, mais certains textes n'ont pas encore été relus :
 - **Textes des offres d'emploi en français et en anglais** (étape 10) : clés `offres_*`, `meta_title_offers`, `language_pt`, `language_fr`, `language_en` et `espace_breadcrumb_label`. Le portugais aussi est à relire, car ces textes sont nouveaux et ne viennent pas de la v1.
 - **Texte de consentement des candidats** (étape 11, clé `candidature_consent_text`, dans les 3 langues). C'est le texte que chaque candidat accepte. Il dit que les données (nom, e-mail, CV) sont transmises uniquement à l'entreprise qui publie l'offre, et que le CV peut être analysé avec l'aide d'une IA, la décision restant prise par une personne. **La durée de conservation des CV reste à fixer** : le texte contient `[durée de conservation à compléter]`. Après toute modification de ce texte, il faut augmenter `VERSION_CONSENTEMENT` dans `app/models.py`. La politique de confidentialité devra aussi mentionner les candidatures.
 - **Autres textes des candidatures** (étape 11) : clés `candidature_*`, `offres_public_link_*` et `erreur_too_large_*`, dans les 3 langues.
+- **Libellés des statuts des candidats** (étape 12, clés `candidats_status_*`) :
+
+  | Statut | PT | FR | EN |
+  |---|---|---|---|
+  | `recu` | Recebida | Reçue | Received |
+  | `preselectionne` | Pré-selecionado | Présélectionné | Shortlisted |
+  | `entretien` | Entrevista | Entretien | Interview |
+  | `retenu` | Selecionado | Retenu | Hired |
+  | `refuse` | Recusado | Refusé | Rejected |
+
+  En portugais, « Selecionado » (*retenu*) et « Pré-selecionado » se ressemblent : la propriétaire peut préférer un autre mot, comme « Contratado ». « Recebida » et « Reçue » parlent de la candidature, les autres libellés parlent du candidat. Les autres textes du suivi (clés `candidats_*`) sont aussi à relire dans les 3 langues.
 
 ## Version 1
 
