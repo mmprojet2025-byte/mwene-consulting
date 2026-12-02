@@ -985,6 +985,19 @@ select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
 }
 .badge--ouverte { background: rgba(30,132,73,0.12); color: var(--success); }
 .badge--fermee  { background: var(--gray-mid); color: var(--text-light); }
+/* Statuts des candidats */
+.badge--recu           { background: rgba(27,79,114,0.10); color: var(--blue); }
+.badge--preselectionne { background: rgba(212,172,13,0.18); color: #7D6608; }
+.badge--entretien      { background: rgba(212,172,13,0.30); color: #6E5A07; }
+.badge--retenu         { background: rgba(30,132,73,0.12); color: var(--success); }
+.badge--refuse         { background: rgba(192,57,43,0.10); color: var(--error); }
+
+/* Bouton d'une action destructive (suppression) */
+.btn--danger { color: var(--error); border-color: var(--error); }
+.btn--danger:hover { background: var(--error); border-color: var(--error); color: var(--white); }
+
+/* Liste de choix à côté de son bouton (statut d'un candidat) */
+.espace-select { width: auto; min-width: 220px; }
 
 /* Tableaux */
 .table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }

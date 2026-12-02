@@ -26,6 +26,11 @@
 
 {{ nav.messages_flash() }}
 
+<div class="card espace-account">
+<p>{{ t('candidats_count') | replace('{n}', nombre_candidats | string) }}</p>
+<a class="btn btn--outline" href="{{ url_for('espace.candidats', id_offre=offre.id) }}">{{ t('candidats_view') }}</a>
+</div>
+
 <div class="card">
 <dl class="espace-details">
 <dt>{{ t('offres_language_label') }}</dt>

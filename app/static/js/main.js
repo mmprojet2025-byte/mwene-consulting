@@ -212,10 +212,23 @@ function initContactForm() {
   });
 }
 
+/* ── Confirmation avant une action destructive ──────────────────
+   Un formulaire avec data-confirm="Texte traduit" demande une confirmation
+   avant d'être envoyé (ex. suppression d'un candidat). Sans JavaScript,
+   le formulaire est envoyé directement : le serveur reste protégé (POST + CSRF). */
+function initConfirmations() {
+  document.querySelectorAll('form[data-confirm]').forEach(form => {
+    form.addEventListener('submit', event => {
+      if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+    });
+  });
+}
+
 /* ── Démarrage ──────────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
   initMobileNav();
   initBackToTop();
   initFadeIn();
   initContactForm();
+  initConfirmations();
 });

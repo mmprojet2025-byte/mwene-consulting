@@ -265,8 +265,10 @@ class JobOffer(db.Model):
 
 
 CANDIDAT_RECU = "recu"
-# Les autres statuts (présélectionné, entretien, retenu, refusé) arrivent à l'étape 12.
-STATUTS_CANDIDAT = (CANDIDAT_RECU,)
+# Ordre habituel : reçu -> présélectionné -> entretien -> retenu ou refusé.
+# Chaque statut a son libellé dans les traductions : « candidats_status_<statut> ».
+# C'est toujours une personne de l'entreprise qui choisit le statut.
+STATUTS_CANDIDAT = (CANDIDAT_RECU, "preselectionne", "entretien", "retenu", "refuse")
 
 LONGUEUR_MAX_NOM_CANDIDAT = 200
 
@@ -282,6 +284,9 @@ class Candidate(db.Model):
     Données personnelles : le candidat appartient à une offre, donc à une seule
     entreprise. Le CV n'est pas dans la base : seul le nom aléatoire du fichier
     (dans DOSSIER_CV, voir app/cv.py) y est gardé.
+
+    Pour lire ou modifier des candidats depuis une page, passez toujours par
+    _candidats_de_mon_entreprise() (app/espace/routes.py).
     """
 
     __tablename__ = "candidates"

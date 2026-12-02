@@ -1,20 +1,36 @@
-"""Routes de l'Espace Recrutement : connexion, déconnexion, tableau de bord.
+"""Routes de l'Espace Recrutement : connexion, tableau de bord, administration,
+offres d'emploi et suivi des candidats.
 
 Toutes les adresses commencent par /<lang>/espace/.
 """
 
+import os
 import re
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    session,
+    url_for,
+)
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy.exc import IntegrityError
+from werkzeug.utils import secure_filename
 
+from app.cv import chemin_cv, supprimer_cv
 from app.i18n import LANGUES, brancher_langue
 from app.models import (
     LONGUEUR_MAX_DESCRIPTION,
     LONGUEUR_MAX_TITRE,
     LONGUEUR_MIN_MOT_DE_PASSE,
     OFFRE_FERMEE,
+    STATUTS_CANDIDAT,
+    Candidate,
     Company,
     Country,
     JobOffer,
@@ -280,7 +296,13 @@ def creer_offre():
 @entreprise_requise
 def voir_offre(id_offre):
     offre = _mon_offre_ou_404(id_offre)
-    return render_template("espace/offre.html", offre=offre, page="espace")
+    # L'offre appartient à mon entreprise (vérifié juste au-dessus) : ses candidats aussi.
+    nombre_candidats = db.session.scalar(
+        db.select(db.func.count(Candidate.id)).where(Candidate.job_offer_id == offre.id)
+    )
+    return render_template(
+        "espace/offre.html", offre=offre, nombre_candidats=nombre_candidats, page="espace"
+    )
 
 
 @espace.route("/offres/<int:id_offre>/modifier", methods=["GET", "POST"])
@@ -317,3 +339,135 @@ def fermer_offre(id_offre):
         db.session.commit()
         flash("offres_closed", "succes")
     return redirect(url_for("espace.voir_offre", id_offre=offre.id))
+
+
+# --- Suivi des candidats (comptes d'entreprise uniquement) -----------------------
+# Même règle que pour les offres : une entreprise ne voit, ne modifie, ne télécharge
+# et ne supprime QUE ses candidats. Le filtre est écrit à un seul endroit :
+# _candidats_de_mon_entreprise(). Ne faites jamais db.session.get(Candidate, …) ici.
+
+
+def _candidats_de_mon_entreprise():
+    """Requête : les candidats des offres de mon entreprise (et aucun autre).
+
+    Un candidat n'a pas de company_id : il appartient à une offre, qui appartient
+    à une entreprise. On joint donc la table des offres pour filtrer.
+    """
+    return (
+        db.select(Candidate)
+        .join(Candidate.offre)
+        .where(JobOffer.company_id == current_user.company_id)
+    )
+
+
+def _mon_candidat_ou_404(id_candidat):
+    """Le candidat demandé s'il appartient à mon entreprise, sinon erreur 404."""
+    candidat = db.session.execute(
+        _candidats_de_mon_entreprise().where(Candidate.id == id_candidat)
+    ).scalar_one_or_none()
+    if candidat is None:
+        abort(404)
+    return candidat
+
+
+def _afficher_candidat(candidat, erreurs=(), statut=200):
+    return render_template(
+        "espace/candidat.html",
+        candidat=candidat,
+        statuts=STATUTS_CANDIDAT,
+        erreurs=erreurs,
+        page="espace",
+    ), statut
+
+
+@espace.route("/offres/<int:id_offre>/candidats")
+@entreprise_requise
+def candidats(id_offre):
+    offre = _mon_offre_ou_404(id_offre)
+    liste = db.session.execute(
+        _candidats_de_mon_entreprise()
+        .where(Candidate.job_offer_id == offre.id)
+        .order_by(Candidate.cree_le.desc(), Candidate.id.desc())
+    ).scalars().all()
+    return render_template("espace/candidats.html", offre=offre, candidats=liste, page="espace")
+
+
+@espace.route("/candidats/<int:id_candidat>")
+@entreprise_requise
+def voir_candidat(id_candidat):
+    return _afficher_candidat(_mon_candidat_ou_404(id_candidat))
+
+
+@espace.route("/candidats/<int:id_candidat>/statut", methods=["POST"])  # POST + jeton CSRF
+@entreprise_requise
+def changer_statut_candidat(id_candidat):
+    candidat = _mon_candidat_ou_404(id_candidat)
+    nouveau = request.form.get("statut", "")
+    if nouveau not in STATUTS_CANDIDAT:
+        return _afficher_candidat(candidat, erreurs=["candidats_error_status"], statut=400)
+    # Tous les statuts restent possibles, dans n'importe quel ordre : la personne
+    # qui suit le recrutement décide, et peut corriger une erreur.
+    candidat.statut = nouveau
+    db.session.commit()
+    flash("candidats_status_updated", "succes")
+    return redirect(url_for("espace.voir_candidat", id_candidat=candidat.id))
+
+
+@espace.route("/candidats/<int:id_candidat>/cv")
+@entreprise_requise
+def telecharger_cv(id_candidat):
+    """Envoie le CV en pièce jointe : il est téléchargé, jamais affiché dans le navigateur."""
+    candidat = _mon_candidat_ou_404(id_candidat)
+    chemin = chemin_cv(candidat.cv_fichier)  # refuse tout nom qui n'est pas aléatoire
+    if not os.path.isfile(chemin):
+        abort(404)
+
+    # Nom proposé au téléchargement, sans caractère dangereux : « cv-12-Ana_Silva.pdf ».
+    nom_lisible = secure_filename(candidat.nom)
+    nom_telechargement = f"cv-{candidat.id}-{nom_lisible}.pdf" if nom_lisible else f"cv-{candidat.id}.pdf"
+
+    reponse = send_file(
+        chemin,
+        # « application/octet-stream » (fichier quelconque) et non « application/pdf » :
+        # certains navigateurs (Firefox, par exemple) ouvrent un PDF dans leur propre
+        # lecteur même quand il est envoyé en pièce jointe. Avec ce type, ils l'enregistrent.
+        mimetype="application/octet-stream",
+        # Content-Disposition: attachment -> le navigateur télécharge le fichier.
+        as_attachment=True,
+        download_name=nom_telechargement,
+        # Pas de date de modification ni d'ETag : rien n'est réutilisé depuis un cache.
+        conditional=False,
+        etag=False,
+    )
+    # Donnée personnelle : pas de copie dans le cache du navigateur ou d'un proxy
+    # (sur un ordinateur partagé, la personne suivante ne la retrouverait pas).
+    reponse.headers["Cache-Control"] = "no-store"
+    # Si le fichier était malgré tout ouvert dans le navigateur, il ne pourrait
+    # exécuter aucun script ni charger quoi que ce soit.
+    reponse.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    return reponse
+
+
+@espace.route("/candidats/<int:id_candidat>/supprimer", methods=["POST"])  # POST + jeton CSRF
+@entreprise_requise
+def supprimer_candidat(id_candidat):
+    """Droit à l'effacement : supprime la candidature ET le fichier du CV."""
+    candidat = _mon_candidat_ou_404(id_candidat)
+    id_offre = candidat.job_offer_id
+    nom_fichier = candidat.cv_fichier
+
+    db.session.delete(candidat)
+    # flush : la suppression est envoyée à la base, mais pas encore validée.
+    db.session.flush()
+    try:
+        # Le fichier est effacé AVANT de valider : si cela échoue, la base est
+        # remise en l'état (rollback) et on peut réessayer. On n'a jamais de
+        # candidature effacée dont le CV resterait sur le disque.
+        supprimer_cv(nom_fichier)
+    except Exception:
+        db.session.rollback()
+        raise
+    db.session.commit()
+
+    flash("candidats_deleted", "succes")
+    return redirect(url_for("espace.candidats", id_offre=id_offre))

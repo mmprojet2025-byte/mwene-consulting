@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
+{# Fiche d'un candidat de l'entreprise du compte connecté (sinon 404, voir routes.py). #}
+{% set robots = "noindex, nofollow" %}
+{% set offre = candidat.offre %}
+
+{% block title %}{{ candidat.nom }} — Mwene Consulting{% endblock %}
+
+{% block content %}
+<section aria-labelledby="candidate-title" class="espace">
+<div class="container">
+{% set liste = url_for('espace.candidats', id_offre=offre.id) %}
+{{ nav.fil([
+  (t('nav_home'), url_for('vitrine.accueil', lang=lang)),
+  (t('espace_dashboard_title'), url_for('espace.tableau_de_bord')),
+  (t('offres_title'), url_for('espace.offres')),
+  (offre.titre, url_for('espace.voir_offre', id_offre=offre.id)),
+  (t('candidats_title'), liste),
+  (candidat.nom, None),
+], liste, t('candidats_back_to_list')) }}
+
+<div class="espace-head">
+<div class="espace-head__title">
+<h1 id="candidate-title">{{ candidat.nom }}</h1>
+<span class="badge badge--{{ candidat.statut }}">{{ t('candidats_status_' ~ candidat.statut) }}</span>
+</div>
+{# Simple lien (GET) : télécharger ne modifie rien. Le serveur envoie le fichier en pièce jointe. #}
+<a class="btn btn--primary" href="{{ url_for('espace.telecharger_cv', id_candidat=candidat.id) }}">{{ t('candidats_download_cv') }}</a>
+</div>
+
+{{ nav.messages_flash() }}
+{{ nav.erreurs(erreurs) }}
+
+<div class="card">
+<dl class="espace-details">
+<dt>{{ t('candidats_col_email') }}</dt>
+<dd><a href="mailto:{{ candidat.email }}">{{ candidat.email }}</a></dd>
+<dt>{{ t('candidats_offer_label') }}</dt>
+<dd><a href="{{ url_for('espace.voir_offre', id_offre=offre.id) }}">{{ offre.titre }}</a></dd>
+<dt>{{ t('candidats_col_received') }}</dt>
+<dd>{{ candidat.cree_le.strftime('%Y-%m-%d %H:%M') }} (UTC)</dd>
+<dt>{{ t('candidats_consent_label') }}</dt>
+<dd>{{ candidat.consentement_le.strftime('%Y-%m-%d %H:%M') }} (UTC) — {{ t('candidats_consent_version') | replace('{version}', candidat.consentement_version) }}, {{ t('language_' ~ candidat.consentement_langue) }}</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2 id="status-title">{{ t('candidats_status_title') }}</h2>
+{# Changement de statut : formulaire POST avec jeton CSRF. Toujours décidé par une personne. #}
+<form action="{{ url_for('espace.changer_statut_candidat', id_candidat=candidat.id) }}" aria-labelledby="status-title" class="espace-actions" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<label class="sr-only" for="candidate-status">{{ t('candidats_col_status') }}</label>
+<select class="form-control espace-select" id="candidate-status" name="statut">
+{% for code in statuts %}
+<option value="{{ code }}"{% if candidat.statut == code %} selected=""{% endif %}>{{ t('candidats_status_' ~ code) }}</option>
+{% endfor %}
+</select>
+<button class="btn btn--primary" type="submit">{{ t('candidats_status_save') }}</button>
+</form>
+</div>
+
+<div class="card">
+<h2>{{ t('candidats_delete_title') }}</h2>
+{# Droit à l'effacement : supprime la candidature ET le fichier du CV (POST + CSRF).
+   data-confirm : main.js demande une confirmation avant l'envoi. #}
+<form action="{{ url_for('espace.supprimer_candidat', id_candidat=candidat.id) }}" data-confirm="{{ t('candidats_delete_confirm') }}" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<p class="form-hint">{{ t('candidats_delete_hint') }}</p>
+<button class="btn btn--outline btn--danger" type="submit">{{ t('candidats_delete') }}</button>
+</form>
+</div>
+</div>
+</section>
+{% endblock %}
