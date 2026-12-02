@@ -81,25 +81,26 @@ Prévus dans les prochaines étapes (voir le plan) : python-dotenv (lecture du f
 
 ## Structure des dossiers
 
-État actuel (après l'étape 9) :
+État actuel (après l'étape 10) :
 
 ```
 app/
   __init__.py        ← create_app() : la « fabrique » qui construit l'application
   config.py          ← réglages (développement, test, production)
   i18n.py            ← t(clé, langue), adresses des pages dans chaque langue
-  models.py          ← Country, Company, User
-  securite.py        ← connexion, CSRF, limite de tentatives, admin_requis
+  models.py          ← Country, Company, User, JobOffer
+  securite.py        ← connexion, CSRF, limite de tentatives, admin_requis, entreprise_requise
   seo.py             ← /sitemap.xml et /robots.txt, produits par Flask
   vitrine/routes.py  ← pages publiques : /pt/, /fr/, /en/ + services, about, contact…
-  espace/routes.py   ← Espace Recrutement : connexion, tableau de bord, administration
+  espace/routes.py   ← Espace Recrutement : connexion, tableau de bord, administration, offres d'emploi
   templates/         ← base.html, partials/ (en-tête, pied de page), vitrine/, espace/, 404.html, sitemap.xml
   static/            ← css/style.css et js/main.js (repris de la v1)
 translations/        ← pt.json, fr.json, en.json (mêmes clés dans les trois)
 tests/
   conftest.py        ← fixtures pytest « app » et « client »
   test_app.py, test_i18n.py, test_vitrine.py, test_seo.py, test_models.py,
-  test_comptes.py, test_espace.py, test_admin.py, test_securite_http.py
+  test_comptes.py, test_espace.py, test_admin.py, test_securite_http.py,
+  test_offres.py
 docs/
   PLAN-v2.md         ← plan détaillé de la v2, en 14 étapes
   GUIDE-v1.md        ← guide de la v1 (site statique)
@@ -154,6 +155,10 @@ flask --app app run --debug --port 5001
 
 Ouvrez ensuite http://127.0.0.1:5001/. Sur Mac, il faut utiliser le port 5001, car le port 5000 (celui de Flask par défaut) est pris par AirPlay.
 
+**Après une modification des traductions** (`translations/*.json`), arrêtez le serveur (Ctrl+C) et relancez-le : les textes sont lus une seule fois, au démarrage, et le mode `--debug` ne recharge que les fichiers Python.
+
+**Après une mise à jour qui ajoute une table** (par exemple `job_offers` à l'étape 10), relancez `flask --app app init-db` : la commande crée les tables manquantes sans rien effacer.
+
 **Lancer les tests** :
 
 ```bash
@@ -173,7 +178,7 @@ pytest tests/test_app.py    # un seul fichier
 
 ## Avancement
 
-**Étape 9 sur 14 terminée** :
+**Étape 10 sur 14 terminée** :
 
 - **Étapes 1 à 5** : le site vitrine est entièrement repris en Flask, dans les 3 langues. Les anciens fichiers de la v1 ont été retirés de cette branche, et le référencement est en place.
 - **Étape 6** : base de données SQLite et modèle `Country` (seul l'Angola est ajouté, avec `flask --app app init-db`).
@@ -183,7 +188,9 @@ pytest tests/test_app.py    # un seul fichier
 
 Avant l'étape 10, un audit a ajouté une configuration de production (`ProductionConfig`), des en-têtes de sécurité sur toutes les réponses, et une correction du sélecteur de langue (paramètres `?_…` ignorés).
 
-**Prochaine étape : 10, offres d'emploi (sans IA).**
+- **Étape 10** : offres d'emploi (sans IA). Chaque entreprise cliente crée, modifie et ferme ses offres (titre, description, langue, salaire facultatif dans la devise de son pays). Une entreprise ne voit jamais les offres d'une autre (404), et un administrateur Mwene n'a pas accès à ces pages (403). L'interface de l'Espace Recrutement a aussi été mise en forme (cartes, fil d'Ariane, badges de statut).
+
+**Prochaine étape : 11, page publique d'une offre et envoi de CV (avec consentement).**
 
 Le détail des 14 étapes, avec ce que chacune construit et comment la vérifier, se trouve dans [docs/PLAN-v2.md](docs/PLAN-v2.md).
 
@@ -201,6 +208,7 @@ Rien n'est inventé, mais certains textes n'ont pas encore été relus :
 
 - **Titres et descriptions des pages en français et en anglais** (clés `meta_title_*` et `meta_desc_*`). Le portugais reprend mot pour mot celui de la v1. Le français et l'anglais ont été traduits à partir de celui-ci et doivent être validés.
 - **Lien « Espace client » du menu** (clé `nav_espace`) : « Área de Cliente » (PT), « Espace client » (FR), « Client area » (EN). En portugais, la page de connexion s'appelle « Área de Recrutamento » : il faut choisir si le lien garde son nom actuel ou reprend celui-ci.
+- **Textes des offres d'emploi en français et en anglais** (étape 10) : clés `offres_*`, `meta_title_offers`, `language_pt`, `language_fr`, `language_en` et `espace_breadcrumb_label`. Le portugais aussi est à relire, car ces textes sont nouveaux et ne viennent pas de la v1.
 
 ## Version 1
 
