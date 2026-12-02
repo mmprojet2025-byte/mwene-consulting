@@ -72,16 +72,18 @@ L'IA ne fait que **proposer** un résumé. Elle ne change jamais un statut et ne
 | Base de données | SQLite avec Flask-SQLAlchemy 3.1 |
 | Connexion | Flask-Login |
 | Protection CSRF | Flask-WTF |
-| Limite des tentatives de connexion | Flask-Limiter |
+| Limite des tentatives (connexion, candidatures, IA) | Flask-Limiter |
+| IA (brouillons d'offres) | SDK `anthropic`, modèle `claude-haiku-5-5` |
+| Lecture du fichier `.env` | python-dotenv (utilisé par la commande `flask`) |
 | Tests | pytest |
 | Gabarits HTML | Jinja (inclus dans Flask) |
 | Styles | le `style.css` de la v1, repris tel quel |
 
-Prévus dans les prochaines étapes (voir le plan) : python-dotenv (lecture du fichier `.env`), pypdf (lecture du texte des CV) et le SDK `anthropic` (API de l'IA).
+Prévu à l'étape 14 (voir le plan) : pypdf, pour lire le texte des CV.
 
 ## Structure des dossiers
 
-État actuel (après l'étape 12) :
+État actuel (après l'étape 13) :
 
 ```
 app/
@@ -91,6 +93,7 @@ app/
   models.py          ← Country, Company, User, JobOffer, Candidate
   securite.py        ← connexion, CSRF, limite de tentatives, admin_requis, entreprise_requise
   cv.py              ← contrôle (vrai PDF, 5 Mo) et stockage des CV
+  ai.py              ← brouillon d'offre par l'IA (ou mode démo sans clé)
   seo.py             ← /sitemap.xml et /robots.txt, produits par Flask
   vitrine/routes.py  ← pages publiques : /pt/, /fr/, /en/ + services, about, contact…
   espace/routes.py   ← Espace Recrutement : connexion, tableau de bord, administration, offres, candidats
@@ -102,7 +105,7 @@ tests/
   conftest.py        ← fixtures pytest « app » et « client »
   test_app.py, test_i18n.py, test_vitrine.py, test_seo.py, test_models.py,
   test_comptes.py, test_espace.py, test_admin.py, test_securite_http.py,
-  test_offres.py, test_candidature.py, test_suivi_candidats.py
+  test_offres.py, test_candidature.py, test_suivi_candidats.py, test_ia.py
 docs/
   PLAN-v2.md         ← plan détaillé de la v2, en 14 étapes
   GUIDE-v1.md        ← guide de la v1 (site statique)
@@ -161,6 +164,15 @@ Ouvrez ensuite http://127.0.0.1:5001/. Sur Mac, il faut utiliser le port 5001, c
 
 **Après une mise à jour qui ajoute une table** (par exemple `job_offers` à l'étape 10, `candidates` à l'étape 11), relancez `flask --app app init-db` : la commande crée les tables manquantes sans rien effacer.
 
+**IA : mode démo ou mode IA.** Le bouton « Proposer un brouillon » du formulaire d'une offre fonctionne de deux façons :
+
+- **sans clé** (par défaut) : **mode démo**. Un brouillon simple est construit à partir des champs du formulaire, sans aucun appel à l'IA, avec la mention « Mode démo — texte généré sans IA » ;
+- **avec une clé** : ajoutez `ANTHROPIC_API_KEY=votre-clé` dans le fichier `.env` (jamais commité ; `.env.example` montre la ligne attendue), puis redémarrez `flask run`. Le brouillon est alors proposé par le modèle `claude-haiku-5-5`, dans la limite de 20 appels par heure et par entreprise.
+
+Dans les deux cas, rien n'est enregistré : on relit, on corrige, puis on clique sur « Enregistrer ». Les tests n'appellent jamais l'IA : ils utilisent une fausse réponse, sans coût.
+
+**À la mise en ligne**, le serveur de production ne lance pas l'application avec la commande `flask` : le fichier `.env` n'y sera donc pas lu automatiquement. Il faudra **définir `ANTHROPIC_API_KEY` dans les variables d'environnement de l'hébergeur** (comme `SECRET_KEY`). Sans cette clé, le site reste en mode démo.
+
 **Lancer les tests** :
 
 ```bash
@@ -180,7 +192,7 @@ pytest tests/test_app.py    # un seul fichier
 
 ## Avancement
 
-**Étape 12 sur 14 terminée** :
+**Étape 13 sur 14 terminée** :
 
 - **Étapes 1 à 5** : le site vitrine est entièrement repris en Flask, dans les 3 langues. Les anciens fichiers de la v1 ont été retirés de cette branche, et le référencement est en place.
 - **Étape 6** : base de données SQLite et modèle `Country` (seul l'Angola est ajouté, avec `flask --app app init-db`).
@@ -196,7 +208,9 @@ Avant l'étape 10, un audit a ajouté une configuration de production (`Producti
 
 - **Étape 12** : suivi des candidats. Pour chaque offre, l'entreprise voit la liste de ses candidats, ouvre leur fiche (avec la preuve du consentement) et choisit leur statut : reçu, présélectionné, entretien, retenu ou refusé. Elle télécharge le CV, toujours en pièce jointe et jamais affiché dans le navigateur. Elle peut supprimer une candidature **et son fichier** (droit à l'effacement). Une entreprise n'a jamais accès aux candidats d'une autre (404).
 
-**Prochaine étape : 13, IA : aide à la rédaction d'une offre.**
+- **Étape 13** : aide de l'IA pour rédiger une offre. Le bouton « Proposer un brouillon » remplit la description à partir du titre, du salaire et des notes. L'IA ne publie et n'enregistre rien : c'est la personne qui relit et enregistre. Sans clé d'API, l'application fonctionne en **mode démo** (brouillon construit sans IA, signalé comme tel). Les appels à l'IA sont limités à 20 par heure et par entreprise.
+
+**Prochaine étape : 14, IA : résumé du CV et comparaison avec l'offre.**
 
 Le détail des 14 étapes, avec ce que chacune construit et comment la vérifier, se trouve dans [docs/PLAN-v2.md](docs/PLAN-v2.md).
 
@@ -228,6 +242,7 @@ Rien n'est inventé, mais certains textes n'ont pas encore été relus :
   | `refuse` | Recusado | Refusé | Rejected |
 
   En portugais, « Selecionado » (*retenu*) et « Pré-selecionado » se ressemblent : la propriétaire peut préférer un autre mot, comme « Contratado ». « Recebida » et « Reçue » parlent de la candidature, les autres libellés parlent du candidat. Les autres textes du suivi (clés `candidats_*`) sont aussi à relire dans les 3 langues.
+- **Textes de l'aide de l'IA** (étape 13, clés `ia_*`, dans les 3 langues). Ils comprennent la mention « Mode démo — texte généré sans IA » et les intitulés du brouillon de démonstration (« Missions principales », « Profil recherché », « Conditions »…).
 
 ## Version 1
 
