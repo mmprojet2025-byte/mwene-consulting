@@ -23,3 +23,8 @@ Rien n'a été inventé : chaque information manquante est marquée `[à complé
 
 9. **États montrés au candidat** : « Reçue » (reçu), « En cours d'examen » (présélectionné, entretien), « Examen terminé » (retenu **et** refusé, pour qu'un refus ne s'apprenne pas sur cette page avant le courrier). Ces choix vous conviennent-ils ?
 10. **Retrait par le candidat** : la candidature est supprimée tout de suite, sans prévenir l'entreprise. Faut-il envoyer une alerte à l'entreprise ?
+
+## Identité visuelle
+
+11. **Slogan du logo dans les 3 langues** : le logo avec slogan (`logo-mwene-slogan.png`) porte « Votre stratégie humaine sur mesure. », en français seulement. Il n'est donc pas utilisé sur le site. Il faut les traductions **portugaise et anglaise** du slogan, validées par la propriétaire (et, idéalement, une version du logo par langue).
+12. **Fichier source du logo** : les images actuelles sont extraites d'une photo (bords un peu flous, couleur approximative). Il faudra le fichier d'origine (SVG ou PNG haute définition) pour les remplacer, ainsi que la valeur exacte des couleurs bordeaux et or.

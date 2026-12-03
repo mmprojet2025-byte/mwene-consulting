@@ -80,7 +80,7 @@ L'IA ne fait que **proposer** un résumé. Elle ne change jamais un statut et ne
 | Compteurs de limites partagés (production) | Redis (bibliothèque `redis`) |
 | Tests | pytest |
 | Gabarits HTML | Jinja (inclus dans Flask) |
-| Styles | le `style.css` de la v1, repris tel quel |
+| Styles | le `style.css` de la v1, aux couleurs du logo depuis la v3 (bordeaux et or) |
 
 ## Structure des dossiers
 
@@ -275,6 +275,7 @@ Le plan est dans [docs/PLAN-v3.md](docs/PLAN-v3.md), les questions pour la propr
 - **Étape 7** : planification des entretiens sur la fiche d'un candidat. Date et heure saisies dans le fuseau de l'entreprise (refus d'une heure qui n'existe pas ou existe deux fois au changement d'heure, ou passée), e-mail au candidat dans sa langue avec l'heure et le fuseau, annulation avec e-mail. Le statut du candidat ne change pas tout seul. Migration `0006`.
 - **Étape 8** : courriers types (convocation à un entretien, réponse négative) dans les 3 langues, depuis la fiche d'un candidat. Le texte pré-rempli se relit et se modifie avant l'envoi ; un historique garde le type, la langue et la date (jamais le texte). Le statut ne change pas tout seul. Migration `0007`.
 - **Étape 9** (bonus) : le candidat suit sa candidature avec un **lien secret** (reçu par e-mail et affiché une fois après l'envoi) : offre, date, état simplifié (reçue, en cours d'examen, examen terminé), prochain entretien. Il peut **retirer sa candidature** : tout est supprimé, CV compris. Seule une empreinte du lien est enregistrée. Migration `0008`.
+- **Identité visuelle** : tout le site (vitrine et Espace Recrutement) passe aux couleurs du logo, bordeaux `#5C1828` et or `#C49660`, avec beaucoup de blanc. Monogramme MC dans l'en-tête, logo complet dans le pied de page et sur l'accueil, favicon et icône pour l'écran d'accueil du téléphone. Contrastes WCAG AA vérifiés par les tests (l'or n'est jamais utilisé pour du texte sur fond blanc). Les images sont provisoires (extraites d'une photo) : à remplacer par le fichier source du logo.
 
 ### Textes de la v3 à faire valider
 
@@ -288,6 +289,7 @@ Tous les nouveaux textes de la v3 sont nouveaux dans les 3 langues (PT compris) 
 - **Étape 7** : `entretien_*`, `email_entretien_*`, `email_entretien_annule_*`.
 - **Étape 8** : `courrier_*`, dont les **modèles** `courrier_convocation_*` et `courrier_refus_*` (à relire attentivement : ce sont des lettres envoyées aux candidats).
 - **Étape 9** : `suivi_*`, et `email_confirmation_body` (qui contient maintenant le lien de suivi).
+- **Identité visuelle** : `logo_alt` et `logo_monogram_alt` (textes de remplacement du logo).
 
 ## Version 1
 
