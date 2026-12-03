@@ -12,7 +12,8 @@ ADMIN = "admin@mwene.test"
 RH = "rh@client.test"
 MOT_DE_PASSE = "mot-de-passe-de-test"  # valeur factice
 
-PAYS_VALIDE = {"code": "PT", "langue": "pt", "devise": "EUR", "fuseau": "Europe/Lisbon", "duree": ""}
+# Pays de test qui n'est ni dans PAYS_INITIAUX ni dans les traductions.
+PAYS_VALIDE = {"code": "CH", "langue": "fr", "devise": "CHF", "fuseau": "Europe/Zurich", "duree": ""}
 
 
 def texte(cle, lang="pt"):
@@ -68,7 +69,7 @@ def test_compte_client_403(client, donnees, methode, chemin):
         assert client.get(f"/pt/espace{chemin}").status_code == 403
     else:
         assert poster(client, chemin, PAYS_VALIDE).status_code == 403
-    assert pays(client.application, "PT") is None
+    assert pays(client.application, "CH") is None
 
 
 def test_sans_connexion(client, donnees):
@@ -96,19 +97,19 @@ def test_lien_depuis_l_administration(client, donnees):
 
 def test_ajouter_un_pays(app, client, donnees):
     se_connecter(client, ADMIN)
-    reponse = poster(client, "/admin/pays", {**PAYS_VALIDE, "code": "pt", "devise": "eur", "duree": "24"})
+    reponse = poster(client, "/admin/pays", {**PAYS_VALIDE, "code": "ch", "devise": "chf", "duree": "24"})
     assert reponse.status_code == 302
-    nouveau = pays(app, "PT")
-    assert (nouveau.langue_par_defaut, nouveau.devise, nouveau.fuseau_par_defaut) == ("pt", "EUR", "Europe/Lisbon")
+    nouveau = pays(app, "CH")
+    assert (nouveau.langue_par_defaut, nouveau.devise, nouveau.fuseau_par_defaut) == ("fr", "CHF", "Europe/Zurich")
     assert nouveau.duree_conservation_mois == 24
 
 
 def test_nom_manquant_dans_les_traductions_signale(client, donnees):
-    """Le nom du Portugal n'est pas dans les traductions : la page le dit, sans inventer."""
+    """Le nom de la Suisse n'est pas dans les traductions : la page le dit, sans inventer."""
     se_connecter(client, ADMIN)
     poster(client, "/admin/pays", PAYS_VALIDE)
     html = client.get("/pt/espace/admin/pays").get_data(as_text=True)
-    assert texte("pays_missing_name").replace("{cle}", "country_pt") in html
+    assert texte("pays_missing_name").replace("{cle}", "country_ch") in html
 
 
 @pytest.mark.parametrize(
@@ -130,13 +131,13 @@ def test_ajouter_saisie_invalide(app, client, donnees, champs, cle):
     reponse = poster(client, "/admin/pays", {**PAYS_VALIDE, **champs})
     assert reponse.status_code == 400
     assert texte(cle).split("{")[0] in reponse.get_data(as_text=True)
-    assert pays(app, "PT") is None
+    assert pays(app, "CH") is None
 
 
 def test_ajouter_sans_csrf(app, client, donnees):
     se_connecter(client, ADMIN)
     assert client.post("/pt/espace/admin/pays", data=PAYS_VALIDE).status_code == 400
-    assert pays(app, "PT") is None
+    assert pays(app, "CH") is None
 
 
 # --- Modifier un pays ---------------------------------------------------------------------

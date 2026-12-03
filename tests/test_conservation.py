@@ -34,7 +34,7 @@ def donnees(app):
     with app.app_context():
         ajouter_pays_initiaux()
         angola = db.session.execute(db.select(Country).filter_by(code="AO")).scalar_one()
-        portugal = Country(code="PT", langue_par_defaut="pt", devise="EUR", fuseau_par_defaut="Europe/Lisbon")
+        portugal = db.session.execute(db.select(Country).filter_by(code="PT")).scalar_one()  # pays initial, sans durée
         a = Company(nom="A", country=angola)
         p = Company(nom="P", country=portugal)
         offre_a = JobOffer(company=a, titre="Offre A", description="D", langue="pt", devise="AOA")

@@ -33,7 +33,7 @@ def donnees(app):
     with app.app_context():
         ajouter_pays_initiaux()
         angola = db.session.execute(db.select(Country).filter_by(code="AO")).scalar_one()
-        portugal = Country(code="PT", langue_par_defaut="pt", devise="EUR", fuseau_par_defaut="Europe/Lisbon")
+        portugal = db.session.execute(db.select(Country).filter_by(code="PT")).scalar_one()  # pays initial, fuseau Europe/Lisbon
         entreprise = Company(nom="Kianda Lda", country=angola, fuseau_horaire="Africa/Luanda")
         lisbonne = Company(nom="Lisboa Lda", country=portugal, fuseau_horaire="Europe/Lisbon")
         admin = User(email=ADMIN, is_admin=True)
@@ -51,7 +51,7 @@ def donnees(app):
 
         ana = candidat(offre, "ana", "fr")
         bruno = candidat(offre_autre, "bruno", "en")
-        db.session.add_all([portugal, entreprise, lisbonne, admin, rh, rh_autre, offre, offre_autre, ana, bruno])
+        db.session.add_all([entreprise, lisbonne, admin, rh, rh_autre, offre, offre_autre, ana, bruno])
         db.session.commit()
         return {"ana": ana.id, "bruno": bruno.id}
 

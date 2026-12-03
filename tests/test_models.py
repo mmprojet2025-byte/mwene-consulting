@@ -68,11 +68,12 @@ def test_code_pays_unique(contexte):
     db.session.rollback()
 
 
-def test_pays_initiaux_angola_france_belgique():
+def test_pays_initiaux_angola_france_belgique_portugal():
     assert PAYS_INITIAUX == [
         {"code": "AO", "langue_par_defaut": "pt", "devise": "AOA", "fuseau_par_defaut": "Africa/Luanda"},
         {"code": "FR", "langue_par_defaut": "fr", "devise": "EUR", "fuseau_par_defaut": "Europe/Paris"},
         {"code": "BE", "langue_par_defaut": "fr", "devise": "EUR", "fuseau_par_defaut": "Europe/Brussels"},
+        {"code": "PT", "langue_par_defaut": "pt", "devise": "EUR", "fuseau_par_defaut": "Europe/Lisbon"},
     ]
 
 
@@ -81,16 +82,17 @@ def test_pays_initiaux_sans_duree_de_conservation():
     assert all("duree_conservation_mois" not in pays for pays in PAYS_INITIAUX)
 
 
-def test_rdc_pas_encore_dans_les_pays_initiaux_mais_nommee():
-    """Devise de la RDC (CDF ou USD) à décider : pas encore de ligne, mais le nom existe."""
-    assert "CD" not in [pays["code"] for pays in PAYS_INITIAUX]
+def test_chaque_pays_initial_a_un_nom_dans_les_3_langues():
     for langue in LANGUES:
-        assert "country_cd" in TRADUCTIONS[langue]
+        for pays in PAYS_INITIAUX:
+            assert f"country_{pays['code'].lower()}" in TRADUCTIONS[langue]
+        # La RDC n'est plus visée : sa clé a été retirée.
+        assert "country_cd" not in TRADUCTIONS[langue]
 
 
 def test_ajouter_pays_initiaux(contexte):
-    assert ajouter_pays_initiaux() == ["AO", "FR", "BE"]
-    assert sorted(p.code for p in tous_les_pays()) == ["AO", "BE", "FR"]
+    assert ajouter_pays_initiaux() == ["AO", "FR", "BE", "PT"]
+    assert sorted(p.code for p in tous_les_pays()) == ["AO", "BE", "FR", "PT"]
     for pays in tous_les_pays():
         assert pays.duree_conservation_mois is None
 
@@ -98,7 +100,7 @@ def test_ajouter_pays_initiaux(contexte):
 def test_ajouter_pays_initiaux_sans_doublon(contexte):
     ajouter_pays_initiaux()
     assert ajouter_pays_initiaux() == []  # rien de nouveau la deuxième fois
-    assert len(tous_les_pays()) == 3
+    assert len(tous_les_pays()) == 4
 
 
 @pytest.mark.parametrize("donnees", PAYS_INITIAUX)
@@ -125,4 +127,4 @@ def test_commande_init_db(app):
     assert "Aucun pays ajouté" in resultat.output
 
     with app.app_context():
-        assert sorted(p.code for p in tous_les_pays()) == ["AO", "BE", "FR"]
+        assert sorted(p.code for p in tous_les_pays()) == ["AO", "BE", "FR", "PT"]

@@ -5,7 +5,7 @@ import re
 import pytest
 from markupsafe import escape  # le même échappement que Jinja (' devient &#39;)
 
-from app.i18n import LANGUES, t
+from app.i18n import LANGUES, TRADUCTIONS, t
 
 # Chaque page : (adresse après la langue, clé du <title>, clé du <h1>)
 PAGES = [
@@ -183,11 +183,27 @@ def test_section_espace_en_ligne_sur_l_accueil(client, lang):
 
 @pytest.mark.parametrize("lang", LANGUES)
 def test_textes_vitrine_citent_les_4_pays(client, lang):
-    """Le site vise la France, la Belgique, l'Angola et la RDC (plus l'Angola seul)."""
-    noms = {"fr": ("France", "Belgique", "Angola", "RDC"),
-            "pt": ("França", "Bélgica", "Angola", "RDC"),
-            "en": ("France", "Belgium", "Angola", "DRC")}[lang]
+    """Le site vise la France, la Belgique, le Portugal et l'Angola (plus l'Angola seul, ni la RDC)."""
+    noms = {"fr": ("France", "Belgique", "Portugal", "Angola"),
+            "pt": ("França", "Bélgica", "Portugal", "Angola"),
+            "en": ("France", "Belgium", "Portugal", "Angola")}[lang]
     for cle in ("home_hero_subtitle", "footer_tagline", "about_founder_p2",
                 "meta_desc_home", "meta_desc_services", "meta_desc_about"):
         valeur = t(cle, lang)
         assert all(nom in valeur for nom in noms), cle
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_plus_aucune_mention_de_la_rdc(lang):
+    """La RDC a été remplacée par le Portugal : aucun texte ne la cite plus."""
+    for cle, valeur in TRADUCTIONS[lang].items():
+        assert not re.search(r"\b(RDC|DRC|Congo)\b", valeur), cle
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_devis_en_euros_ou_en_kwanzas_seulement(client, lang):
+    """Plus de devise à compléter pour la RDC : euros ou kwanzas (AOA) uniquement."""
+    devis = t("services_quote_text", lang)
+    assert "AOA" in devis and "[" not in devis
+    html = client.get(f"/{lang}/services").get_data(as_text=True)
+    assert str(escape(devis)) in html

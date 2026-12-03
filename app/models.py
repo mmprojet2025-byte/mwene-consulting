@@ -496,13 +496,14 @@ class CvAnalysis(db.Model):
         return f"<CvAnalysis candidat {self.candidate_id} ({self.mode})>"
 
 
-# Pays ajoutés par « flask init-db », sans durée de conservation (à fixer par la
-# propriétaire). La RDC (CD) n'y est pas encore : sa devise (CDF ou USD) est à
-# décider (docs/QUESTIONS-v3.md) ; son nom est déjà dans les traductions.
+# Pays visés, ajoutés par « flask init-db », sans durée de conservation (à fixer
+# par la propriétaire, docs/QUESTIONS-v3.md). Le nom de chaque pays est dans les
+# traductions (country_<code>).
 PAYS_INITIAUX = [
     {"code": "AO", "langue_par_defaut": "pt", "devise": "AOA", "fuseau_par_defaut": "Africa/Luanda"},
     {"code": "FR", "langue_par_defaut": "fr", "devise": "EUR", "fuseau_par_defaut": "Europe/Paris"},
     {"code": "BE", "langue_par_defaut": "fr", "devise": "EUR", "fuseau_par_defaut": "Europe/Brussels"},
+    {"code": "PT", "langue_par_defaut": "pt", "devise": "EUR", "fuseau_par_defaut": "Europe/Lisbon"},
 ]
 
 

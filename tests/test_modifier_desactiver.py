@@ -38,7 +38,7 @@ def donnees(app):
     with app.app_context():
         ajouter_pays_initiaux()
         angola = db.session.execute(db.select(Country).filter_by(code="AO")).scalar_one()
-        autre_pays = Country(code="PT", langue_par_defaut="pt", devise="EUR")
+        autre_pays = db.session.execute(db.select(Country).filter_by(code="PT")).scalar_one()
         a = Company(nom="Entreprise A", country=angola)
         b = Company(nom="Entreprise B", country=angola)
         admin = User(email=ADMIN, is_admin=True)
