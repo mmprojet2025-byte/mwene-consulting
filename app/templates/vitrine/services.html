@@ -1,131 +1,101 @@
 {% extends "base.html" %}
+{# Page Services, d'après la maquette docs/maquettes-v3/Services.dc.html.
+   Les ancres #recrutamento, #organizacao-rh et #formacoes ne changent pas : le pied
+   de page y renvoie, et les liens « ?service= » de la page Contact en dépendent. #}
 {% set description = t('meta_desc_services') %}
 
 {% block title %}{{ t('meta_title_services') }}{% endblock %}
 
+{# (ancre, préfixe des clés, valeur du paramètre ?service= de la page Contact) #}
+{% set services = [
+  ('recrutamento', 'rec', 'recrutamento'),
+  ('organizacao-rh', 'hr', 'organizacao-rh'),
+  ('formacoes', 'train', 'formacao'),
+] %}
+
 {% block content %}
-<!-- Hero -->
-<section aria-labelledby="services-page-title" class="page-hero">
+<!-- Bandeau -->
+<section aria-labelledby="services-page-title" class="page-hero page-hero--court">
 <div class="container">
+<p class="page-hero__surtitre">{{ t('nav_services') }}</p>
 <h1 id="services-page-title">{{ t('services_hero_title') }}</h1>
 <p>{{ t('services_hero_subtitle') }}</p>
-</div>
-</section>
-<!-- Services -->
-<div class="container">
-<!-- ── Recrutamento ──────────────────────────────────────── -->
-<section aria-labelledby="rec-title" class="service-block" id="recrutamento">
-<div class="service-block__header">
-<div aria-hidden="true" class="service-block__icon">
-<svg fill="none" height="28" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="28">
-<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-<circle cx="9" cy="7" r="4"></circle>
-<path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-<path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-</svg>
-</div>
-<h2 id="rec-title">{{ t('services_rec_title') }}</h2>
-</div>
-<div class="service-block__need">
-<strong>{{ t('services_rec_need') }}</strong>
-<p>{{ t('services_rec_need_text') }}</p>
-</div>
-<div class="service-block__body">
-<div>
-<h3 class="fade-in">{{ t('services_rec_prestations') }}</h3>
-<ul class="service-block__list fade-in" role="list">
-{% for i in range(1, 6) %}
-<li>{{ t('services_rec_p%d' % i) }}</li>
+<nav aria-label="{{ t('services_jump_label') }}" class="raccourcis">
+{% for ancre, prefixe, _ in services %}
+<a class="raccourci" href="#{{ ancre }}">{{ '%02d' | format(loop.index) }} · {{ t('services_' ~ prefixe ~ '_title') }}</a>
 {% endfor %}
-</ul>
-</div>
-<div>
-<div class="service-block__deliverables fade-in">
-<strong>{{ t('services_rec_deliverables') }}</strong>
-<p>{{ t('services_rec_del_text') }}</p>
-</div>
-<div class="service-block__note fade-in">
-<p>{{ t('services_rec_note') }}</p>
-</div>
-<a class="btn btn--primary fade-in" href="{{ url_for('vitrine.contact', service='recrutamento') }}">{{ t('services_rec_btn') }}</a>
-</div>
+</nav>
 </div>
 </section>
-<!-- ── Organização RH ────────────────────────────────────── -->
-<section aria-labelledby="hr-title" class="service-block" id="organizacao-rh">
-<div class="service-block__header">
-<div aria-hidden="true" class="service-block__icon">
-<svg fill="none" height="28" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="28">
-<rect height="14" rx="2" width="20" x="2" y="3"></rect>
-<path d="M8 21h8M12 17v4"></path>
-<path d="M7 8h10M7 12h6"></path>
-</svg>
+{% for ancre, prefixe, valeur in services %}
+<!-- Service {{ loop.index }} -->
+<section aria-labelledby="{{ prefixe }}-title" class="service-detail{% if loop.index is even %} section--creme{% endif %}" id="{{ ancre }}">
+<div class="container service-detail__grille">
+<div class="service-detail__besoin">
+<span aria-hidden="true" class="service-detail__numero">{{ '%02d' | format(loop.index) }}</span>
+<h2 id="{{ prefixe }}-title">{{ t('services_' ~ prefixe ~ '_title') }}</h2>
+<p class="service-detail__etiquette">{{ t('services_rec_need') }}</p>
+<p class="service-detail__texte">{{ t('services_' ~ prefixe ~ '_need_text') }}</p>
+{% if prefixe == 'rec' %}
+<p class="service-detail__note"><span aria-hidden="true" class="service-detail__icone">✓</span>{{ t('services_rec_note') }}</p>
+{% elif prefixe == 'hr' %}
+<p class="service-detail__note"><span aria-hidden="true" class="service-detail__icone">i</span>{{ t('services_hr_note') }}</p>
+{% endif %}
+<a class="btn btn--bordeaux" href="{{ url_for('vitrine.contact', service=valeur) }}">{{ t('services_' ~ prefixe ~ '_btn') }}</a>
 </div>
-<h2 id="hr-title">{{ t('services_hr_title') }}</h2>
-</div>
-<div class="service-block__need">
-<strong>{{ t('services_rec_need') }}</strong>
-<p>{{ t('services_hr_need_text') }}</p>
-</div>
-<div class="service-block__body">
-<div>
-<h3 class="fade-in">{{ t('services_rec_prestations') }}</h3>
-<ul class="service-block__list fade-in" role="list">
-{% for i in range(1, 6) %}
-<li>{{ t('services_hr_p%d' % i) }}</li>
-{% endfor %}
-</ul>
-</div>
-<div>
-<div class="service-block__deliverables fade-in">
-<strong>{{ t('services_rec_deliverables') }}</strong>
-<p>{{ t('services_hr_del_text') }}</p>
-</div>
-<div class="service-block__warning fade-in">
-<p>{{ t('services_hr_note') }}</p>
-</div>
-<a class="btn btn--primary fade-in" href="{{ url_for('vitrine.contact', service='organizacao-rh') }}">{{ t('services_hr_btn') }}</a>
-</div>
-</div>
-</section>
-<!-- ── Formações ─────────────────────────────────────────── -->
-<section aria-labelledby="train-title" class="service-block" id="formacoes">
-<div class="service-block__header">
-<div aria-hidden="true" class="service-block__icon">
-<svg fill="none" height="28" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="28">
-<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-<path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-</svg>
-</div>
-<h2 id="train-title">{{ t('services_train_title') }}</h2>
-</div>
-<div class="service-block__need">
-<strong>{{ t('services_rec_need') }}</strong>
-<p>{{ t('services_train_need_text') }}</p>
-</div>
-<div class="service-block__body">
-<div>
-<h3 class="fade-in">{{ t('services_train_themes') }}</h3>
-<ul class="service-block__list fade-in" role="list">
+<div class="service-detail__carte">
+{% if prefixe == 'train' %}
+<div class="service-detail__bloc">
+<h3>{{ t('services_train_themes') }}</h3>
+<ul class="themes" role="list">
 {% for i in range(1, 4) %}
-<li>{{ t('services_train_p%d' % i) }}</li>
+<li>{{ t('services_train_p%d' % i) | trim('.') }}</li>
 {% endfor %}
 </ul>
 </div>
-<div>
-<div class="service-block__deliverables fade-in">
-<strong>{{ t('services_train_format') }}</strong>
+<div class="service-detail__bloc service-detail__bloc--separe">
+<h3>{{ t('services_train_format') }}</h3>
 <p>{{ t('services_train_format_text') }}</p>
 </div>
-<a class="btn btn--primary fade-in" href="{{ url_for('vitrine.contact', service='formacao') }}">{{ t('services_train_btn') }}</a>
+{% else %}
+<div class="service-detail__bloc">
+<h3>{{ t('services_rec_prestations') }}</h3>
+<ul class="prestations" role="list">
+{% for i in range(1, 6) %}
+<li><span aria-hidden="true" class="prestations__tiret">—</span>{{ t('services_' ~ prefixe ~ '_p%d' % i) }}</li>
+{% endfor %}
+</ul>
+</div>
+<div class="service-detail__bloc service-detail__bloc--separe">
+<h3>{{ t('services_rec_deliverables') }}</h3>
+<ul class="etiquettes" role="list">
+{% for i in range(1, {'rec': 3, 'hr': 4}[prefixe] + 1) %}
+<li>{{ t('services_' ~ prefixe ~ '_del%d' % i) }}</li>
+{% endfor %}
+</ul>
+<p class="service-detail__petit">{{ t('services_del_note') }}</p>
+</div>
+{% endif %}
 </div>
 </div>
 </section>
-<!-- ── Devis ─────────────────────────────────────────────── -->
-<div class="quote-section fade-in">
-<h2>{{ t('services_quote_title') }}</h2>
+{% endfor %}
+<!-- Devis -->
+<section aria-labelledby="quote-title" class="section--primaire devis">
+<div class="container devis__grille">
+<div class="devis__texte">
+<h2 id="quote-title">{{ t('services_quote_title') }}</h2>
 <p>{{ t('services_quote_text') }}</p>
+<p class="devis__label" id="quote-factors">{{ t('services_quote_factors_label') }}</p>
+<ul aria-labelledby="quote-factors" class="etiquettes etiquettes--sur-fonce" role="list">
+{% for i in range(1, 5) %}
+<li>{{ t('services_quote_factor%d' % i) }}</li>
+{% endfor %}
+</ul>
+</div>
+<div class="devis__action">
 <a class="btn btn--primary" href="{{ url_for('vitrine.contact') }}">{{ t('services_quote_btn') }}</a>
 </div>
 </div>
+</section>
 {% endblock %}

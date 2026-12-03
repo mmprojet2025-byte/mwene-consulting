@@ -102,7 +102,8 @@ def test_couleurs_du_logo_dans_les_variables():
 
 # Règles où l'or est sur fond bordeaux (4,9:1) : seul cas où il peut colorer du texte.
 SELECTEURS_SUR_BORDEAUX = (".espace-menu__sous-titre", ".espace-stat--fort .espace-stat__value", ".fiche-avatar",
-                           ".hero .hero-slogan", ".mission-bloc__guillemet", ".mission-bloc__label")
+                           ".hero .hero-slogan", ".mission-bloc__guillemet", ".mission-bloc__label",
+                           ".page-hero .page-hero__surtitre", ".devis .devis__label")
 
 
 def test_or_jamais_utilise_pour_du_texte_sur_fond_clair():
@@ -119,9 +120,13 @@ def test_selecteurs_or_sur_bordeaux_ont_bien_un_fond_bordeaux():
     for bloc in (".espace-menu {", ".espace-stat--fort {", ".fiche-avatar {", ".mission-bloc {"):
         regle = CSS[CSS.index(bloc):]
         assert "background: var(--primaire);" in regle[:regle.index("}")]
-    # Le slogan est dans le bandeau de l'accueil (dégradé bordeaux).
-    regle = CSS[CSS.index(".hero {"):]
-    assert "var(--primaire) 0%, var(--primaire-fonce) 100%" in regle[:regle.index("}")]
+    # Slogan et sur-titres : dans les bandeaux (dégradé bordeaux).
+    for bloc in (".hero {", ".page-hero {"):
+        regle = CSS[CSS.index(bloc):]
+        assert "var(--primaire) 0%, var(--primaire-fonce) 100%" in regle[:regle.index("}")]
+    # Le libellé du devis est dans une section bordeaux.
+    regle = CSS[CSS.index(".section--primaire {"):]
+    assert "background: var(--primaire);" in regle[:regle.index("}")]
 
 
 def test_focus_visible_sur_fond_clair():

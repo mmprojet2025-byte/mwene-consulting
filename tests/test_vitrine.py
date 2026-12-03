@@ -315,3 +315,73 @@ def test_accueil_lisible_sur_telephone():
     bloc_900 = css[css.index("@media (max-width: 900px) {\n  .hero-accueil, .plateforme, .fondatrice"):]
     assert "grid-template-columns: 1fr;" in bloc_900[:bloc_900.index("}\n}")]
     assert ".lien-fleche {\n  display: inline-flex;\n  align-items: center;\n  min-height: 44px;" in css
+
+
+# --- Page Services (maquette docs/maquettes-v3/Services.dc.html) -------------------------
+
+
+def page_vitrine(client, lang, chemin):
+    html = client.get(f"/{lang}/{chemin}").get_data(as_text=True)
+    return html[html.index('<main id="main-content"'):html.index("</main>")]
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_services_bandeau_et_raccourcis_vers_les_ancres(client, lang):
+    html = page_vitrine(client, lang, "services")
+    bandeau = section_de(html, 'aria-labelledby="services-page-title"')
+    assert f'<p class="page-hero__surtitre">{texte("nav_services", lang)}</p>' in bandeau
+    assert texte("services_hero_title", lang) in bandeau
+    raccourcis = re.findall(r'<a class="raccourci" href="#([^"]+)">([^<]+)</a>', bandeau)
+    assert raccourcis == [
+        ("recrutamento", f"01 · {texte('services_rec_title', lang)}"),
+        ("organizacao-rh", f"02 · {texte('services_hr_title', lang)}"),
+        ("formacoes", f"03 · {texte('services_train_title', lang)}"),
+    ]
+    assert f'aria-label="{texte("services_jump_label", lang)}"' in bandeau
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_services_deux_colonnes_numerotees_fonds_alternes(client, lang):
+    html = page_vitrine(client, lang, "services")
+    for numero, (ancre, prefixe, valeur) in enumerate(
+            [("recrutamento", "rec", "recrutamento"), ("organizacao-rh", "hr", "organizacao-rh"),
+             ("formacoes", "train", "formacao")], start=1):
+        section = section_de(html, f'id="{ancre}"')
+        debut = html[:html.index(f'id="{ancre}"')]
+        assert debut.rsplit("<section", 1)[1].count("section--creme") == (1 if numero == 2 else 0)
+        assert f'<span aria-hidden="true" class="service-detail__numero">0{numero}</span>' in section
+        assert section.index("service-detail__besoin") < section.index("service-detail__carte")
+        assert texte(f"services_{prefixe}_need_text", lang) in section
+        assert f'href="/{lang}/contact?service={valeur}"' in section
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_services_livrables_en_etiquettes(client, lang):
+    html = page_vitrine(client, lang, "services")
+    for ancre, prefixe, nombre in (("recrutamento", "rec", 3), ("organizacao-rh", "hr", 4)):
+        section = section_de(html, f'id="{ancre}"')
+        etiquettes = section[section.index('<ul class="etiquettes"'):]
+        etiquettes = etiquettes[:etiquettes.index("</ul>")]
+        assert re.findall(r"<li>([^<]+)</li>", etiquettes) == [
+            texte(f"services_{prefixe}_del{i}", lang) for i in range(1, nombre + 1)]
+        assert texte("services_del_note", lang) in section
+    formations = section_de(html, 'id="formacoes"')
+    for i in range(1, 4):
+        assert texte(f"services_train_p{i}", lang).rstrip(".") in formations
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_services_devis_bordeaux_avec_les_facteurs_du_prix(client, lang):
+    devis = section_de(page_vitrine(client, lang, "services"), 'aria-labelledby="quote-title"')
+    assert 'class="section--primaire devis"' in devis
+    assert texte("services_quote_text", lang) in devis
+    for i in range(1, 5):
+        assert f"<li>{texte(f'services_quote_factor{i}', lang)}</li>" in devis
+    assert f'class="btn btn--primary" href="/{lang}/contact"' in devis
+
+
+def test_services_aucune_donnee_de_la_maquette():
+    gabarit = (RACINE / "app/templates/vitrine/services.html").read_text(encoding="utf-8")
+    for phrase in ("Trois façons", "Votre besoin", "Fiche de poste", "Livret", "Périmètre", "kwanzas",
+                   "Aide au recrutement", "Prestations", "LE PRIX", "#recrutement", "#organisation", "|safe"):
+        assert phrase not in gabarit, phrase
