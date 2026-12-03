@@ -268,12 +268,14 @@ Le plan est dans [docs/PLAN-v3.md](docs/PLAN-v3.md), et les questions pour la pr
 
 - **Étape 1** : préparation de la mise en ligne. Migrations de la base avec Flask-Migrate (première migration `0001` identique au schéma de la v2), point d'entrée de production `wsgi.py`, variables d'environnement vérifiées au démarrage, hôte de confiance, `ProxyFix`, compteurs de limites dans Redis, HSTS.
 - **Étape 2** : mots de passe. Page « Mon compte » pour changer son mot de passe, et lien « Mot de passe oublié ? » sur la page de connexion : un e-mail contient un lien valable une heure, utilisable une seule fois. La réponse est la même que le compte existe ou non. Changer de mot de passe déconnecte les autres sessions. Les e-mails sont pour l'instant en **mode démo** : affichés dans le terminal de `flask run`, pas envoyés. Après la mise à jour : `flask --app app db upgrade` (migration `0002`) ; les personnes connectées devront se reconnecter.
+- **Étape 3** : l'administration Mwene peut modifier une entreprise (nom, pays) ou un compte (e-mail, entreprise), les **désactiver** puis les réactiver (rien n'est effacé : un compte désactivé ne peut plus se connecter, et les offres d'une entreprise désactivée ne sont plus visibles du public), et envoyer à un compte un lien pour choisir son mot de passe. Une entreprise peut **rouvrir** une offre fermée, et **supprimer** une offre qui n'a aucune candidature. Migration `0003`.
 
 ### Textes de la v3 à faire valider
 
 Tous les nouveaux textes de la v3 sont nouveaux dans les 3 langues (PT compris) et doivent être relus :
 
 - **Étape 2** : clés `compte_*`, `oubli_*`, `reset_*`, `meta_title_account`, `meta_title_forgot`, `meta_title_reset`, et l'e-mail de réinitialisation (`email_reset_subject`, `email_reset_body`).
+- **Étape 3** : nouvelles clés `admin_*` (modifier, désactiver, réactiver, lien de mot de passe), `offres_reopen*`, `offres_delete*`, `offres_deleted`, `offres_error_delete_has_candidates`. Le texte `offres_close_hint` a changé (une offre fermée peut maintenant être rouverte).
 
 ## Version 1
 
