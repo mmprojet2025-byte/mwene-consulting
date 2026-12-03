@@ -267,6 +267,13 @@ Rien n'est inventé, mais certains textes n'ont pas encore été relus :
 Le plan est dans [docs/PLAN-v3.md](docs/PLAN-v3.md), et les questions pour la propriétaire dans [docs/QUESTIONS-v3.md](docs/QUESTIONS-v3.md).
 
 - **Étape 1** : préparation de la mise en ligne. Migrations de la base avec Flask-Migrate (première migration `0001` identique au schéma de la v2), point d'entrée de production `wsgi.py`, variables d'environnement vérifiées au démarrage, hôte de confiance, `ProxyFix`, compteurs de limites dans Redis, HSTS.
+- **Étape 2** : mots de passe. Page « Mon compte » pour changer son mot de passe, et lien « Mot de passe oublié ? » sur la page de connexion : un e-mail contient un lien valable une heure, utilisable une seule fois. La réponse est la même que le compte existe ou non. Changer de mot de passe déconnecte les autres sessions. Les e-mails sont pour l'instant en **mode démo** : affichés dans le terminal de `flask run`, pas envoyés. Après la mise à jour : `flask --app app db upgrade` (migration `0002`) ; les personnes connectées devront se reconnecter.
+
+### Textes de la v3 à faire valider
+
+Tous les nouveaux textes de la v3 sont nouveaux dans les 3 langues (PT compris) et doivent être relus :
+
+- **Étape 2** : clés `compte_*`, `oubli_*`, `reset_*`, `meta_title_account`, `meta_title_forgot`, `meta_title_reset`, et l'e-mail de réinitialisation (`email_reset_subject`, `email_reset_body`).
 
 ## Version 1
 
