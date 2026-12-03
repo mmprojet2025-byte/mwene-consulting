@@ -1,11 +1,14 @@
 """Tests du site vitrine (étapes 3 et 4)."""
 
 import re
+from pathlib import Path
 
 import pytest
 from markupsafe import escape  # le même échappement que Jinja (' devient &#39;)
 
 from app.i18n import LANGUES, TRADUCTIONS, t
+
+RACINE = Path(__file__).resolve().parent.parent
 
 # Chaque page : (adresse après la langue, clé du <title>, clé du <h1>)
 PAGES = [
@@ -207,3 +210,108 @@ def test_devis_en_euros_ou_en_kwanzas_seulement(client, lang):
     assert "AOA" in devis and "[" not in devis
     html = client.get(f"/{lang}/services").get_data(as_text=True)
     assert str(escape(devis)) in html
+
+
+# --- Page d'accueil (maquette docs/maquettes-v3/Accueil.dc.html) --------------------------
+
+
+def accueil(client, lang):
+    html = client.get(f"/{lang}/").get_data(as_text=True)
+    return html[html.index('<main id="main-content"'):html.index("</main>")]
+
+
+def section_de(html, repere):
+    morceau = html[html.index(repere):]
+    return morceau[:morceau.index("</section>")]
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_accueil_ordre_des_sections_comme_la_maquette(client, lang):
+    html = accueil(client, lang)
+    reperes = ['id="hero-title"', 'id="countries-title"', 'id="services-title"', 'id="platform-title"',
+               'id="method-title"', 'id="about-teaser-title"', 'id="cta-title"']
+    positions = [html.index(r) for r in reperes]
+    assert positions == sorted(positions)
+    assert html.count("<h1") == 1
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_bandeau_texte_a_gauche_logo_a_droite(client, lang):
+    bandeau = section_de(accueil(client, lang), 'aria-labelledby="hero-title"')
+    texte_gauche = bandeau.index('class="hero-accueil__texte"')
+    logo_droite = bandeau.index('class="hero-accueil__logo"')
+    assert texte_gauche < logo_droite
+    assert "logo-mwene.png" in bandeau[logo_droite:]
+    for cle in ("home_hero_title", "home_hero_subtitle", "home_cta_primary", "home_cta_secondary"):
+        assert texte(cle, lang) in bandeau[texte_gauche:logo_droite]
+    assert f'href="/{lang}/contact"' in bandeau and f'href="/{lang}/services"' in bandeau
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_slogan_seulement_en_francais(client, lang):
+    """Le slogan n'existe qu'en français tant que ses traductions ne sont pas validées."""
+    html = accueil(client, lang)
+    if lang == "fr":
+        assert f'<p class="hero-slogan">{texte("home_slogan", "fr")}</p>' in html
+    else:
+        assert "hero-slogan" not in html
+        assert texte("home_slogan", "fr") not in html
+        assert texte("home_slogan", lang) not in html  # texte provisoire jamais affiché
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_bande_des_quatre_pays(client, lang):
+    bande = section_de(accueil(client, lang), 'aria-labelledby="countries-title"')
+    assert texte("home_countries_intro", lang) in bande
+    noms = re.findall(r"<li>([^<]+)<", bande)
+    assert noms == [t(f"country_{code}", lang) for code in ("fr", "be", "pt", "ao")]
+    assert bande.count('<span aria-hidden="true" class="bande-pays__sep"></span>') == 3
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_espace_recrutement_avantages_et_apercu_decoratif(client, lang):
+    section = section_de(accueil(client, lang), 'aria-labelledby="platform-title"')
+    assert texte("espace_login_title", lang) in section
+    for numero in range(1, 5):
+        assert texte(f"home_platform_benefit{numero}", lang) in section
+    apercu = section[section.index('class="apercu'):]
+    debut = section[:section.index('class="apercu')]
+    assert debut.endswith('<div aria-hidden="true" ')  # aperçu caché aux lecteurs d'écran
+    assert texte("home_platform_preview_offer", lang) in apercu
+    assert "<a " not in apercu and "<button" not in apercu
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_methode_numerotee_01_a_04(client, lang):
+    methode = section_de(accueil(client, lang), 'aria-labelledby="method-title"')
+    assert '<ol class="methode">' in methode
+    numeros = re.findall(r'<span aria-hidden="true" class="methode__numero">(\d+)</span>', methode)
+    assert numeros == ["01", "02", "03", "04"]
+    for numero in range(1, 5):
+        assert texte(f"home_step{numero}_title", lang) in methode
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_mission_dans_un_bloc_bordeaux(client, lang):
+    section = section_de(accueil(client, lang), 'aria-labelledby="about-teaser-title"')
+    mission = section[section.index('class="mission-bloc'):]
+    assert texte("about_mission_quote", lang) in mission
+    assert texte("about_mission_title", lang) in mission
+    assert texte("home_about_text", lang) in section
+    assert f'href="/{lang}/about"' in section
+
+
+def test_aucune_donnee_d_exemple_de_la_maquette_d_accueil():
+    """Les textes de la maquette viennent des traductions, jamais écrits dans le gabarit."""
+    gabarit = (RACINE / "app/templates/vitrine/index.html").read_text(encoding="utf-8")
+    for phrase in ("Votre stratégie", "Recrutez et accompagnez", "Nous accompagnons", "Titre de l'offre",
+                   "Comment nous travaillons", "Qui est Ritatelma", "Aider les entreprises", "Ouverte",
+                   "Reçues", "Présélection", "France", "Belgique", "Portugal", "Angola", "2026", "|safe"):
+        assert phrase not in gabarit, phrase
+
+
+def test_accueil_lisible_sur_telephone():
+    css = (RACINE / "app/static/css/style.css").read_text(encoding="utf-8")
+    bloc_900 = css[css.index("@media (max-width: 900px) {\n  .hero-accueil, .plateforme, .fondatrice"):]
+    assert "grid-template-columns: 1fr;" in bloc_900[:bloc_900.index("}\n}")]
+    assert ".lien-fleche {\n  display: inline-flex;\n  align-items: center;\n  min-height: 44px;" in css

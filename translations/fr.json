@@ -598,5 +598,12 @@
   "candidats_column_refuse": "Refusés",
   "candidats_column_empty": "Aucun candidat dans cette colonne pour l'instant.",
   "candidats_card_interview": "Entretien le {date} à {heure}",
-  "candidats_card_refusal_sent": "Courrier de refus envoyé"
+  "candidats_card_refusal_sent": "Courrier de refus envoyé",
+  "home_slogan": "Votre stratégie humaine sur mesure.",
+  "home_countries_intro": "Pays où nous accompagnons les PME",
+  "home_platform_benefit1": "Un lien de candidature à partager pour chaque offre",
+  "home_platform_benefit2": "Chaque candidat suivi étape par étape",
+  "home_platform_benefit3": "Des entretiens planifiés à l'heure de votre pays",
+  "home_platform_benefit4": "En portugais, en français et en anglais",
+  "home_platform_preview_offer": "[Titre de l'offre]"
 }

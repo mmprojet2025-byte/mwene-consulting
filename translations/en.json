@@ -598,5 +598,12 @@
   "candidats_column_refuse": "Rejected",
   "candidats_column_empty": "No candidate in this column yet.",
   "candidats_card_interview": "Interview on {date} at {heure}",
-  "candidats_card_refusal_sent": "Rejection letter sent"
+  "candidats_card_refusal_sent": "Rejection letter sent",
+  "home_slogan": "[Slogan translation to be validated]",
+  "home_countries_intro": "Countries where we support SMEs",
+  "home_platform_benefit1": "An application link to share for each job offer",
+  "home_platform_benefit2": "Every candidate followed step by step",
+  "home_platform_benefit3": "Interviews scheduled in your country's time zone",
+  "home_platform_benefit4": "In Portuguese, French and English",
+  "home_platform_preview_offer": "[Job title]"
 }

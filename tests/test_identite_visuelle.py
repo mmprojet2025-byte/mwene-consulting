@@ -101,7 +101,8 @@ def test_couleurs_du_logo_dans_les_variables():
 
 
 # Règles où l'or est sur fond bordeaux (4,9:1) : seul cas où il peut colorer du texte.
-SELECTEURS_SUR_BORDEAUX = (".espace-menu__sous-titre", ".espace-stat--fort .espace-stat__value", ".fiche-avatar")
+SELECTEURS_SUR_BORDEAUX = (".espace-menu__sous-titre", ".espace-stat--fort .espace-stat__value", ".fiche-avatar",
+                           ".hero .hero-slogan", ".mission-bloc__guillemet", ".mission-bloc__label")
 
 
 def test_or_jamais_utilise_pour_du_texte_sur_fond_clair():
@@ -115,9 +116,12 @@ def test_or_jamais_utilise_pour_du_texte_sur_fond_clair():
 
 def test_selecteurs_or_sur_bordeaux_ont_bien_un_fond_bordeaux():
     """Le menu de l'Espace, le chiffre clé mis en avant et les initiales sont sur fond bordeaux."""
-    for bloc in (".espace-menu {", ".espace-stat--fort {", ".fiche-avatar {"):
+    for bloc in (".espace-menu {", ".espace-stat--fort {", ".fiche-avatar {", ".mission-bloc {"):
         regle = CSS[CSS.index(bloc):]
         assert "background: var(--primaire);" in regle[:regle.index("}")]
+    # Le slogan est dans le bandeau de l'accueil (dégradé bordeaux).
+    regle = CSS[CSS.index(".hero {"):]
+    assert "var(--primaire) 0%, var(--primaire-fonce) 100%" in regle[:regle.index("}")]
 
 
 def test_focus_visible_sur_fond_clair():
@@ -181,7 +185,28 @@ def test_lisible_sur_telephone():
 
 
 @pytest.mark.parametrize("lang", LANGUES)
-@pytest.mark.parametrize("chemin", ["/", "/about"])
+def test_photo_en_vignette_ronde_sur_l_accueil(client, lang):
+    """Maquette Accueil.dc.html : pas de photo dans le bandeau, seulement une petite
+    vignette ronde à côté de « Qui est Ritatelma ? »."""
+    html = client.get(f"/{lang}/").get_data(as_text=True)
+    contenu = html[html.index('<main id="main-content"'):html.index("</main>")]
+    assert contenu.count("ritatelma-300.jpg") == 2  # src et srcset d'une seule image
+    balise = balise_img(contenu, "ritatelma-300.jpg")
+    assert alt(balise) == str(escape(t("photo_ritatelma_alt", lang)))
+    for attribut in ('width="88"', 'height="88"', 'loading="lazy"', 'class="photo-vignette"'):
+        assert attribut in balise
+    assert "/static/img/ritatelma.jpg 600w" in balise
+    bandeau = contenu[:contenu.index("</section>")]
+    assert "ritatelma" not in bandeau
+    titre = contenu[contenu.index('class="fondatrice__titre"'):]
+    assert titre.index("ritatelma-300.jpg") < titre.index('id="about-teaser-title"') < titre.index("</div>")
+    assert ">RFA<" not in contenu
+    regle = CSS[CSS.index(".photo-vignette {"):]
+    assert "border-radius: 50%;" in regle[:regle.index("}")]
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+@pytest.mark.parametrize("chemin", ["/about"])
 def test_photo_remplace_le_bloc_rfa(client, lang, chemin):
     html = client.get(f"/{lang}{chemin}").get_data(as_text=True)
     contenu = html[html.index('<main id="main-content"'):html.index("</main>")]

@@ -258,8 +258,30 @@ p:last-child { margin-bottom: 0; }
   padding: 96px 24px 80px;
   text-align: center;
 }
-/* Logo complet en tête de la page d'accueil (or sur bordeaux). */
-.hero-logo { width: 220px; height: auto; margin: 0 auto 28px; }
+/* Accueil (maquette Accueil.dc.html) : texte à gauche, logo complet à droite. */
+.hero--accueil { text-align: left; padding: 88px 24px; }
+.hero-accueil {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 56px;
+  align-items: center;
+}
+.hero-accueil__texte { display: flex; flex-direction: column; gap: 20px; }
+.hero--accueil h1 { margin: 0; font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.12; }
+.hero--accueil .hero-accueil__sous-titre { margin: 0; max-width: 560px; font-size: 1.15rem; line-height: 1.6; }
+.hero.hero--accueil .btn-group { justify-content: flex-start; margin-top: 8px; }
+/* Slogan : or sur bordeaux (4,9:1), seulement en français pour l'instant. */
+.hero .hero-slogan {
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.hero-accueil__logo { display: flex; justify-content: center; }
+/* Logo complet (or sur bordeaux). */
+.hero-logo { width: 320px; max-width: 100%; height: auto; }
 .hero h1 { color: var(--white); margin-bottom: 20px; }
 .hero p {
   font-size: 1.1rem;
@@ -311,52 +333,7 @@ p:last-child { margin-bottom: 0; }
 .service-card p { color: var(--text-light); flex: 1; margin-bottom: 24px; }
 .service-card .btn { align-self: flex-start; }
 
-/* ── Method steps ───────────────────────────────────────────── */
-.steps-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 32px;
-  counter-reset: steps;
-}
-.step {
-  text-align: center;
-  padding: 28px 20px;
-  position: relative;
-}
-.step__number {
-  width: 52px;
-  height: 52px;
-  background: var(--accent);
-  color: var(--primaire-fonce);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-head);
-  font-weight: 800;
-  font-size: 1.2rem;
-  margin: 0 auto 16px;
-}
-.step h3 { font-size: 1rem; margin-bottom: 8px; }
-.step p { color: var(--text-light); font-size: 0.92rem; margin: 0; }
-
-/* ── About teaser (home) ────────────────────────────────────── */
-.about-teaser {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 64px;
-  align-items: center;
-}
-.about-teaser__text h2 { margin-bottom: 16px; }
-.about-teaser__text p { color: var(--text-light); margin-bottom: 24px; }
-.about-teaser__visual {
-  background: var(--gray-light);
-  border-radius: var(--radius-lg);
-  padding: 48px 36px;
-  text-align: center;
-  border: 1px solid var(--gray-mid);
-}
-/* Photo de la fondatrice (accueil et page À propos) : coins arrondis. */
+/* Photo de la fondatrice (page À propos) : coins arrondis. */
 .photo-portrait {
   width: 240px;
   max-width: 100%;
@@ -368,32 +345,173 @@ p:last-child { margin-bottom: 0; }
   box-shadow: var(--shadow);
 }
 
-/* Présentation de l'Espace Recrutement (accueil) */
-.platform-teaser {
-  max-width: 760px;
-  margin: 0 auto;
-  text-align: center;
-  padding: 40px 32px;
+/* ── Accueil (maquette Accueil.dc.html) ─────────────────────── */
+.section--creme { background: var(--fond-espace); }
+/* Surtitre en petites capitales : or foncé, lisible sur blanc et sur crème. */
+.surtitre {
+  margin: 0 0 10px;
+  color: var(--accent-texte);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.section-title .surtitre { margin: 0 auto 10px; }
+
+/* Lien « En savoir plus → » : zone cliquable de 44 px de haut. */
+.lien-fleche {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-head);
+  font-weight: 600;
+  color: var(--primaire);
+}
+.service-card .lien-fleche { margin-top: auto; align-self: flex-start; }
+
+/* Bouton bordeaux plein (texte blanc, 13:1). */
+.btn--bordeaux { background: var(--primaire); color: var(--white); border-color: var(--primaire); }
+.btn--bordeaux:hover { background: var(--primaire-fonce); border-color: var(--primaire-fonce); color: var(--white); box-shadow: var(--shadow); }
+
+/* Bande des pays visés. */
+.bande-pays { border-bottom: 1px solid var(--gray-mid); }
+.bande-pays__contenu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 36px;
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+.bande-pays__intro { margin: 0; color: var(--text-light); }
+.bande-pays__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 0;
+}
+.bande-pays__liste li {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--primaire);
+}
+/* Losange or entre les pays : une décoration (fond), jamais du texte. */
+.bande-pays__sep {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 18px;
+  background: var(--accent);
+  transform: rotate(45deg);
+  vertical-align: middle;
+}
+
+/* Espace Recrutement : texte + 4 avantages, aperçu décoratif à droite. */
+.plateforme {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 56px;
+  align-items: center;
+}
+.plateforme__texte { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+.plateforme__texte h2, .plateforme__texte p { margin: 0; }
+.plateforme__texte > p:not(.surtitre) { color: var(--text-light); font-size: 1.05rem; }
+.liste-avantages { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.liste-avantages li { display: flex; gap: 12px; }
+.liste-avantages__coche { color: var(--primaire); font-weight: 700; }
+.apercu {
+  background: var(--white);
   border: 1px solid var(--gray-mid);
-  border-top: 4px solid var(--accent);
   border-radius: var(--radius-lg);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   box-shadow: var(--shadow);
 }
-.platform-teaser h2 { margin-bottom: 16px; }
-.platform-teaser p { color: var(--text-light); margin-bottom: 28px; font-size: 1.05rem; }
-.about-teaser__name {
-  font-family: var(--font-head);
-  font-weight: 700;
-  color: var(--primaire);
-  font-size: 1.05rem;
-  margin-bottom: 4px;
+.apercu__entete { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.apercu__titre { font-family: var(--font-head); font-weight: 600; color: var(--primaire); }
+.apercu__colonnes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.apercu__colonne { border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.apercu__colonne--recu { background: rgba(92,24,40,0.07); }
+.apercu__colonne--preselectionne { background: rgba(196,150,96,0.16); }
+.apercu__colonne--entretien { background: rgba(196,150,96,0.26); }
+.apercu__nom { font-size: 0.78rem; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.apercu__carte { height: 34px; background: var(--white); border-radius: 8px; }
+.apercu__colonne--entretien .apercu__carte { border: 2px solid var(--accent); }
+
+/* Méthode : étapes numérotées 01 à 04. */
+.methode {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
 }
-.about-teaser__role {
-  color: var(--accent-texte);
-  font-size: 0.88rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+.methode__etape { border-top: 3px solid var(--accent); padding-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+.methode__numero { font-family: var(--font-head); font-weight: 700; font-size: 1.75rem; color: var(--accent-texte); }
+.methode__etape h3 { margin: 0; font-size: 1.05rem; }
+.methode__etape p { margin: 0; color: var(--text-light); }
+
+/* Qui est Ritatelma ? (vignette ronde) + mission dans un bloc bordeaux. */
+.fondatrice {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 48px;
+  align-items: center;
+}
+.fondatrice__texte { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+.fondatrice__texte p { margin: 0; color: var(--text-light); font-size: 1.05rem; line-height: 1.7; }
+.fondatrice__titre { display: flex; align-items: center; gap: 18px; }
+.fondatrice__titre h2 { margin: 0; }
+.photo-vignette {
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--gray-mid);
+}
+.mission-bloc {
+  margin: 0;
+  background: var(--primaire);
+  color: var(--white);
+  border-radius: var(--radius-lg);
+  padding: 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mission-bloc__guillemet { font-family: var(--font-head); font-size: 3.5rem; line-height: 0.6; color: var(--accent); }
+.mission-bloc__texte { margin: 0; }
+.mission-bloc__texte p { margin: 0; font-size: 1.25rem; line-height: 1.5; color: var(--white); }
+/* Or sur bordeaux : 4,9:1. */
+.mission-bloc__label { color: var(--accent); font-size: 0.82rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; }
+
+/* Appel final : carte blanche bordée. */
+.cta-carte {
+  border: 1px solid var(--gray-mid);
+  border-radius: 24px;
+  padding: 56px 32px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.cta-carte h2, .cta-carte p { margin: 0; }
+.cta-carte p { color: var(--text-light); max-width: 560px; }
+
+@media (max-width: 900px) {
+  .hero-accueil, .plateforme, .fondatrice { grid-template-columns: 1fr; gap: 36px; }
+  .hero-accueil__logo { order: -1; }
+  .methode { grid-template-columns: 1fr 1fr; }
 }
 
 /* ── CTA section ────────────────────────────────────────────── */
@@ -847,8 +965,6 @@ select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
 @media (max-width: 900px) {
   :root { --section-pad: 56px 20px; }
 
-  .about-teaser { grid-template-columns: 1fr; gap: 36px; }
-  .about-teaser__visual { max-width: 320px; margin: 0 auto; }
 
   .service-block__body { grid-template-columns: 1fr; gap: 0; }
 
@@ -874,13 +990,19 @@ select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
   .footer-bottom { flex-direction: column; text-align: center; }
   .quote-section { padding: 32px 24px; }
   .mission-block { padding: 36px 24px; }
-  .steps-grid { grid-template-columns: 1fr 1fr; }
+  .methode { grid-template-columns: 1fr; }
+  .hero--accueil { padding: 48px 20px 56px; }
+  .bande-pays__contenu { flex-direction: column; gap: 8px; }
+  .bande-pays__liste { gap: 6px 22px; }
+  .bande-pays__sep { display: none; }
+  .fondatrice__titre { gap: 14px; }
+  .photo-vignette { width: 64px; height: 64px; }
+  .mission-bloc { padding: 26px; }
+  .cta-carte { padding: 36px 20px; }
+  /* Aperçu décoratif : trop étroit sur téléphone, il est masqué (aria-hidden de toute façon). */
+  .apercu { display: none; }
   .btn-group { flex-direction: column; align-items: stretch; }
   .btn-group .btn { text-align: center; justify-content: center; }
-}
-
-@media (max-width: 400px) {
-  .steps-grid { grid-template-columns: 1fr; }
 }
 
 /* ── Utility ────────────────────────────────────────────────── */
@@ -898,7 +1020,7 @@ select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
 
 /* Focus sur fond foncé (bordeaux) : contour or, visible sur le bordeaux. */
 .hero :focus-visible, .page-hero :focus-visible, .section--primaire :focus-visible,
-.site-footer :focus-visible, .mission-block :focus-visible, .skip-link:focus,
+.site-footer :focus-visible, .mission-block :focus-visible, .mission-bloc :focus-visible, .skip-link:focus,
 .back-to-top:focus-visible {
   outline-color: var(--focus-sur-fonce);
 }
@@ -1128,7 +1250,6 @@ main:focus { outline: none; }
 .form-consent label { font-size: 0.9rem; line-height: 1.5; color: var(--text); }
 
 @media (max-width: 640px) {
-  .platform-teaser { padding: 28px 20px; }
   .hero-logo { width: 160px; margin-bottom: 20px; }
   .logo-monogramme { width: 36px; height: 36px; }
   .espace { padding: 20px 0 48px; }

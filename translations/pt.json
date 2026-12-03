@@ -598,5 +598,12 @@
   "candidats_column_refuse": "Recusados",
   "candidats_column_empty": "Nenhum candidato nesta coluna por enquanto.",
   "candidats_card_interview": "Entrevista a {date} às {heure}",
-  "candidats_card_refusal_sent": "Carta de recusa enviada"
+  "candidats_card_refusal_sent": "Carta de recusa enviada",
+  "home_slogan": "[Tradução do slogan a validar]",
+  "home_countries_intro": "Países onde acompanhamos as PME",
+  "home_platform_benefit1": "Uma ligação de candidatura para partilhar em cada oferta",
+  "home_platform_benefit2": "Cada candidato acompanhado etapa a etapa",
+  "home_platform_benefit3": "Entrevistas agendadas à hora do seu país",
+  "home_platform_benefit4": "Em português, francês e inglês",
+  "home_platform_preview_offer": "[Título da oferta]"
 }
