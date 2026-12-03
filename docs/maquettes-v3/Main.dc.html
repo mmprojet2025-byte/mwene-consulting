@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tableau de bord</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FAF6F0}
+a{color:#5C1828}a:hover{color:#3F0F1B}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1040px; font-family: Inter, system-ui, sans-serif; color: #2B1A1E; background: #FAF6F0">
+
+<nav aria-label="Menu de l'Espace Recrutement" style="flex: 1 1 240px; max-width: 100%; background: #5C1828; color: #FFFFFF; padding: 28px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; align-items: center; gap: 12px">
+<img src="/_blob/dc7566679678c5cb2dee332fcf87dd26" alt="" style="width: 44px; height: 44px">
+<div style="display: flex; flex-direction: column">
+<span style="font-family: Poppins, sans-serif; font-weight: 700; letter-spacing: 2px; font-size: 16px">MWENE</span>
+<span style="font-size: 11px; letter-spacing: 3px; color: #E9D3B5">ESPACE RECRUTEMENT</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<a href="Main.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: rgba(255,255,255,0.12); color: #FFFFFF; text-decoration: none; font-weight: 600; min-height: 44px; box-sizing: border-box">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Tableau de bord</a>
+<a href="Candidats.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; color: #F3E6D6; text-decoration: none; min-height: 44px; box-sizing: border-box">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Offres et candidats</a>
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; color: #F3E6D6; text-decoration: none; min-height: 44px; box-sizing: border-box">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Entretiens</a>
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; color: #F3E6D6; text-decoration: none; min-height: 44px; box-sizing: border-box">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Mon compte</a>
+</div>
+<div style="margin-top: auto; border-top: 1px solid rgba(255,255,255,0.18); padding-top: 18px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 13px; color: #E9D3B5">[Entreprise cliente]</span>
+<button type="button" style="align-self: flex-start; background: transparent; color: #FFFFFF; border: 1px solid rgba(255,255,255,0.5); border-radius: 8px; padding: 10px 14px; font: inherit; font-size: 14px; min-height: 44px; cursor: pointer">Se déconnecter</button>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 36px 44px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div>
+<p style="margin: 0 0 6px; font-size: 14px; color: #7A5A2E; font-weight: 600; letter-spacing: 1px">JEUDI 3 DÉCEMBRE</p>
+<h1 style="margin: 0; font-family: Poppins, sans-serif; font-size: 32px; color: #5C1828">Bonjour, voici vos recrutements</h1>
+</div>
+<a href="Candidats.dc.html" style="display: inline-flex; align-items: center; gap: 8px; background: #5C1828; color: #FFFFFF; text-decoration: none; padding: 12px 20px; border-radius: 10px; font-weight: 600; min-height: 44px; box-sizing: border-box">+ Nouvelle offre</a>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px">
+<a href="Candidats.dc.html" style="background: #FFFFFF; border-radius: 14px; padding: 22px; text-decoration: none; color: #2B1A1E; border: 1px solid #EADFD3; display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: Poppins, sans-serif; font-size: 40px; font-weight: 700; color: #5C1828">3</span>
+<span style="font-size: 15px">offres ouvertes</span>
+</a>
+<a href="Candidats.dc.html" style="background: #5C1828; border-radius: 14px; padding: 22px; text-decoration: none; color: #FFFFFF; display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: Poppins, sans-serif; font-size: 40px; font-weight: 700; color: #E9C48F">7</span>
+<span style="font-size: 15px">candidatures à examiner</span>
+<span style="font-size: 13px; color: #F3E6D6">Commencer l'examen →</span>
+</a>
+<a href="Main.dc.html" style="background: #FFFFFF; border-radius: 14px; padding: 22px; text-decoration: none; color: #2B1A1E; border: 1px solid #EADFD3; display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: Poppins, sans-serif; font-size: 40px; font-weight: 700; color: #5C1828">2</span>
+<span style="font-size: 15px">entretiens cette semaine</span>
+</a>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
+<section style="flex: 2 1 520px; min-width: 0; background: #FFFFFF; border-radius: 14px; border: 1px solid #EADFD3; padding: 22px">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px">
+<h2 style="margin: 0; font-family: Poppins, sans-serif; font-size: 19px; color: #5C1828">Candidatures récentes</h2>
+<a href="Candidats.dc.html" style="font-size: 14px; font-weight: 600">Tout voir</a>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; color: #6B5B5F; font-size: 12px; letter-spacing: 0.5px">
+<th scope="col" style="padding: 10px 8px; font-weight: 600">CANDIDAT</th><th scope="col" style="padding: 10px 8px; font-weight: 600">OFFRE</th><th scope="col" style="padding: 10px 8px; font-weight: 600">REÇUE</th><th scope="col" style="padding: 10px 8px; font-weight: 600">STATUT</th></tr></thead>
+<tbody>
+<tr style="border-top: 1px solid #F1E8DD"><td style="padding: 12px 8px"><a href="Candidat.dc.html" style="font-weight: 600; text-decoration: none">Ana Costa</a></td><td style="padding: 12px 8px">Assistante RH</td><td style="padding: 12px 8px; color: #6B5B5F">Aujourd'hui</td><td style="padding: 12px 8px"><span style="background: #F1ECE6; color: #4A3B3F; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600">● Reçue</span></td></tr>
+<tr style="border-top: 1px solid #F1E8DD"><td style="padding: 12px 8px"><a href="Candidat.dc.html" style="font-weight: 600; text-decoration: none">Jean Mbala</a></td><td style="padding: 12px 8px">Comptable</td><td style="padding: 12px 8px; color: #6B5B5F">Hier</td><td style="padding: 12px 8px"><span style="background: #F1ECE6; color: #4A3B3F; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600">● Reçue</span></td></tr>
+<tr style="border-top: 1px solid #F1E8DD"><td style="padding: 12px 8px"><a href="Candidat.dc.html" style="font-weight: 600; text-decoration: none">Sofia Dupont</a></td><td style="padding: 12px 8px">Assistante RH</td><td style="padding: 12px 8px; color: #6B5B5F">1 déc.</td><td style="padding: 12px 8px"><span style="background: #F6EBDD; color: #6B4A1F; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600">◆ Présélectionnée</span></td></tr>
+<tr style="border-top: 1px solid #F1E8DD"><td style="padding: 12px 8px"><a href="Candidat.dc.html" style="font-weight: 600; text-decoration: none">Paulo Ndombe</a></td><td style="padding: 12px 8px">Commercial terrain</td><td style="padding: 12px 8px; color: #6B5B5F">28 nov.</td><td style="padding: 12px 8px"><span style="background: #EFE4EA; color: #5C1828; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600">▲ Entretien</span></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section style="flex: 1 1 300px; min-width: 0; background: #FFFFFF; border-radius: 14px; border: 1px solid #EADFD3; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: Poppins, sans-serif; font-size: 19px; color: #5C1828">Prochains entretiens</h2>
+<div style="display: flex; gap: 14px; align-items: flex-start">
+<div style="background: #FAF6F0; border-radius: 10px; padding: 8px 10px; text-align: center; min-width: 48px"><div style="font-size: 12px; color: #7A5A2E; font-weight: 600">VEN.</div><div style="font-family: Poppins, sans-serif; font-size: 20px; font-weight: 700; color: #5C1828">4</div></div>
+<div><div style="font-weight: 600">Paulo Ndombe</div><div style="font-size: 14px; color: #6B5B5F">10:00 · Visioconférence</div><div style="font-size: 12px; color: #6B5B5F">Heure de Luanda (Africa/Luanda)</div></div>
+</div>
+<div style="display: flex; gap: 14px; align-items: flex-start">
+<div style="background: #FAF6F0; border-radius: 10px; padding: 8px 10px; text-align: center; min-width: 48px"><div style="font-size: 12px; color: #7A5A2E; font-weight: 600">MAR.</div><div style="font-family: Poppins, sans-serif; font-size: 20px; font-weight: 700; color: #5C1828">8</div></div>
+<div><div style="font-weight: 600">Sofia Dupont</div><div style="font-size: 14px; color: #6B5B5F">14:30 · Sur place</div><div style="font-size: 12px; color: #6B5B5F">Heure de Luanda (Africa/Luanda)</div></div>
+</div>
+<div style="background: #FAF6F0; border-radius: 10px; padding: 14px; font-size: 14px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-weight: 600; color: #5C1828">Votre lien de candidature</span>
+<span style="color: #6B5B5F">Partagez-le pour recevoir des CV sur l'offre « Assistante RH ».</span>
+<button type="button" style="align-self: flex-start; background: #FFFFFF; color: #5C1828; border: 1px solid #5C1828; border-radius: 8px; padding: 10px 14px; font: inherit; font-weight: 600; min-height: 44px; cursor: pointer">Copier le lien</button>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
