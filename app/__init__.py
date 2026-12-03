@@ -11,6 +11,7 @@ import click
 import sqlalchemy
 from flask import Flask, g, redirect, render_template, request, url_for
 from flask_login import current_user
+from flask_migrate import Migrate, upgrade
 from flask_wtf.csrf import CSRFError
 
 from app.config import DevelopmentConfig
@@ -23,6 +24,15 @@ from app.i18n import (
 )
 from app.models import User, ajouter_pays_initiaux, db
 from app.securite import csrf, limiter, login_manager
+
+# Dossier des migrations (Alembic), à la racine du projet. Chemin absolu : les
+# commandes et les tests fonctionnent quel que soit le dossier où on les lance.
+DOSSIER_MIGRATIONS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "migrations")
+
+# Flask-Migrate : « flask --app app db migrate / upgrade / downgrade ».
+# render_as_batch : SQLite ne sait pas modifier une colonne d'une table existante ;
+# Alembic recrée alors la table (copie, puis remplacement) dans la migration.
+migrate = Migrate(render_as_batch=True)
 
 
 def create_app(config_class=DevelopmentConfig):
@@ -50,15 +60,25 @@ def create_app(config_class=DevelopmentConfig):
 
     # Base de données : l'adresse est lue dans SQLALCHEMY_DATABASE_URI (config.py).
     db.init_app(app)
+    migrate.init_app(app, db, directory=DOSSIER_MIGRATIONS)
 
     @app.cli.command("init-db")
     def init_db():
-        """Crée les tables manquantes et ajoute les pays de départ (Angola).
+        """Applique les migrations (crée ou met à jour les tables) et ajoute les pays de départ.
 
         Usage : flask --app app init-db
         On peut la relancer sans risque : rien n'est effacé ni ajouté deux fois.
         """
-        db.create_all()
+        tables = set(sqlalchemy.inspect(db.engine).get_table_names())
+        if tables and "alembic_version" not in tables:
+            # Base créée avant Flask-Migrate (par create_all) : Alembic ne sait pas
+            # où elle en est, et essaierait de recréer des tables qui existent déjà.
+            raise click.ClickException(
+                "Cette base a été créée avant les migrations. Lancez une seule fois "
+                "« flask --app app db stamp 0001 » (elle correspond à la première "
+                "migration), puis « flask --app app init-db »."
+            )
+        upgrade(directory=DOSSIER_MIGRATIONS)
         ajoutes = ajouter_pays_initiaux()
         click.echo(f"Base prête : {db.engine.url.database}")
         if ajoutes:

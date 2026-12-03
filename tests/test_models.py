@@ -91,6 +91,10 @@ def test_chaque_pays_initial_a_son_nom_dans_les_3_langues(donnees):
 
 
 def test_commande_init_db(app):
+    # init-db applique les migrations : on part d'une base vraiment vide
+    # (la fixture « app » a déjà créé les tables avec create_all()).
+    with app.app_context():
+        db.drop_all()
     runner = app.test_cli_runner()
 
     resultat = runner.invoke(args=["init-db"])
