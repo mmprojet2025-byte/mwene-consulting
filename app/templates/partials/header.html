@@ -4,9 +4,15 @@
 <header class="site-header" role="banner">
   <div class="container">
     <div class="header-inner">
+      {# Monogramme MC (image, avec un texte de remplacement traduit) puis le nom en texte.
+         width/height : la place est réservée avant le chargement de l'image. #}
       <a href="{{ url_for('vitrine.accueil') }}" class="logo" aria-label="{{ t('aria_logo') }}">
-        <span class="logo-main">MWENE</span>
-        <span class="logo-sub">Consulting</span>
+        <img class="logo-monogramme" src="{{ url_for('static', filename='img/monogramme-mc.png') }}"
+             alt="{{ t('logo_monogram_alt') }}" width="44" height="44"/>
+        <span class="logo-texte">
+          <span class="logo-main">MWENE</span>
+          <span class="logo-sub">Consulting</span>
+        </span>
       </a>
       <button class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="main-nav"
               aria-label="{{ t('aria_menu_open') }}"

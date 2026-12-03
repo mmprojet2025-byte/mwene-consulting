@@ -546,5 +546,7 @@
   "suivi_withdrawn_title": "Candidature retirée",
   "suivi_withdrawn_text": "Votre candidature et votre CV ont été supprimés.",
   "suivi_link_intro": "Pour suivre votre candidature, ou la retirer, gardez ce lien personnel (aussi envoyé par e-mail) :",
-  "suivi_keep_secret": "Ce lien est personnel : toute personne qui l'a peut voir et retirer votre candidature. Ne le partagez pas."
+  "suivi_keep_secret": "Ce lien est personnel : toute personne qui l'a peut voir et retirer votre candidature. Ne le partagez pas.",
+  "logo_alt": "Logo Mwene Consulting",
+  "logo_monogram_alt": "Monogramme MC de Mwene Consulting"
 }

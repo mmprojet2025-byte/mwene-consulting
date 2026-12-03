@@ -1,0 +1,161 @@
+"""Tests de l'identité visuelle : logo, favicon et couleurs du logo (bordeaux et or)."""
+
+import re
+from pathlib import Path
+
+import pytest
+from markupsafe import escape
+
+from app.i18n import LANGUES, t
+
+RACINE = Path(__file__).resolve().parent.parent
+CSS = (RACINE / "app" / "static" / "css" / "style.css").read_text(encoding="utf-8")
+
+PAGES = ["/", "/services", "/about", "/contact", "/espace/connexion"]
+
+
+def balise_img(html, fichier):
+    """La balise <img> qui affiche ce fichier (ou None)."""
+    trouve = re.search(rf'<img[^>]*src="/static/img/{re.escape(fichier)}"[^>]*>', html)
+    return trouve.group(0) if trouve else None
+
+
+def alt(balise):
+    return re.search(r'alt="([^"]*)"', balise).group(1)
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+@pytest.mark.parametrize("chemin", PAGES)
+def test_monogramme_dans_l_en_tete_avec_alt_traduit(client, lang, chemin):
+    html = client.get(f"/{lang}{chemin}").get_data(as_text=True)
+    en_tete = html[html.index('<header class="site-header"'):html.index("</header>")]
+    balise = balise_img(en_tete, "monogramme-mc.png")
+    assert balise is not None
+    assert alt(balise) == str(escape(t("logo_monogram_alt", lang)))
+    # Le nom reste écrit en texte à côté du monogramme.
+    assert "MWENE" in en_tete and "Consulting" in en_tete
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+@pytest.mark.parametrize("chemin", PAGES)
+def test_logo_dans_le_pied_de_page_avec_alt_traduit(client, lang, chemin):
+    html = client.get(f"/{lang}{chemin}").get_data(as_text=True)
+    pied = html[html.index('<footer class="site-footer"'):html.index("</footer>")]
+    balise = balise_img(pied, "logo-mwene.png")
+    assert balise is not None
+    assert alt(balise) == str(escape(t("logo_alt", lang)))
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_logo_sur_la_page_d_accueil(client, lang):
+    html = client.get(f"/{lang}/").get_data(as_text=True)
+    contenu = html[html.index('<main id="main-content"'):html.index("</main>")]
+    balise = balise_img(contenu, "logo-mwene.png")
+    assert balise is not None
+    assert alt(balise) == str(escape(t("logo_alt", lang)))
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+@pytest.mark.parametrize("chemin", PAGES)
+def test_favicon_et_apple_touch_icon(client, lang, chemin):
+    html = client.get(f"/{lang}{chemin}").get_data(as_text=True)
+    tete = html[:html.index("</head>")]
+    assert '<link href="/static/img/favicon-32.png" rel="icon" sizes="32x32" type="image/png"/>' in tete
+    assert '<link href="/static/img/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180"/>' in tete
+    # Plus l'ancien favicon (« M » sur fond bleu).
+    assert "data:image/svg+xml" not in tete
+
+
+@pytest.mark.parametrize("fichier", ["monogramme-mc.png", "logo-mwene.png", "favicon-32.png", "apple-touch-icon.png"])
+def test_images_servies(client, fichier):
+    reponse = client.get(f"/static/img/{fichier}")
+    assert reponse.status_code == 200
+    assert reponse.mimetype == "image/png"
+    assert reponse.data[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_logo_avec_slogan_pas_utilise(client):
+    """Le slogan n'existe qu'en français : l'image n'est pas utilisée (voir QUESTIONS-v3)."""
+    for lang in LANGUES:
+        for chemin in PAGES:
+            assert "logo-mwene-slogan" not in client.get(f"/{lang}{chemin}").get_data(as_text=True)
+
+
+def test_pas_de_nouvelle_ressource_externe(client):
+    """Seule ressource externe : les polices déjà utilisées avant (Google Fonts)."""
+    html = client.get("/pt/").get_data(as_text=True)
+    # http://localhost : les liens canonical et hreflang vers le site lui-même.
+    externes = set(re.findall(r'(?:href|src)="(https?://[^"/]+)', html)) - {"http://localhost"}
+    assert externes <= {"https://fonts.googleapis.com", "https://fonts.gstatic.com"}
+
+
+# --- Couleurs (style.css) ---------------------------------------------------------------
+
+
+def test_couleurs_du_logo_dans_les_variables():
+    assert "--primaire:       #5C1828;" in CSS
+    assert "--accent:         #C49660;" in CSS
+    # Anciennes variables et anciennes couleurs supprimées.
+    for ancien in ("--blue", "--gold", "#1B4F72", "#D4AC0D", "27,79,114", "212,172,13"):
+        assert ancien not in CSS
+
+
+def test_or_jamais_utilise_pour_du_texte():
+    """L'or sur blanc n'a qu'un contraste de 2,7:1 : jamais comme couleur de texte."""
+    assert not re.search(r"(?<![-\w])color:\s*var\(--accent\)", CSS)
+
+
+def test_focus_visible_sur_fond_clair():
+    """Le contour du focus est bordeaux (et non or) sur fond clair."""
+    assert "--focus:       var(--primaire);" in CSS
+    assert "outline: 3px solid var(--accent)" not in CSS
+
+
+def luminance(hexa):
+    r, g, b = (int(hexa[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    lineaire = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b)]
+    return 0.2126 * lineaire[0] + 0.7152 * lineaire[1] + 0.0722 * lineaire[2]
+
+
+def contraste(a, b):
+    clair, fonce = sorted((luminance(a), luminance(b)), reverse=True)
+    return (clair + 0.05) / (fonce + 0.05)
+
+
+def variable(nom):
+    return re.search(rf"--{nom}:\s*(#[0-9A-Fa-f]{{6}});", CSS).group(1)
+
+
+@pytest.mark.parametrize("texte,fond,minimum", [
+    ("primaire", "white", 4.5),
+    ("primaire-fonce", "white", 4.5),
+    ("accent-texte", "white", 4.5),
+    ("accent", "primaire", 4.5),
+    ("primaire-fonce", "accent", 4.5),        # texte des boutons or
+    ("primaire-fonce", "accent-fonce", 4.5),  # bouton or survolé
+    ("text", "white", 4.5),
+    ("text-light", "white", 4.5),
+    ("text-light", "gray-light", 4.5),
+    ("error", "white", 4.5),
+    ("success", "white", 4.5),
+    ("primaire", "gray-light", 3.0),          # contour du focus
+])
+def test_contrastes_wcag_aa(texte, fond, minimum):
+    assert contraste(variable(texte), variable(fond)) >= minimum
+
+
+def test_or_sur_blanc_reste_sous_le_seuil():
+    """Rappel : c'est pour cela que l'or est réservé aux décorations."""
+    assert contraste(variable("accent"), variable("white")) < 3
+
+
+def test_erreur_et_succes_distincts_du_bordeaux():
+    for couleur in ("error", "success"):
+        assert variable(couleur).upper() not in (variable("primaire").upper(), variable("primaire-fonce").upper())
+
+
+def test_lisible_sur_telephone():
+    """Sous 640 px, le logo de l'accueil et le monogramme rétrécissent."""
+    bloc = CSS[CSS.index("@media (max-width: 640px) {\n  .hero-logo"):]
+    assert ".hero-logo { width: 160px;" in bloc
+    assert ".logo-monogramme { width: 36px; height: 36px; }" in bloc

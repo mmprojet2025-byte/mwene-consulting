@@ -546,5 +546,7 @@
   "suivi_withdrawn_title": "Application withdrawn",
   "suivi_withdrawn_text": "Your application and your CV have been deleted.",
   "suivi_link_intro": "To follow your application, or withdraw it, keep this personal link (also sent by e-mail):",
-  "suivi_keep_secret": "This link is personal: anyone who has it can see and withdraw your application. Do not share it."
+  "suivi_keep_secret": "This link is personal: anyone who has it can see and withdraw your application. Do not share it.",
+  "logo_alt": "Mwene Consulting logo",
+  "logo_monogram_alt": "Mwene Consulting MC monogram"
 }

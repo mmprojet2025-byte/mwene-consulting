@@ -7,6 +7,8 @@
 <!-- ── Hero ─────────────────────────────────────────────── -->
 <section aria-labelledby="hero-title" class="hero">
 <div class="container">
+{# Logo complet (or) sur le bordeaux du bandeau d'accueil. #}
+<img alt="{{ t('logo_alt') }}" class="hero-logo" height="169" src="{{ url_for('static', filename='img/logo-mwene.png') }}" width="220"/>
 <h1 id="hero-title">{{ t('home_hero_title') }}</h1>
 <p>{{ t('home_hero_subtitle') }}</p>
 <div class="btn-group">
@@ -96,7 +98,7 @@
 </div>
 </section>
 <!-- ── Final CTA ──────────────────────────────────────────── -->
-<section aria-labelledby="cta-title" class="section section--blue cta-section">
+<section aria-labelledby="cta-title" class="section section--primaire cta-section">
 <div class="container">
 <h2 id="cta-title">{{ t('home_final_cta_title') }}</h2>
 <p>{{ t('home_final_cta_text') }}</p>

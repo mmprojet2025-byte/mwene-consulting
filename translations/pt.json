@@ -546,5 +546,7 @@
   "suivi_withdrawn_title": "Candidatura retirada",
   "suivi_withdrawn_text": "A sua candidatura e o seu CV foram apagados.",
   "suivi_link_intro": "Para acompanhar a sua candidatura, ou retirá-la, guarde esta ligação pessoal (também enviada por e-mail):",
-  "suivi_keep_secret": "Esta ligação é pessoal: quem a tiver pode ver e retirar a sua candidatura. Não a partilhe."
+  "suivi_keep_secret": "Esta ligação é pessoal: quem a tiver pode ver e retirar a sua candidatura. Não a partilhe.",
+  "logo_alt": "Logótipo Mwene Consulting",
+  "logo_monogram_alt": "Monograma MC da Mwene Consulting"
 }

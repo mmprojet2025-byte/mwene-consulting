@@ -3,9 +3,9 @@
   <div class="container">
     <div class="footer-grid">
       <div class="footer-brand">
-        <a href="{{ url_for('vitrine.accueil') }}" class="logo" aria-label="Mwene Consulting">
-          <span class="logo-main">MWENE</span>
-          <span class="logo-sub">Consulting</span>
+        <a href="{{ url_for('vitrine.accueil') }}" class="footer-logo" aria-label="{{ t('aria_logo') }}">
+          <img src="{{ url_for('static', filename='img/logo-mwene.png') }}" alt="{{ t('logo_alt') }}"
+               width="160" height="123" loading="lazy"/>
         </a>
         <p>{{ t('footer_tagline') }}</p>
         <p class="footer-note">{{ t('footer_note') }}</p>

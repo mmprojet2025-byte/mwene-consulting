@@ -26,8 +26,10 @@
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
 <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet"/>
-<!-- Favicon inline SVG -->
-<link href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'&gt;&lt;rect width='32' height='32' rx='6' fill='%231B4F72'/&gt;&lt;text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial' font-weight='800' font-size='16' fill='%23D4AC0D'&gt;M&lt;/text&gt;&lt;/svg&gt;" rel="icon"/>
+<!-- Icônes : onglet du navigateur (32 px) et écran d'accueil iPhone/iPad (180 px). -->
+<link href="{{ url_for('static', filename='img/favicon-32.png') }}" rel="icon" sizes="32x32" type="image/png"/>
+<link href="{{ url_for('static', filename='img/apple-touch-icon.png') }}" rel="apple-touch-icon" sizes="180x180"/>
+<meta content="#5C1828" name="theme-color"/>
 </head>
 <body>
 {# Premier élément atteint avec la touche Tab : saute le menu (accessibilité). #}
