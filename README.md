@@ -1,11 +1,11 @@
 # Mwene Consulting, version 3 (Flask)
 
-Mwene Consulting est un cabinet de conseil en ressources humaines pour les PME en Angola. La version 2 a transformé son site statique en application web Flask (tag `v2.0`). La version 3, sur la branche `v3`, la prépare pour la mise en ligne et complète l'Espace Recrutement (voir [docs/PLAN-v3.md](docs/PLAN-v3.md)). Elle comprend deux parties :
+Mwene Consulting est un cabinet de conseil en ressources humaines pour les PME en France, en Belgique, en Angola et en RDC. La version 2 a transformé son site statique en application web Flask (tag `v2.0`). La version 3, sur la branche `v3`, la prépare pour la mise en ligne et complète l'Espace Recrutement (voir [docs/PLAN-v3.md](docs/PLAN-v3.md)). Elle comprend deux parties :
 
 - **le site vitrine**, qui reprend à l'identique les pages de la v1 (accueil, services, à propos, contact, pages légales) ;
 - **l'Espace Recrutement**, réservé aux entreprises clientes : offres d'emploi, candidatures avec consentement, suivi des candidats par statuts et aide de l'IA.
 
-Tout le texte visible existe en **portugais (par défaut), français et anglais**. L'application est prévue pour **plusieurs pays**, chacun avec sa langue et sa devise. Au départ, seul l'Angola est enregistré.
+Tout le texte visible existe en **portugais, français et anglais**. L'adresse `/` mène à la langue préférée du navigateur, et au **français** par défaut. L'application est prévue pour **plusieurs pays**, chacun avec sa langue, sa devise et son fuseau horaire. `init-db` enregistre l'Angola, la France et la Belgique ; la RDC viendra quand sa devise sera choisie.
 
 > Ce projet est en cours de développement (voir [Avancement](#avancement)). Les schémas ci-dessous décrivent l'architecture **visée**, pas encore l'état actuel du code.
 
@@ -235,7 +235,7 @@ Le détail des 14 étapes, avec ce que chacune construit et comment la vérifier
 
 - **`/sitemap.xml`** liste les 4 pages indexables (accueil, services, à propos, contact) dans les 3 langues, avec leurs liens `hreflang`. Les pages légales et la page 404 sont en `noindex` et n'y figurent pas.
 - **`/robots.txt`** autorise tout le site et indique l'adresse du sitemap.
-- Chaque page indexable a une balise `canonical` et des balises `hreflang` (pt, fr, en et `x-default` vers le portugais).
+- Chaque page indexable a une balise `canonical` et des balises `hreflang` (pt, fr, en et `x-default` vers le français).
 - Le domaine n'est écrit nulle part : Flask construit les adresses complètes à partir du domaine sur lequel le site tourne. Il n'y a donc plus de `VOTRE-DOMAINE.com` à remplacer avant la mise en ligne.
 - `<title>` et `<meta name="description">` sont traduits : clés `meta_title_*` et `meta_desc_*` dans `translations/`.
 
@@ -275,6 +275,7 @@ Le plan est dans [docs/PLAN-v3.md](docs/PLAN-v3.md), les questions pour la propr
 - **Étape 7** : planification des entretiens sur la fiche d'un candidat. Date et heure saisies dans le fuseau de l'entreprise (refus d'une heure qui n'existe pas ou existe deux fois au changement d'heure, ou passée), e-mail au candidat dans sa langue avec l'heure et le fuseau, annulation avec e-mail. Le statut du candidat ne change pas tout seul. Migration `0006`.
 - **Étape 8** : courriers types (convocation à un entretien, réponse négative) dans les 3 langues, depuis la fiche d'un candidat. Le texte pré-rempli se relit et se modifie avant l'envoi ; un historique garde le type, la langue et la date (jamais le texte). Le statut ne change pas tout seul. Migration `0007`.
 - **Étape 9** (bonus) : le candidat suit sa candidature avec un **lien secret** (reçu par e-mail et affiché une fois après l'envoi) : offre, date, état simplifié (reçue, en cours d'examen, examen terminé), prochain entretien. Il peut **retirer sa candidature** : tout est supprimé, CV compris. Seule une empreinte du lien est enregistrée. Migration `0008`.
+- **Quatre pays et textes du site vitrine** : le site vise la France, la Belgique, l'Angola et la RDC. `init-db` ajoute la France (`EUR`, `Europe/Paris`) et la Belgique (`EUR`, `Europe/Brussels`), sans durée de conservation ; la RDC attend le choix de sa devise. L'adresse `/` suit la langue du navigateur (français par défaut, `x-default` vers le français). Photo de la fondatrice à la place des initiales « RFA », nouvelle section « Un espace en ligne pour vos recrutements » sur l'accueil, textes revus pour les 4 pays. Aucune migration : relancer `flask --app app init-db` ajoute les deux pays à une base existante.
 - **Identité visuelle** : tout le site (vitrine et Espace Recrutement) passe aux couleurs du logo, bordeaux `#5C1828` et or `#C49660`, avec beaucoup de blanc. Monogramme MC dans l'en-tête, logo complet dans le pied de page et sur l'accueil, favicon et icône pour l'écran d'accueil du téléphone. Contrastes WCAG AA vérifiés par les tests (l'or n'est jamais utilisé pour du texte sur fond blanc). Les images sont provisoires (extraites d'une photo) : à remplacer par le fichier source du logo.
 
 ### Textes de la v3 à faire valider
@@ -290,6 +291,10 @@ Tous les nouveaux textes de la v3 sont nouveaux dans les 3 langues (PT compris) 
 - **Étape 8** : `courrier_*`, dont les **modèles** `courrier_convocation_*` et `courrier_refus_*` (à relire attentivement : ce sont des lettres envoyées aux candidats).
 - **Étape 9** : `suivi_*`, et `email_confirmation_body` (qui contient maintenant le lien de suivi).
 - **Identité visuelle** : `logo_alt` et `logo_monogram_alt` (textes de remplacement du logo).
+- **Quatre pays (textes du site vitrine)**, dans les 3 langues. Le français vient de la propriétaire ; le portugais et l'anglais sont des adaptations à valider :
+  - modifiés : `home_hero_subtitle`, `home_about_text`, `home_final_cta_title`, `footer_tagline`, `about_founder_p2`, `about_founder_p3`, `services_quote_text` (contient `[devise pour la RDC à compléter]`), `services_hero_subtitle` et `services_rec_deliverables` (formules « selon les modalités / la mission convenue(s) » allégées), `meta_title_home`, `meta_desc_home`, `meta_desc_services`, `meta_desc_about` (ne citaient que l'Angola) ;
+  - nouveaux : `home_platform_title`, `home_platform_text`, `home_platform_btn` (section « Un espace en ligne pour vos recrutements »), `photo_ritatelma_alt`, `country_fr`, `country_be`, `country_cd`.
+  - Le bloc photo affiche maintenant `about_founder_subtitle` au lieu du texte fixe en portugais « Fundadora · Mwene Consulting ».
 
 ## Version 1
 

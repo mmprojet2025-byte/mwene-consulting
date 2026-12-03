@@ -28,3 +28,20 @@ Rien n'a été inventé : chaque information manquante est marquée `[à complé
 
 11. **Slogan du logo dans les 3 langues** : le logo avec slogan (`logo-mwene-slogan.png`) porte « Votre stratégie humaine sur mesure. », en français seulement. Il n'est donc pas utilisé sur le site. Il faut les traductions **portugaise et anglaise** du slogan, validées par la propriétaire (et, idéalement, une version du logo par langue).
 12. **Fichier source du logo** : les images actuelles sont extraites d'une photo (bords un peu flous, couleur approximative). Il faudra le fichier d'origine (SVG ou PNG haute définition) pour les remplacer, ainsi que la valeur exacte des couleurs bordeaux et or.
+
+## Quatre pays (France, Belgique, Angola, RDC)
+
+13. **Devise de la RDC : CDF (franc congolais) ou USD ?** Tant qu'elle n'est pas choisie, la RDC n'est pas ajoutée aux pays de `init-db` (son nom existe déjà dans les traductions), et la page Services affiche « [devise pour la RDC à compléter] ». Il faudra aussi sa langue par défaut (`fr` a priori) et son fuseau horaire (`Africa/Kinshasa` ou `Africa/Lubumbashi` : le pays en a deux).
+14. **Durée de conservation des CV en France et en Belgique** (RGPD) : comme pour l'Angola, aucune durée n'est fixée ; rien n'est supprimé tant qu'elle ne l'est pas.
+15. **Déplacements de la fondatrice** : le site dit maintenant qu'elle « peut se déplacer selon les missions ». Dans quels pays peut-elle réellement intervenir sur place (Belgique ? RDC ?) ? Faut-il le préciser ?
+16. **Adresse e-mail professionnelle de contact** : toujours `[E-mail professionnel à compléter]` (page Contact, mentions légales). Elle est nécessaire avant la mise en ligne.
+17. **Traduction du slogan** « Votre stratégie humaine sur mesure. » en portugais et en anglais (voir la question 11).
+
+## Politique de confidentialité et mentions légales (avant la mise en ligne)
+
+18. **La politique de confidentialité est à refaire.** Elle ne parle que du formulaire de contact et dit que les données « ne sont pas transmises à des tiers », alors que :
+    - le site reçoit des **CV** (candidatures, analyse par IA, entretiens, e-mails, lien de suivi) ;
+    - les messages du formulaire de contact passent par **Formspree** (un service tiers) ;
+    - les e-mails passeront par un service d'envoi, et l'analyse des CV par l'API d'Anthropic quand la clé est définie.
+
+    Elle doit être réécrite selon le **RGPD** (France, Belgique) et la **loi angolaise** sur la protection des données (et le droit de la RDC), puis validée, avant la mise en ligne. Les mentions légales (éditeur, hébergeur, contact) restent aussi `[à compléter]`. Elles n'ont pas été modifiées.
