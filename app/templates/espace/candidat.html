@@ -1,8 +1,13 @@
 {% extends "espace/_app.html" %}
 {% import "espace/_navigation.html" as nav with context %}
-{# Fiche d'un candidat de l'entreprise du compte connecté (sinon 404, voir routes.py). #}
+{# Fiche d'un candidat de l'entreprise du compte connecté (sinon 404, voir routes.py).
+   Maquette : docs/maquettes-v3/Candidat.dc.html. Colonne principale : analyse du CV
+   et entretiens ; colonne de droite : statut, courriers, données personnelles ;
+   suppression en bas de page. Le statut n'est changé que par le formulaire « Statut »
+   (POST + CSRF), jamais par l'IA ni par JavaScript. #}
 {% set robots = "noindex, nofollow" %}
 {% set offre = candidat.offre %}
+{% set analyse = candidat.analyse %}
 
 {% block title %}{{ candidat.nom }} — Mwene Consulting{% endblock %}
 
@@ -11,21 +16,32 @@
 <div class="container">
 {% set liste = url_for('espace.candidats', id_offre=offre.id) %}
 {{ nav.fil([
-  (t('nav_home'), url_for('vitrine.accueil', lang=lang)),
   (t('espace_dashboard_title'), url_for('espace.tableau_de_bord')),
-  (t('offres_title'), url_for('espace.offres')),
-  (offre.titre, url_for('espace.voir_offre', id_offre=offre.id)),
-  (t('candidats_title'), liste),
+  (offre.titre, liste),
   (candidat.nom, None),
 ], liste, t('candidats_back_to_list')) }}
 
-<div class="espace-head">
-<div class="espace-head__title">
+{# --- En-tête : nom, offre, statut, CV --- #}
+<div class="card fiche-entete">
+<div class="fiche-entete__identite">
+{# Initiales décoratives (aria-hidden) : le nom est juste à côté, en titre. #}
+<span aria-hidden="true" class="fiche-avatar">{{ candidat.nom.split()[:2] | map('first') | join | upper }}</span>
+<div>
 <h1 id="candidate-title">{{ candidat.nom }}</h1>
-<span class="badge badge--{{ candidat.statut }}">{{ t('candidats_status_' ~ candidat.statut) }}</span>
+<p class="fiche-entete__meta">
+<a href="{{ liste }}"><span lang="{{ offre.langue }}">{{ offre.titre }}</span></a>
+<span aria-hidden="true">·</span>
+<span>{{ t('candidat_received') | replace('{date}', candidat.cree_le | date_relative) }}</span>
+<span aria-hidden="true">·</span>
+<span>{{ t('candidat_language') | replace('{langue}', t('language_' ~ candidat.consentement_langue)) }}</span>
+</p>
 </div>
+</div>
+<div class="fiche-entete__actions">
+{{ nav.badge_statut(candidat.statut) }}
 {# Simple lien (GET) : télécharger ne modifie rien. Le serveur envoie le fichier en pièce jointe. #}
 <a class="btn btn--primary" href="{{ url_for('espace.telecharger_cv', id_candidat=candidat.id) }}">{{ t('candidats_download_cv') }}</a>
+</div>
 </div>
 
 {{ nav.messages_flash() }}
@@ -35,37 +51,72 @@
   'entretien_error_place_long': {'{max}': longueur_max_lieu},
 }) }}
 
-<div class="card">
-<dl class="espace-details">
-<dt>{{ t('candidats_col_email') }}</dt>
-<dd><a href="mailto:{{ candidat.email }}">{{ candidat.email }}</a></dd>
-<dt>{{ t('candidats_offer_label') }}</dt>
-<dd><a href="{{ url_for('espace.voir_offre', id_offre=offre.id) }}">{{ offre.titre }}</a></dd>
-<dt>{{ t('candidats_col_received') }}</dt>
-<dd>{{ candidat.cree_le | heure_locale }} ({{ fuseau_affiche() }})</dd>
-<dt>{{ t('candidats_consent_label') }}</dt>
-<dd>{{ candidat.consentement_le | heure_locale }} ({{ fuseau_affiche() }}) — {{ t('candidats_consent_version') | replace('{version}', candidat.consentement_version) }}, {{ t('language_' ~ candidat.consentement_langue) }}</dd>
-<dt>{{ t('candidats_retention_label') }}</dt>
-<dd>{{ texte_duree(candidat.consentement_conservation_mois, lang) }}</dd>
-</dl>
-</div>
+<div class="espace-colonnes">
+<div class="espace-colonnes__principale fiche-pile">
 
-<div class="card" id="entretiens">
+{# --- Analyse du CV (aide de l'IA, ne décide jamais) --- #}
+<section aria-labelledby="analysis-title" class="card" id="analyse">
+<div class="card__entete">
+<h2 id="analysis-title">{{ t('analyse_title') }}</h2>
+{% if analyse %}
+{# Toujours signalé : généré par l'IA (à vérifier) ou en mode démo (sans IA). #}
+<span class="etiquette">{{ t('analyse_label_demo' if analyse.mode == 'demo' else 'analyse_label_ia') }}</span>
+{% endif %}
+</div>
+{% if analyse %}
+<p class="form-hint">{{ t('analyse_generated_on') | replace('{date}', analyse.genere_le | heure_locale) }} ({{ fuseau_affiche() }})</p>
+{# Le contenu vient de l'IA (ou du CV en mode démo) : affiché comme du texte, jamais comme du HTML. #}
+<div lang="{{ analyse.langue }}">
+<h3 class="sr-only">{{ t('analyse_summary') }}</h3>
+<p class="espace-text fiche-resume">{{ analyse.resume }}</p>
+<div class="analyse-points">
+<div class="analyse-points__bloc analyse-points__bloc--oui">
+<h3>{{ t('analyse_matching') }}</h3>
+{% if analyse.points_correspondants %}
+<ul>{% for point in analyse.points_correspondants %}<li>{{ point }}</li>{% endfor %}</ul>
+{% else %}<p>{{ t('analyse_none') }}</p>{% endif %}
+</div>
+<div class="analyse-points__bloc analyse-points__bloc--verifier">
+<h3>{{ t('analyse_missing') }}</h3>
+{% if analyse.points_manquants %}
+<ul>{% for point in analyse.points_manquants %}<li>{{ point }}</li>{% endfor %}</ul>
+{% else %}<p>{{ t('analyse_none') }}</p>{% endif %}
+</div>
+</div>
+</div>
+<p class="fiche-note" role="note">{{ t('analyse_human_decides') }}</p>
+{% else %}
+<p class="form-hint">{{ t('analyse_not_yet') }}</p>
+{% endif %}
+{# POST + jeton CSRF : l'analyse appelle l'IA (coût) et enregistre un résultat. #}
+<form action="{{ url_for('espace.analyser_candidat', id_candidat=candidat.id) }}" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<button aria-describedby="analysis-hint" class="btn btn--outline" type="submit">{{ t('analyse_rerun' if analyse else 'analyse_run') }}</button>
+</form>
+<p class="form-hint" id="analysis-hint">{{ t('analyse_hint' if ia_active else 'analyse_hint_demo') }}</p>
+</section>
+
+{# --- Entretiens --- #}
+<section aria-labelledby="interviews-title" class="card" id="entretiens">
 <h2 id="interviews-title">{{ t('entretien_title') }}</h2>
 {% if candidat.entretiens %}
-<ul class="espace-interviews">
+<ul class="espace-agenda">
 {% for entretien in candidat.entretiens %}
-<li class="espace-interview{% if not entretien.est_prevu %} espace-interview--annule{% endif %}">
-<div>
-<p><strong>{{ entretien.debut | heure_locale }}</strong> ({{ fuseau_affiche() }}) — {{ t('entretien_minutes') | replace('{n}', entretien.duree_minutes | string) }}
-<span class="badge badge--entretien-{{ entretien.statut }}">{{ t('entretien_status_' ~ entretien.statut) }}</span></p>
-<p>{{ t('entretien_mode_' ~ entretien.mode) }}{% if entretien.lieu_ou_lien %} :
+<li class="espace-agenda__item fiche-entretien{% if not entretien.est_prevu %} fiche-entretien--annule{% endif %}">
+<span aria-hidden="true" class="espace-agenda__jour"><span>{{ entretien.debut | date_texte('date_format_day') }}</span><strong>{{ entretien.debut | heure_locale('%d') | int }}</strong></span>
+<span class="fiche-entretien__texte">
+<strong><time datetime="{{ entretien.debut | heure_locale('%Y-%m-%dT%H:%M') }}">{{ entretien.debut | date_texte('date_format_short') }} · {{ entretien.debut | heure_locale('%H:%M') }}</time> · {{ t('entretien_minutes') | replace('{n}', entretien.duree_minutes | string) }} · {{ t('entretien_mode_' ~ entretien.mode) }}</strong>
+<span class="espace-agenda__fuseau">{{ entretien.debut | heure_locale }} ({{ fuseau_affiche() }})</span>
+{% if entretien.lieu_ou_lien %}
+<span>
 {# Seul un lien https:// devient cliquable ; tout le reste est affiché comme du texte. #}
 {% if entretien.lien_cliquable %}<a href="{{ entretien.lieu_ou_lien }}" rel="noopener noreferrer" target="_blank">{{ entretien.lieu_ou_lien }}</a>{% else %}<span class="espace-link">{{ entretien.lieu_ou_lien }}</span>{% endif %}
-{% endif %}</p>
-</div>
+</span>
+{% endif %}
+<span><span class="badge badge--entretien-{{ entretien.statut }}">{{ t('entretien_status_' ~ entretien.statut) }}</span></span>
+</span>
 {% if entretien.est_prevu %}
-<form action="{{ url_for('espace.annuler_entretien', id_entretien=entretien.id) }}" data-confirm="{{ t('entretien_cancel_confirm') }}" method="post">
+<form action="{{ url_for('espace.annuler_entretien', id_entretien=entretien.id) }}" class="fiche-entretien__action" data-confirm="{{ t('entretien_cancel_confirm') }}" method="post">
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
 <button class="btn btn--outline btn--sm btn--danger" type="submit">{{ t('entretien_cancel') }}</button>
 </form>
@@ -77,9 +128,13 @@
 <p class="form-hint">{{ t('entretien_none') }}</p>
 {% endif %}
 
-<h3>{{ t('entretien_new_title') }}</h3>
-{# Date et heure saisies dans le fuseau de l'entreprise, converties en UTC par le serveur.
+{# Formulaire replié dans un <details> (natif, sans JavaScript), ouvert après une
+   erreur de saisie pour que la personne voie tout de suite ce qu'il faut corriger.
+   Date et heure saisies dans le fuseau de l'entreprise, converties en UTC par le serveur.
    Le statut du candidat ne change pas : la personne le choisit elle-même. #}
+{% set erreur_entretien = erreurs and (erreurs | select('in', ['entretien_error_date', 'entretien_error_past', 'entretien_error_duration', 'entretien_error_mode', 'entretien_error_place_long', 'fuseau_error_nonexistent_time', 'fuseau_error_ambiguous_time']) | list) %}
+<details class="fiche-plier"{% if erreur_entretien %} open=""{% endif %}>
+<summary class="btn btn--outline">+ {{ t('entretien_new_title') }}</summary>
 <form action="{{ url_for('espace.planifier_entretien', id_candidat=candidat.id) }}#entretiens" method="post">
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
 <div class="form-row">
@@ -115,16 +170,36 @@
 <button class="btn btn--primary" type="submit">{{ t('entretien_submit') }}</button>
 <p class="form-hint mt-8">{{ t('entretien_email_hint') }}</p>
 </form>
+</details>
+</section>
 </div>
 
-<div class="card" id="courriers">
-<h2>{{ t('courrier_card_title') }}</h2>
-<p class="form-hint">{{ t('courrier_card_hint') }}</p>
-<div class="espace-actions mt-16">
-{% for type_courrier in ['convocation', 'refus'] %}
-<a class="btn btn--outline" href="{{ url_for('espace.courrier_candidat', id_candidat=candidat.id, type_courrier=type_courrier) }}">{{ t('courrier_title_' ~ type_courrier) }}</a>
+<div class="espace-colonnes__cote">
+{# --- Statut : toujours choisi par une personne (POST + jeton CSRF) --- #}
+<section aria-labelledby="status-title" class="card">
+<h2 id="status-title">{{ t('candidats_col_status') }}</h2>
+<form action="{{ url_for('espace.changer_statut_candidat', id_candidat=candidat.id) }}" class="fiche-statut" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<label class="form-label" for="candidate-status">{{ t('candidat_status_step') }}</label>
+<select{{ nav.etat_champ(erreurs, ['candidats_error_status'], 'status-hint') }} class="form-control" id="candidate-status" name="statut">
+{% for code in statuts %}
+<option value="{{ code }}"{% if candidat.statut == code %} selected=""{% endif %}>{{ t('candidats_status_' ~ code) }}</option>
 {% endfor %}
-</div>
+</select>
+<button class="btn btn--primary" type="submit">{{ t('candidats_status_save') }}</button>
+<p class="form-hint" id="status-hint">{{ t('candidat_status_hint') }}</p>
+</form>
+</section>
+
+{# --- Courriers types --- #}
+<section aria-labelledby="letters-title" class="card" id="courriers">
+<h2 id="letters-title">{{ t('courrier_card_title') }}</h2>
+<p class="form-hint">{{ t('courrier_card_hint') }}</p>
+<ul class="fiche-liens">
+{% for type_courrier in ['convocation', 'refus'] %}
+<li><a href="{{ url_for('espace.courrier_candidat', id_candidat=candidat.id, type_courrier=type_courrier) }}">{{ t('courrier_title_' ~ type_courrier) }} <span aria-hidden="true">→</span></a></li>
+{% endfor %}
+</ul>
 {% if candidat.courriers %}
 <h3>{{ t('courrier_history_title') }}</h3>
 {# Historique sans le texte : type, langue et date seulement. #}
@@ -133,68 +208,38 @@
 <li>{{ courrier.envoye_le | heure_locale }} ({{ fuseau_affiche() }}) — {{ t('courrier_title_' ~ courrier.type) }}, {{ t('language_' ~ courrier.langue) }}</li>
 {% endfor %}
 </ul>
-{% endif %}
-</div>
-
-<div class="card" id="analyse">
-<h2>{{ t('analyse_title') }}</h2>
-{% set analyse = candidat.analyse %}
-{% if analyse %}
-{# Toujours signalé : généré par l'IA (à vérifier) ou en mode démo (sans IA). #}
-<div class="alert alert--info" role="note">
-<p><strong>{{ t('analyse_label_demo' if analyse.mode == 'demo' else 'analyse_label_ia') }}</strong></p>
-<p>{{ t('analyse_human_decides') }}</p>
-</div>
-<p class="form-hint">{{ t('analyse_generated_on') | replace('{date}', analyse.genere_le | heure_locale) }} ({{ fuseau_affiche() }})</p>
-{# Le contenu vient de l'IA (ou du CV en mode démo) : affiché comme du texte, jamais comme du HTML. #}
-<div lang="{{ analyse.langue }}">
-<h3>{{ t('analyse_summary') }}</h3>
-<p class="espace-text">{{ analyse.resume }}</p>
-<h3>{{ t('analyse_matching') }}</h3>
-{% if analyse.points_correspondants %}
-<ul class="espace-list">{% for point in analyse.points_correspondants %}<li>{{ point }}</li>{% endfor %}</ul>
-{% else %}<p class="form-hint">{{ t('analyse_none') }}</p>{% endif %}
-<h3>{{ t('analyse_missing') }}</h3>
-{% if analyse.points_manquants %}
-<ul class="espace-list">{% for point in analyse.points_manquants %}<li>{{ point }}</li>{% endfor %}</ul>
-{% else %}<p class="form-hint">{{ t('analyse_none') }}</p>{% endif %}
-</div>
 {% else %}
-<p class="form-hint">{{ t('analyse_not_yet') }}</p>
+<p class="form-hint">{{ t('courrier_none') }}</p>
 {% endif %}
-{# POST + jeton CSRF : l'analyse appelle l'IA (coût) et enregistre un résultat. #}
-<form action="{{ url_for('espace.analyser_candidat', id_candidat=candidat.id) }}" class="mt-16" method="post">
-<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
-<button aria-describedby="analysis-hint" class="btn btn--outline" type="submit">{{ t('analyse_rerun' if analyse else 'analyse_run') }}</button>
-</form>
-<p class="form-hint mt-8" id="analysis-hint">{{ t('analyse_hint' if ia_active else 'analyse_hint_demo') }}</p>
+</section>
+
+{# --- Données personnelles et preuve du consentement --- #}
+<section aria-labelledby="personal-title" class="card">
+<h2 id="personal-title">{{ t('candidat_personal_title') }}</h2>
+<dl class="espace-details fiche-details">
+<dt>{{ t('candidats_col_email') }}</dt>
+<dd><a href="mailto:{{ candidat.email }}">{{ candidat.email }}</a></dd>
+<dt>{{ t('candidats_col_received') }}</dt>
+<dd>{{ candidat.cree_le | heure_locale }} ({{ fuseau_affiche() }})</dd>
+<dt>{{ t('candidats_consent_label') }}</dt>
+<dd>{{ candidat.consentement_le | heure_locale }} ({{ fuseau_affiche() }}) — {{ t('candidats_consent_version') | replace('{version}', candidat.consentement_version) }}, {{ t('language_' ~ candidat.consentement_langue) }}</dd>
+<dt>{{ t('candidats_retention_label') }}</dt>
+<dd>{{ texte_duree(candidat.consentement_conservation_mois, lang) }}</dd>
+</dl>
+</section>
+</div>
 </div>
 
-<div class="card">
-<h2 id="status-title">{{ t('candidats_status_title') }}</h2>
-{# Changement de statut : formulaire POST avec jeton CSRF. Toujours décidé par une personne. #}
-<form action="{{ url_for('espace.changer_statut_candidat', id_candidat=candidat.id) }}" aria-labelledby="status-title" class="espace-actions" method="post">
-<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
-<label class="sr-only" for="candidate-status">{{ t('candidats_col_status') }}</label>
-<select class="form-control espace-select" id="candidate-status" name="statut">
-{% for code in statuts %}
-<option value="{{ code }}"{% if candidat.statut == code %} selected=""{% endif %}>{{ t('candidats_status_' ~ code) }}</option>
-{% endfor %}
-</select>
-<button class="btn btn--primary" type="submit">{{ t('candidats_status_save') }}</button>
-</form>
-</div>
-
-<div class="card">
-<h2>{{ t('candidats_delete_title') }}</h2>
-{# Droit à l'effacement : supprime la candidature ET le fichier du CV (POST + CSRF).
-   data-confirm : main.js demande une confirmation avant l'envoi. #}
+{# --- Suppression, en bas de page. Droit à l'effacement : supprime la candidature ET
+   le fichier du CV (POST + CSRF). data-confirm : main.js demande une confirmation. --- #}
+<section aria-labelledby="delete-title" class="card fiche-suppression">
+<h2 id="delete-title">{{ t('candidats_delete_title') }}</h2>
 <form action="{{ url_for('espace.supprimer_candidat', id_candidat=candidat.id) }}" data-confirm="{{ t('candidats_delete_confirm') }}" method="post">
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
 <p class="form-hint">{{ t('candidats_delete_hint') }}</p>
 <button class="btn btn--outline btn--danger" type="submit">{{ t('candidats_delete') }}</button>
 </form>
-</div>
+</section>
 </div>
 </section>
 {% endblock %}

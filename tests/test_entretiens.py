@@ -181,7 +181,8 @@ def test_fiche_affiche_l_entretien_dans_le_fuseau(client, donnees):
     se_connecter(client, RH)
     planifier(client, donnees["ana"])
     html = client.get(f"/pt/espace/candidats/{donnees['ana']}").get_data(as_text=True)
-    assert f"{ANNEE}-03-15 14:00</strong> (Africa/Luanda)" in html
+    assert f'<span class="espace-agenda__fuseau">{ANNEE}-03-15 14:00 (Africa/Luanda)</span>' in html
+    assert f'<time datetime="{ANNEE}-03-15T14:00">' in html
     assert '<a href="https://visio.exemple.test/salle" rel="noopener noreferrer"' in html
 
 

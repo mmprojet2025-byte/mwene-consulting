@@ -580,5 +580,11 @@
   "date_format_short": "{numero} {mois_court}",
   "date_format_day": "{jour_court}",
   "date_today": "Today",
-  "date_yesterday": "Yesterday"
+  "date_yesterday": "Yesterday",
+  "candidat_received": "Received: {date}",
+  "candidat_language": "Language: {langue}",
+  "candidat_status_step": "Recruitment stage",
+  "candidat_status_hint": "You choose the status: the AI never changes it.",
+  "candidat_personal_title": "Personal data",
+  "courrier_none": "No letter sent."
 }

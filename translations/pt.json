@@ -580,5 +580,11 @@
   "date_format_short": "{numero} {mois_court}",
   "date_format_day": "{jour_court}",
   "date_today": "Hoje",
-  "date_yesterday": "Ontem"
+  "date_yesterday": "Ontem",
+  "candidat_received": "Recebida: {date}",
+  "candidat_language": "Língua: {langue}",
+  "candidat_status_step": "Etapa do recrutamento",
+  "candidat_status_hint": "É você quem escolhe o estado: a IA nunca o altera.",
+  "candidat_personal_title": "Dados pessoais",
+  "courrier_none": "Nenhuma carta enviada."
 }

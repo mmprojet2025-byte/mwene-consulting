@@ -101,7 +101,7 @@ def test_couleurs_du_logo_dans_les_variables():
 
 
 # Règles où l'or est sur fond bordeaux (4,9:1) : seul cas où il peut colorer du texte.
-SELECTEURS_SUR_BORDEAUX = (".espace-menu__sous-titre", ".espace-stat--fort .espace-stat__value")
+SELECTEURS_SUR_BORDEAUX = (".espace-menu__sous-titre", ".espace-stat--fort .espace-stat__value", ".fiche-avatar")
 
 
 def test_or_jamais_utilise_pour_du_texte_sur_fond_clair():
@@ -114,8 +114,8 @@ def test_or_jamais_utilise_pour_du_texte_sur_fond_clair():
 
 
 def test_selecteurs_or_sur_bordeaux_ont_bien_un_fond_bordeaux():
-    """Le menu de l'Espace et le chiffre clé mis en avant sont sur fond bordeaux."""
-    for bloc in (".espace-menu {", ".espace-stat--fort {"):
+    """Le menu de l'Espace, le chiffre clé mis en avant et les initiales sont sur fond bordeaux."""
+    for bloc in (".espace-menu {", ".espace-stat--fort {", ".fiche-avatar {"):
         regle = CSS[CSS.index(bloc):]
         assert "background: var(--primaire);" in regle[:regle.index("}")]
 

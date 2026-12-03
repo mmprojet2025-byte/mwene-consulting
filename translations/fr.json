@@ -580,5 +580,11 @@
   "date_format_short": "{numero} {mois_court}",
   "date_format_day": "{jour_court}",
   "date_today": "Aujourd'hui",
-  "date_yesterday": "Hier"
+  "date_yesterday": "Hier",
+  "candidat_received": "Reçue : {date}",
+  "candidat_language": "Langue : {langue}",
+  "candidat_status_step": "Étape du recrutement",
+  "candidat_status_hint": "C'est vous qui choisissez le statut : l'IA ne le change jamais.",
+  "candidat_personal_title": "Données personnelles",
+  "courrier_none": "Aucun courrier envoyé."
 }
