@@ -45,3 +45,8 @@ Rien n'a été inventé : chaque information manquante est marquée `[à complé
     - les e-mails passeront par un service d'envoi, et l'analyse des CV par l'API d'Anthropic quand la clé est définie.
 
     Elle doit être réécrite selon le **RGPD** (France, Belgique) et la **loi angolaise** sur la protection des données (et le droit de la RDC), puis validée, avant la mise en ligne. Les mentions légales (éditeur, hébergeur, contact) restent aussi `[à compléter]`. Elles n'ont pas été modifiées.
+
+## Espace Recrutement (maquettes)
+
+19. **Colonnes ou tableau pour les candidats d'une offre ?** La page suit maintenant la maquette : une colonne par statut, sans glisser-déposer (le statut se change sur la fiche). C'est clair avec peu de candidats, mais avec beaucoup de candidatures un tableau (avec tri et recherche, pas encore faits) serait plus pratique. Faut-il garder les colonnes, revenir au tableau, ou proposer les deux (bouton pour changer de vue) ?
+20. **Accord des statuts au féminin ou au masculin.** Les titres des colonnes mélangent les deux : « Reçues » (les candidatures) mais « Présélectionnés », « Retenus », « Refusés » (les candidats), comme dans la maquette ; les badges disent « Reçue », « Présélectionné »… Faut-il tout accorder avec « candidature » (féminin : « Présélectionnées », « Retenues »…), avec « candidat » (masculin), ou utiliser une forme inclusive ? Même question en portugais (« Recebidas » / « Pré-selecionados »). L'anglais n'est pas concerné.
