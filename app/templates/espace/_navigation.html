@@ -54,3 +54,25 @@
 </div>
 {% endif %}
 {% endmacro %}
+
+{# Badge du statut d'un candidat : un symbole ET un libellé traduit, jamais la couleur
+   seule (● reçue, ◆ présélectionné, ▲ entretien, ✓ retenu, ✕ refusé). Le symbole est
+   décoratif (aria-hidden) : le lecteur d'écran lit le libellé. #}
+{% macro badge_statut(statut) -%}
+{%- set symboles = {'recu': '●', 'preselectionne': '◆', 'entretien': '▲', 'retenu': '✓', 'refuse': '✕'} -%}
+<span class="badge badge--{{ statut }}"><span aria-hidden="true" class="badge__symbole">{{ symboles.get(statut, '●') }}</span> {{ t('candidats_status_' ~ statut) }}</span>
+{%- endmacro %}
+
+{# Adresse publique d'une offre, à copier : un champ en lecture seule (utilisable sans
+   JavaScript) et un bouton « Copier » affiché par main.js (initCopie). Le message
+   « Lien copié » est annoncé aux lecteurs d'écran (role="status"). #}
+{% macro lien_a_copier(adresse, id_champ, libelle) -%}
+<div class="espace-copie">
+<label class="form-label" for="{{ id_champ }}">{{ libelle }}</label>
+<div class="espace-copie__ligne">
+<input class="form-control espace-copie__champ" id="{{ id_champ }}" readonly="" type="url" value="{{ adresse }}"/>
+<button class="btn btn--outline btn--sm" data-copier="{{ id_champ }}" data-msg-copie="{{ t('dashboard_link_copied') }}" hidden="" type="button">{{ t('dashboard_copy_link') }}</button>
+</div>
+<p aria-live="polite" class="form-hint espace-copie__message" role="status"></p>
+</div>
+{%- endmacro %}

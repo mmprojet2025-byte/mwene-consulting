@@ -233,6 +233,31 @@ function initFocusErreurs() {
   if (bloc) bloc.focus();
 }
 
+/* ── Copier un lien (Espace Recrutement) ─────────────────────────
+   Un bouton data-copier="<id du champ>" copie la valeur de ce champ (lecture
+   seule) et affiche data-msg-copie dans le message voisin (role="status").
+   Le bouton est caché sans JavaScript : le champ reste sélectionnable à la main.
+   Copier ne change rien côté serveur. */
+function initCopie() {
+  document.querySelectorAll('button[data-copier]').forEach(bouton => {
+    const champ = document.getElementById(bouton.dataset.copier);
+    if (!champ) return;
+    const message = bouton.closest('.espace-copie')?.querySelector('.espace-copie__message');
+    bouton.hidden = false;
+    bouton.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(champ.value);
+      } catch (erreur) {
+        // Presse-papiers refusé (adresse non sécurisée…) : on sélectionne le texte.
+        champ.focus();
+        champ.select();
+        return;
+      }
+      if (message) message.textContent = bouton.dataset.msgCopie;
+    });
+  });
+}
+
 /* ── Démarrage ──────────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
   initMobileNav();
@@ -241,4 +266,5 @@ document.addEventListener('DOMContentLoaded', () => {
   initContactForm();
   initConfirmations();
   initFocusErreurs();
+  initCopie();
 });

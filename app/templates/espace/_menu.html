@@ -1,0 +1,69 @@
+{# Menu de l'Espace Recrutement. Un seul menu dans la page : sur ordinateur, une
+   colonne bordeaux à gauche ; sous 900 px, la marque et le compte forment une
+   barre en haut, et les liens une barre fixée en bas de l'écran (style.css).
+   « rubrique_espace » (contexte du blueprint espace) indique le lien actif.
+   Les icônes sont décoratives (aria-hidden) : chaque lien a son texte. #}
+{% macro icone(nom) -%}
+<svg aria-hidden="true" fill="none" height="22" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="22">
+{%- if nom == 'tableau' %}<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>
+{%- elif nom == 'offres' %}<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+{%- elif nom == 'entretiens' %}<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>
+{%- elif nom == 'compte' %}<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>
+{%- elif nom == 'admin' %}<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/>
+{%- elif nom == 'pays' %}<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+{%- endif %}</svg>
+{%- endmacro %}
+{% if current_user.company_id is not none %}
+{% set liens = [
+  ('tableau', url_for('espace.tableau_de_bord'), t('espace_dashboard_title'), t('espace_nav_dashboard_short')),
+  ('offres', url_for('espace.offres'), t('espace_nav_offers'), t('espace_nav_offers_short')),
+  ('entretiens', url_for('espace.tableau_de_bord', _anchor='prochains-entretiens'), t('entretien_title'), t('entretien_title')),
+  ('compte', url_for('espace.mon_compte'), t('compte_title'), t('compte_title')),
+] %}
+{% else %}
+{% set liens = [
+  ('tableau', url_for('espace.tableau_de_bord'), t('espace_dashboard_title'), t('espace_nav_dashboard_short')),
+  ('admin', url_for('espace.admin'), t('admin_title'), t('admin_title')),
+  ('pays', url_for('espace.admin_pays'), t('pays_title'), t('pays_title')),
+  ('compte', url_for('espace.mon_compte'), t('compte_title'), t('compte_title')),
+] %}
+{% endif %}
+<header class="espace-menu">
+<a class="espace-menu__marque" href="{{ url_for('espace.tableau_de_bord') }}">
+<img alt="{{ t('logo_monogram_alt') }}" class="espace-menu__monogramme" height="44" src="{{ url_for('static', filename='img/monogramme-mc.png') }}" width="44"/>
+<span class="espace-menu__nom">
+<span class="espace-menu__mwene">MWENE</span>
+<span class="espace-menu__sous-titre">{{ t('espace_login_title') }}</span>
+</span>
+</a>
+<nav aria-label="{{ t('espace_nav_label') }}" class="espace-menu__nav">
+<ul>
+{% for nom, adresse, texte_long, texte_court in liens %}
+<li><a class="espace-menu__lien"{% if rubrique_espace == nom %} aria-current="page"{% endif %} href="{{ adresse }}">
+{{ icone(nom) }}
+<span class="espace-menu__long">{{ texte_long }}</span><span class="espace-menu__court">{{ texte_court }}</span>
+</a></li>
+{% endfor %}
+</ul>
+</nav>
+<div class="espace-menu__bas">
+<p class="espace-menu__compte">
+{% if current_user.company %}<strong>{{ current_user.company.nom }}</strong>{% endif %}
+<span>{{ t('espace_connected_as') }} {{ current_user.email }}</span>
+</p>
+<div aria-label="{{ t('aria_lang_select') }}" class="espace-menu__langues" role="group">
+{% for code, nom_langue in [('pt', 'Português'), ('fr', 'Français'), ('en', 'English')] %}
+<a aria-current="{{ 'true' if code == lang else 'false' }}" aria-label="{{ nom_langue }}" class="espace-menu__langue" href="{{ url_pour_langue(code) }}" hreflang="{{ code }}" lang="{{ code }}">{{ code | upper }}</a>
+{% endfor %}
+</div>
+<a class="espace-menu__site" href="{{ url_for('vitrine.accueil') }}">{{ t('espace_nav_site') }}</a>
+{# Déconnexion par un formulaire POST avec jeton CSRF, jamais par un simple lien. #}
+<form action="{{ url_for('espace.deconnexion') }}" class="espace-menu__sortie" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<button type="submit">
+<svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+<span>{{ t('espace_logout') }}</span>
+</button>
+</form>
+</div>
+</header>

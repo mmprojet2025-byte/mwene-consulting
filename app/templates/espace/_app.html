@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{# Mise en page des pages privées de l'Espace Recrutement (compte connecté) :
+   menu latéral bordeaux sur ordinateur, barre de navigation en bas sur téléphone
+   (maquettes docs/maquettes-v3/Main.dc.html et Mobile.dc.html).
+   Les pages publiques (connexion, mot de passe oublié, offre publique, suivi)
+   gardent l'en-tête et le pied de page du site vitrine. #}
+{% block classe_body %} class="espace-app"{% endblock %}
+{% block entete %}{% include "espace/_menu.html" %}{% endblock %}
+{% block pied %}{% endblock %}

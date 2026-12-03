@@ -106,7 +106,8 @@ def test_admin_voit_la_page(client, comptes, lang):
     assert "Entreprise Cliente" in html
     assert CLIENT in html
     assert f"{t('country_ao', lang)} (AO, AOA)" in html
-    assert html.count('name="csrf_token"') == 2
+    # Création d'entreprise, création de compte, et déconnexion (menu de l'Espace).
+    assert html.count('name="csrf_token"') == 3
     assert '<meta content="noindex, nofollow" name="robots"/>' in html
 
 
@@ -200,7 +201,8 @@ def test_entreprise_invalide_refusee(app, client, comptes, donnees, cle_erreur):
         ({"email": CLIENT}, "admin_error_email_taken"),
         ({"email": "RH@Client.TEST"}, "admin_error_email_taken"),
         ({"email": ADMIN}, "admin_error_email_taken"),
-        ({"mot_de_passe": "court"}, "admin_error_password_short"),
+        # Valeur distinctive : « court » se trouve aussi dans le HTML (classe espace-menu__court).
+        ({"mot_de_passe": "Xy7-pass"}, "admin_error_password_short"),
     ],
 )
 def test_compte_invalide_refuse(app, client, comptes, modifs, cle_erreur):

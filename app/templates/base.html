@@ -31,14 +31,16 @@
 <link href="{{ url_for('static', filename='img/apple-touch-icon.png') }}" rel="apple-touch-icon" sizes="180x180"/>
 <meta content="#5C1828" name="theme-color"/>
 </head>
-<body>
+{# Blocs « classe_body », « entete » et « pied » : les pages privées de l'Espace
+   Recrutement (espace/_app.html) les remplacent par leur menu latéral. #}
+<body{% block classe_body %}{% endblock %}>
 {# Premier élément atteint avec la touche Tab : saute le menu (accessibilité). #}
 <a class="skip-link" href="#main-content">{{ t('skip_to_content') }}</a>
-{% include "partials/header.html" %}
+{% block entete %}{% include "partials/header.html" %}{% endblock %}
 <main id="main-content" tabindex="-1">
 {% block content %}{% endblock %}
 </main>
-{% include "partials/footer.html" %}
+{% block pied %}{% include "partials/footer.html" %}{% endblock %}
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>

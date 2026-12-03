@@ -100,9 +100,24 @@ def test_couleurs_du_logo_dans_les_variables():
         assert ancien not in CSS
 
 
-def test_or_jamais_utilise_pour_du_texte():
-    """L'or sur blanc n'a qu'un contraste de 2,7:1 : jamais comme couleur de texte."""
-    assert not re.search(r"(?<![-\w])color:\s*var\(--accent\)", CSS)
+# Règles où l'or est sur fond bordeaux (4,9:1) : seul cas où il peut colorer du texte.
+SELECTEURS_SUR_BORDEAUX = (".espace-menu__sous-titre", ".espace-stat--fort .espace-stat__value")
+
+
+def test_or_jamais_utilise_pour_du_texte_sur_fond_clair():
+    """L'or sur blanc n'a qu'un contraste de 2,7:1 : jamais comme couleur de texte,
+    sauf dans les quelques règles posées sur un fond bordeaux (liste ci-dessus)."""
+    sans_commentaires = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+    for selecteur, corps in re.findall(r"([^{}]+)\{([^{}]*)\}", sans_commentaires):
+        if re.search(r"(?<![-\w])color:\s*var\(--accent\)", corps):
+            assert selecteur.strip() in SELECTEURS_SUR_BORDEAUX, selecteur.strip()
+
+
+def test_selecteurs_or_sur_bordeaux_ont_bien_un_fond_bordeaux():
+    """Le menu de l'Espace et le chiffre clé mis en avant sont sur fond bordeaux."""
+    for bloc in (".espace-menu {", ".espace-stat--fort {"):
+        regle = CSS[CSS.index(bloc):]
+        assert "background: var(--primaire);" in regle[:regle.index("}")]
 
 
 def test_focus_visible_sur_fond_clair():

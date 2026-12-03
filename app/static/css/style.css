@@ -20,6 +20,7 @@
   --white:       #FFFFFF;
   --gray-light:  #F9F6F4;
   --gray-mid:    #ECE5E1;
+  --fond-espace: #FAF6F0;  /* fond crème des pages privées de l'Espace (maquettes v3) */
   --gray:        #6C757D;
   --text:        #2B2326;
   --text-light:  #6B5F62;
@@ -1154,4 +1155,203 @@ main:focus { outline: none; }
     font-size: 0.8rem;
     color: var(--text-light);
   }
+}
+
+/* ── Espace Recrutement : menu latéral et tableau de bord (maquettes v3) ──
+   Ordinateur : colonne bordeaux à gauche (espace/_menu.html), contenu à droite.
+   Téléphone (≤ 900 px) : barre bordeaux en haut (marque, langues, déconnexion)
+   et liens dans une barre blanche fixée en bas de l'écran. Un seul menu dans le HTML.
+   ──────────────────────────────────────────────────────────────────────── */
+body.espace-app {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--fond-espace);
+}
+body.espace-app > main { grid-column: 2; min-width: 0; }
+.espace-app .espace { background: var(--fond-espace); padding: 36px 0 72px; min-height: 100vh; }
+.espace-app .espace .container { max-width: 1180px; padding: 0 40px; margin: 0; }
+.espace-app .espace--narrow .container { max-width: 560px; }
+
+.espace-menu {
+  grid-column: 1;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: var(--primaire);
+  color: var(--white);
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.espace-menu a { color: inherit; }
+.espace-menu :focus-visible { outline: 3px solid var(--focus-sur-fonce); outline-offset: 2px; }
+.espace-menu__marque { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.espace-menu__marque:hover { text-decoration: none; }
+.espace-menu__monogramme { width: 44px; height: 44px; }
+.espace-menu__nom { display: flex; flex-direction: column; line-height: 1.2; }
+.espace-menu__mwene { font-family: var(--font-head); font-weight: 700; letter-spacing: 2px; }
+/* Or sur bordeaux : 4,9:1 (texte autorisé). */
+.espace-menu__sous-titre { font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); }
+.espace-menu__nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.espace-menu__lien {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: rgba(255,255,255,0.88) !important;
+  text-decoration: none;
+}
+.espace-menu__lien:hover { background: rgba(255,255,255,0.08); text-decoration: none; }
+/* Lien actif : fond, gras et filet doré (jamais la couleur seule). */
+.espace-menu__lien[aria-current="page"] {
+  background: rgba(255,255,255,0.14);
+  color: var(--white) !important;
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.espace-menu__court { display: none; }
+.espace-menu__bas {
+  margin-top: auto;
+  border-top: 1px solid rgba(255,255,255,0.2);
+  padding-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 0.85rem;
+}
+.espace-menu__compte { margin: 0; display: flex; flex-direction: column; gap: 2px; color: rgba(255,255,255,0.85); overflow-wrap: anywhere; }
+.espace-menu__compte strong { color: var(--white); }
+.espace-menu__langues { display: flex; gap: 6px; }
+.espace-menu__langue {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 44px; min-height: 44px;
+  border: 1px solid rgba(255,255,255,0.35); border-radius: var(--radius);
+  font-weight: 600; text-decoration: none;
+}
+.espace-menu__langue[aria-current="true"] { background: var(--white); color: var(--primaire) !important; }
+.espace-menu__site { text-decoration: underline; min-height: 44px; display: inline-flex; align-items: center; }
+.espace-menu__sortie button {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 10px 14px;
+  background: transparent; color: var(--white);
+  border: 1px solid rgba(255,255,255,0.5); border-radius: var(--radius);
+  font: inherit; cursor: pointer;
+}
+.espace-menu__sortie button:hover { background: rgba(255,255,255,0.1); }
+
+/* Tableau de bord */
+.espace-date { margin: 0 0 6px; font-size: 0.85rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--accent-texte); }
+.espace-stats a.espace-stat { color: var(--text); text-decoration: none; display: flex; flex-direction: column; gap: 4px; transition: box-shadow var(--transition), transform var(--transition); }
+.espace-stats a.espace-stat:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+.espace-stat__value { font-size: 2.4rem; }
+.espace-stat--fort { background: var(--primaire); border-color: var(--primaire); }
+.espace-stats a.espace-stat--fort { color: var(--white); }
+.espace-stat--fort .espace-stat__value { color: var(--accent); }  /* or sur bordeaux, grand texte */
+.espace-stat--fort .espace-stat__label { color: var(--white); }
+.espace-stat__action { font-size: 0.85rem; color: rgba(255,255,255,0.9); font-weight: 600; }
+.espace-stat--fort:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+.espace-colonnes { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.espace-colonnes > * { min-width: 0; }
+.espace-colonnes__principale { flex: 2 1 520px; }
+.espace-colonnes__cote { flex: 1 1 300px; display: flex; flex-direction: column; gap: 24px; }
+.espace-colonnes .card { margin-bottom: 0; }
+.card__entete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 12px; }
+.card__entete h2 { margin-bottom: 0; }
+.card__entete a { font-size: 0.9rem; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+#prochains-entretiens, #candidatures-recentes { scroll-margin-top: 90px; }
+
+.espace-agenda { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.espace-agenda__item { display: flex; gap: 14px; align-items: flex-start; }
+.espace-agenda__item > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.espace-agenda__item a { font-weight: 600; }
+.espace-agenda__jour {
+  flex: 0 0 auto; min-width: 52px; padding: 8px 10px; border-radius: 10px;
+  background: var(--fond-espace); text-align: center; display: flex; flex-direction: column;
+}
+.espace-agenda__jour span { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--accent-texte); }
+.espace-agenda__jour strong { font-family: var(--font-head); font-size: 1.3rem; color: var(--primaire); line-height: 1.1; }
+.espace-agenda__detail { font-size: 0.9rem; color: var(--text); }
+.espace-agenda__fuseau { font-size: 0.8rem; color: var(--text-light); }
+
+.espace-partage { background: var(--white); }
+.espace-copie__ligne { display: flex; flex-wrap: wrap; gap: 8px; }
+.espace-copie__champ { flex: 1 1 200px; min-width: 0; font-size: 0.85rem; }
+.espace-copie__message { min-height: 1.5em; margin: 6px 0 0; color: var(--success); }
+.badge__symbole { font-size: 0.85em; }
+
+@media (max-width: 900px) {
+  body.espace-app { display: block; padding-bottom: 84px; }
+  .espace-menu {
+    position: sticky;
+    z-index: 900;
+    height: auto;
+    overflow: visible;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  .espace-menu__monogramme { width: 36px; height: 36px; }
+  .espace-menu__mwene { font-size: 0.9rem; }
+  .espace-menu__sous-titre { font-size: 0.62rem; letter-spacing: 1px; }
+  .espace-menu__nav {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 900;
+    background: var(--white);
+    border-top: 1px solid var(--gray-mid);
+    box-shadow: 0 -2px 12px rgba(92,24,40,0.08);
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+  }
+  .espace-menu__nav ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+  .espace-menu__lien {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: 6px 2px;
+    font-size: 0.72rem;
+    text-align: center;
+    color: var(--text-light) !important;
+  }
+  .espace-menu__lien:hover { background: var(--gray-light); }
+  .espace-menu__lien[aria-current="page"] {
+    background: rgba(92,24,40,0.08);
+    color: var(--primaire) !important;
+    box-shadow: inset 0 3px 0 var(--primaire);
+  }
+  .espace-menu :focus-visible { outline-color: var(--focus-sur-fonce); }
+  .espace-menu__nav :focus-visible { outline-color: var(--focus); }
+  .espace-menu__long { display: none; }
+  .espace-menu__court { display: inline; overflow-wrap: anywhere; }
+  .espace-menu__bas { margin: 0; padding: 0; border: 0; flex-direction: row; align-items: center; gap: 6px; }
+  .espace-menu__compte, .espace-menu__site { display: none; }
+  .espace-menu__langues { gap: 2px; }
+  .espace-menu__langue { min-width: 40px; font-size: 0.8rem; }
+  .espace-menu__sortie button { padding: 10px; min-width: 44px; justify-content: center; }
+  /* Le texte « Se déconnecter » reste lu par les lecteurs d'écran (comme .sr-only). */
+  .espace-menu__sortie button span {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .espace-app .espace { padding: 20px 0 32px; min-height: 0; }
+  .espace-app .espace .container { padding: 0 16px; }
+  #prochains-entretiens, #candidatures-recentes { scroll-margin-top: 70px; }
+}
+@media (max-width: 640px) {
+  /* Comme la maquette Mobile : « à examiner » d'abord, sur toute la largeur. */
+  .espace-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .espace-stat--fort { grid-column: 1 / -1; order: -1; }
+  .espace-stat { padding: 14px 16px; }
+  .espace-stat__value { font-size: 1.9rem; }
+}
+@media (max-width: 380px) {
+  .espace-menu__nom { display: none; }  /* le monogramme reste, avec son texte de remplacement */
 }

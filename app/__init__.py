@@ -17,7 +17,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.config import DevelopmentConfig
 from app.conservation import purger, texte_duree
-from app.fuseaux import FUSEAU_PAR_DEFAUT, heure_locale
+from app.fuseaux import FUSEAU_PAR_DEFAUT, heure_locale, maintenant_utc
 from app.i18n import (
     LANGUE_PAR_DEFAUT,
     LANGUES,
@@ -257,6 +257,42 @@ def create_app(config_class=DevelopmentConfig):
         le fuseau de l'entreprise. {{ … | heure_locale('%Y-%m-%d') }} : date seule."""
         local = heure_locale(moment, fuseau_affiche())
         return local.strftime(format) if local else ""
+
+    def parties_de_date(local):
+        """Jour et mois traduits (clés date_*, noms séparés par « | »)."""
+        def nom(cle, index):
+            return t_template(cle).split("|")[index]
+
+        return {
+            "jour": nom("date_jours", local.weekday()),
+            "jour_court": nom("date_jours_courts", local.weekday()),
+            "numero": local.day,
+            "mois": nom("date_mois", local.month - 1),
+            "mois_court": nom("date_mois_courts", local.month - 1),
+        }
+
+    @app.template_filter("date_texte")
+    def filtre_date_texte(moment, cle_format="date_format_long"):
+        """{{ entretien.debut | date_texte }} : « jeudi 3 décembre » dans la langue de
+        la page et le fuseau de l'entreprise. cle_format : date_format_long, date_format_short
+        ou date_format_day (jour abrégé seul). Remplacement en une seule passe."""
+        from app.notifications import remplir_modele
+
+        local = heure_locale(moment, fuseau_affiche())
+        return remplir_modele(t_template(cle_format), parties_de_date(local)) if local else ""
+
+    @app.template_filter("date_relative")
+    def filtre_date_relative(moment):
+        """« Aujourd'hui », « Hier », sinon la date courte (« 3 déc. »)."""
+        local = heure_locale(moment, fuseau_affiche())
+        if local is None:
+            return ""
+        aujourd_hui = heure_locale(maintenant_utc(), fuseau_affiche()).date()
+        if local.date() == aujourd_hui:
+            return t_template("date_today")
+        if (aujourd_hui - local.date()).days == 1:
+            return t_template("date_yesterday")
+        return filtre_date_texte(moment, "date_format_short")
 
     app.jinja_env.globals["fuseau_affiche"] = fuseau_affiche
     app.jinja_env.globals["texte_duree"] = texte_duree

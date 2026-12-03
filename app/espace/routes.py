@@ -6,7 +6,7 @@ Toutes les adresses commencent par /<lang>/espace/.
 
 import os
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from flask import (
     Blueprint,
@@ -48,6 +48,7 @@ from app.models import (
     DUREE_ENTRETIEN_MAX,
     DUREE_ENTRETIEN_MIN,
     ENTRETIEN_ANNULE,
+    ENTRETIEN_PREVU,
     LONGUEUR_MAX_LIEU,
     MODES_ENTRETIEN,
     Interview,
@@ -93,6 +94,30 @@ espace = Blueprint("espace", __name__, url_prefix="/<lang>/espace")
 brancher_langue(espace)
 
 
+# Rubrique du menu de l'Espace (espace/_menu.html) mise en évidence pour chaque page.
+RUBRIQUES_ESPACE = {
+    "tableau_de_bord": "tableau",
+    "mon_compte": "compte",
+    "changer_langue_emails": "compte",
+    "admin_pays": "pays",
+    "modifier_pays": "pays",
+}
+
+
+@espace.context_processor
+def rubrique_du_menu():
+    """Lien actif du menu : selon la route en cours. Les routes d'administration
+    vont dans « admin », toutes les autres (offres, candidats, courriers) dans « offres »."""
+    nom = (request.endpoint or "").rpartition(".")[2]
+    if nom in RUBRIQUES_ESPACE:
+        rubrique = RUBRIQUES_ESPACE[nom]
+    elif current_user.is_authenticated and current_user.is_admin:
+        rubrique = "admin"
+    else:
+        rubrique = "offres"
+    return {"rubrique_espace": rubrique}
+
+
 @espace.route("/connexion", methods=["GET", "POST"])
 @limiter.limit(LIMITE_CONNEXION, methods=["POST"])  # seuls les envois du formulaire comptent
 def connexion():
@@ -117,6 +142,8 @@ def connexion():
 
 
 NOMBRE_CANDIDATURES_RECENTES = 5
+NOMBRE_PROCHAINS_ENTRETIENS = 5
+JOURS_ENTRETIENS_A_VENIR = 7  # chiffre clé « entretiens dans les 7 prochains jours »
 
 
 @espace.route("/tableau-de-bord")
@@ -144,13 +171,47 @@ def tableau_de_bord():
             .order_by(Candidate.cree_le.desc(), Candidate.id.desc())
             .limit(NOMBRE_CANDIDATURES_RECENTES)
         ).scalars().all()
+        # « Commencer l'examen » : la plus ancienne candidature encore « reçue ».
+        premier_a_examiner = db.session.execute(
+            _candidats_de_mon_entreprise()
+            .where(Candidate.statut == CANDIDAT_RECU)
+            .order_by(Candidate.cree_le.asc(), Candidate.id.asc())
+            .limit(1)
+        ).scalar_one_or_none()
+        # Les dates de la base sont en UTC, sans fuseau : on compare avec « maintenant » en UTC.
+        maintenant = maintenant_utc().replace(tzinfo=None)
+        a_venir = _entretiens_de_mon_entreprise().where(
+            Interview.statut == ENTRETIEN_PREVU, Interview.debut >= maintenant
+        )
+        entretiens_semaine = db.session.scalar(
+            db.select(db.func.count()).select_from(
+                a_venir.where(Interview.debut < maintenant + timedelta(days=JOURS_ENTRETIENS_A_VENIR)).subquery()
+            )
+        )
+        prochains_entretiens = db.session.execute(
+            a_venir.order_by(Interview.debut.asc(), Interview.id.asc()).limit(NOMBRE_PROCHAINS_ENTRETIENS)
+        ).scalars().all()
+        # Lien public à partager : l'offre ouverte la plus récente.
+        offre_a_partager = db.session.execute(
+            _offres_de_mon_entreprise()
+            .where(JobOffer.statut == OFFRE_OUVERTE)
+            .order_by(JobOffer.cree_le.desc(), JobOffer.id.desc())
+            .limit(1)
+        ).scalar_one_or_none()
         resume = {
             "offres_ouvertes": offres_ouvertes,
             "nombre_offres": nombre_offres,
             "a_traiter": a_traiter,
             "recents": recents,
+            "premier_a_examiner": premier_a_examiner,
+            "entretiens_semaine": entretiens_semaine,
+            "prochains_entretiens": prochains_entretiens,
+            "offre_a_partager": offre_a_partager,
         }
-    return render_template("espace/tableau-de-bord.html", resume=resume, page="espace")
+    return render_template(
+        "espace/tableau-de-bord.html", resume=resume, page="espace", maintenant=maintenant_utc(),
+        jours_entretiens=JOURS_ENTRETIENS_A_VENIR,
+    )
 
 
 @espace.route("/deconnexion", methods=["POST"])  # POST + jeton CSRF : pas de déconnexion par simple lien
@@ -1162,12 +1223,20 @@ def supprimer_candidat(id_candidat):
 # une offre, donc à une entreprise. Ne faites jamais db.session.get(Interview, …) ici.
 
 
-def _mon_entretien_ou_404(id_entretien):
-    entretien = db.session.execute(
+def _entretiens_de_mon_entreprise():
+    """Requête : les entretiens des candidats des offres de mon entreprise (et aucun
+    autre). Entretien -> candidat -> offre -> entreprise."""
+    return (
         db.select(Interview)
         .join(Interview.candidat)
         .join(Candidate.offre)
-        .where(JobOffer.company_id == current_user.company_id, Interview.id == id_entretien)
+        .where(JobOffer.company_id == current_user.company_id)
+    )
+
+
+def _mon_entretien_ou_404(id_entretien):
+    entretien = db.session.execute(
+        _entretiens_de_mon_entreprise().where(Interview.id == id_entretien)
     ).scalar_one_or_none()
     if entretien is None:
         abort(404)

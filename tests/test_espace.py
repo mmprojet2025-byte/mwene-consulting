@@ -139,13 +139,20 @@ def test_lien_espace_client_vers_le_tableau_de_bord_une_fois_connecte(client, co
     assert f'href="/{lang}/espace/connexion" class="nav-link"' not in html
 
 
-@pytest.mark.parametrize("adresse", ["/en/espace/connexion", "/en/espace/tableau-de-bord"])
-def test_lien_espace_client_actif_dans_l_espace(client, compte, adresse):
-    if adresse.endswith("tableau-de-bord"):
-        se_connecter(client, lang="en")
-    html = client.get(adresse).get_data(as_text=True)
+def test_lien_espace_client_actif_sur_la_connexion(client, compte):
+    html = client.get("/en/espace/connexion").get_data(as_text=True)
     assert 'class="nav-link active" aria-current="page">Client area</a>' in html
     assert html.count("nav-link active") == 1
+
+
+def test_menu_de_l_espace_une_fois_connecte(client, compte):
+    """Pages privées : le menu de l'Espace remplace l'en-tête du site vitrine."""
+    se_connecter(client, lang="en")
+    html = client.get("/en/espace/tableau-de-bord").get_data(as_text=True)
+    assert 'class="site-header"' not in html
+    assert f'<nav aria-label="{texte("espace_nav_label", "en")}" class="espace-menu__nav">' in html
+    assert 'aria-current="page" href="/en/espace/tableau-de-bord">' in html
+    assert html.count('aria-current="page"') == 1
 
 
 # --- Tableau de bord protégé ---------------------------------------------------

@@ -1,28 +1,32 @@
-{% extends "base.html" %}
+{% extends "espace/_app.html" %}
 {% import "espace/_navigation.html" as nav with context %}
 {% set robots = "noindex, nofollow" %}
 
 {% block title %}{{ t('meta_title_dashboard') }}{% endblock %}
 
+{# Maquettes docs/maquettes-v3/Main.dc.html (ordinateur) et Mobile.dc.html (téléphone).
+   Tout vient de la base (via les filtres d'isolation de la route) et des traductions. #}
 {% block content %}
 <section aria-labelledby="dashboard-title" class="espace">
 <div class="container">
-{% set accueil = url_for('vitrine.accueil', lang=lang) %}
-{{ nav.fil([(t('nav_home'), accueil), (t('espace_dashboard_title'), None)], accueil, t('nav_home')) }}
 
 <div class="espace-head">
 <div>
+{% if resume is not none %}
+<p class="espace-date">{{ maintenant | date_texte }}</p>
+<h1 id="dashboard-title">{{ t('dashboard_greeting') }}</h1>
+{% else %}
 <h1 id="dashboard-title">{{ t('espace_dashboard_title') }}</h1>
-<p class="espace-intro">{{ t('espace_connected_as') }} <strong>{{ current_user.email }}</strong>{% if current_user.company %} — {{ current_user.company.nom }}{% endif %}</p>
+{% endif %}
 </div>
 {% if resume is not none %}
-<a class="btn btn--primary" href="{{ url_for('espace.creer_offre') }}">{{ t('offres_new') }}</a>
+<a class="btn btn--primary" href="{{ url_for('espace.creer_offre') }}">+ {{ t('offres_new') }}</a>
 {% endif %}
 </div>
 
 {{ nav.messages_flash() }}
 
-{# --- Compte d'entreprise : chiffres clés et dernières candidatures --- #}
+{# --- Compte d'entreprise ------------------------------------------------------ #}
 {% if resume is not none %}
 {% if resume.nombre_offres == 0 %}
 {# Premier pas : aucune offre encore. On guide vers la création. #}
@@ -32,31 +36,41 @@
 <a class="btn btn--primary" href="{{ url_for('espace.creer_offre') }}">{{ t('offres_create_first') }}</a>
 </div>
 {% else %}
+{# Chiffres clés : chacun est un lien vers la page utile. #}
 <div aria-label="{{ t('dashboard_stats_label') }}" class="espace-stats" role="group">
-<a class="espace-stat espace-tile" href="{{ url_for('espace.offres') }}">
+<a class="espace-stat" href="{{ url_for('espace.offres') }}">
 <span class="espace-stat__value">{{ resume.offres_ouvertes }}</span>
 <span class="espace-stat__label">{{ t('dashboard_open_offers') }}</span>
 </a>
-<div class="espace-stat">
+<a class="espace-stat espace-stat--fort" href="{{ url_for('espace.voir_candidat', id_candidat=resume.premier_a_examiner.id) if resume.premier_a_examiner else url_for('espace.offres') }}">
 <span class="espace-stat__value">{{ resume.a_traiter }}</span>
 <span class="espace-stat__label">{{ t('dashboard_to_review') }}</span>
-</div>
+{% if resume.premier_a_examiner %}<span class="espace-stat__action">{{ t('dashboard_start_review') }} <span aria-hidden="true">→</span></span>{% endif %}
+</a>
+<a class="espace-stat" href="#prochains-entretiens">
+<span class="espace-stat__value">{{ resume.entretiens_semaine }}</span>
+<span class="espace-stat__label">{{ t('dashboard_interviews_week') | replace('{n}', jours_entretiens | string) }}</span>
+</a>
 </div>
 
-<div class="card">
+<div class="espace-colonnes">
+<div class="card espace-colonnes__principale" id="candidatures-recentes">
+<div class="card__entete">
 <h2>{{ t('dashboard_recent_title') }}</h2>
+<a href="{{ url_for('espace.offres') }}">{{ t('dashboard_see_all') }}</a>
+</div>
 {% if resume.recents %}
 <table class="table table--stack">
 <thead>
-<tr><th scope="col">{{ t('candidats_col_name') }}</th><th scope="col">{{ t('candidats_offer_label') }}</th><th scope="col">{{ t('candidats_col_status') }}</th><th scope="col">{{ t('candidats_col_received') }}</th></tr>
+<tr><th scope="col">{{ t('candidats_col_name') }}</th><th scope="col">{{ t('candidats_offer_label') }}</th><th scope="col">{{ t('candidats_col_received') }}</th><th scope="col">{{ t('candidats_col_status') }}</th></tr>
 </thead>
 <tbody>
 {% for candidat in resume.recents %}
 <tr>
 <td data-label="{{ t('candidats_col_name') }}"><a href="{{ url_for('espace.voir_candidat', id_candidat=candidat.id) }}">{{ candidat.nom }}</a></td>
-<td data-label="{{ t('candidats_offer_label') }}">{{ candidat.offre.titre }}</td>
-<td data-label="{{ t('candidats_col_status') }}"><span class="badge badge--{{ candidat.statut }}">{{ t('candidats_status_' ~ candidat.statut) }}</span></td>
-<td data-label="{{ t('candidats_col_received') }}">{{ candidat.cree_le | heure_locale('%Y-%m-%d') }}</td>
+<td data-label="{{ t('candidats_offer_label') }}"><span lang="{{ candidat.offre.langue }}">{{ candidat.offre.titre }}</span></td>
+<td data-label="{{ t('candidats_col_received') }}"><time datetime="{{ candidat.cree_le | heure_locale('%Y-%m-%d') }}">{{ candidat.cree_le | date_relative }}</time></td>
+<td data-label="{{ t('candidats_col_status') }}">{{ nav.badge_statut(candidat.statut) }}</td>
 </tr>
 {% endfor %}
 </tbody>
@@ -65,17 +79,44 @@
 <p class="empty-state">{{ t('dashboard_no_application') }}</p>
 {% endif %}
 </div>
+
+<div class="espace-colonnes__cote">
+<section aria-labelledby="prochains-entretiens-titre" class="card" id="prochains-entretiens" tabindex="-1">
+<h2 id="prochains-entretiens-titre">{{ t('dashboard_upcoming_title') }}</h2>
+{% if resume.prochains_entretiens %}
+<ul class="espace-agenda">
+{% for entretien in resume.prochains_entretiens %}
+<li class="espace-agenda__item">
+<span aria-hidden="true" class="espace-agenda__jour"><span>{{ entretien.debut | date_texte('date_format_day') }}</span><strong>{{ entretien.debut | heure_locale('%d') | int }}</strong></span>
+<span>
+<a href="{{ url_for('espace.voir_candidat', id_candidat=entretien.candidat.id, _anchor='entretiens') }}">{{ entretien.candidat.nom }}</a>
+<span class="espace-agenda__detail"><time datetime="{{ entretien.debut | heure_locale('%Y-%m-%dT%H:%M') }}">{{ entretien.debut | date_texte('date_format_short') }} · {{ entretien.debut | heure_locale('%H:%M') }}</time> · {{ t('entretien_mode_' ~ entretien.mode) }}</span>
+<span class="espace-agenda__fuseau">{{ t('entretien_timezone_hint') | replace('{fuseau}', fuseau_affiche()) }}</span>
+</span>
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="form-hint">{{ t('dashboard_no_interview') }}</p>
+{% endif %}
+</section>
+
+{% if resume.offre_a_partager %}
+{% set offre = resume.offre_a_partager %}
+<section aria-labelledby="partage-titre" class="card espace-partage">
+<h2 id="partage-titre">{{ t('dashboard_share_title') }}</h2>
+<p class="form-hint">{{ t('dashboard_share_text') | replace('{offre}', offre.titre) }}</p>
+{{ nav.lien_a_copier(url_for('candidature.voir_offre', lang=offre.langue, identifiant=offre.identifiant_public, _external=True), 'lien-public-tableau', t('dashboard_link_label')) }}
+</section>
+{% endif %}
+</div>
+</div>
 {% endif %}
 {% endif %}
 
-<div class="espace-grid espace-grid--tiles">
-{% if current_user.company_id is not none %}
-<a class="card espace-tile" href="{{ url_for('espace.offres') }}">
-<h2>{{ t('offres_title') }}</h2>
-<p>{{ t('offres_intro') }}</p>
-</a>
-{% endif %}
+{# --- Administration Mwene : raccourcis ------------------------------------------ #}
 {% if current_user.is_admin %}
+<div class="espace-grid espace-grid--tiles">
 <a class="card espace-tile" href="{{ url_for('espace.admin') }}">
 <h2>{{ t('admin_title') }}</h2>
 <p>{{ t('admin_intro') }}</p>
@@ -84,21 +125,12 @@
 <h2>{{ t('pays_title') }}</h2>
 <p>{{ t('pays_intro') }}</p>
 </a>
-{% endif %}
 <a class="card espace-tile" href="{{ url_for('espace.mon_compte') }}">
 <h2>{{ t('compte_title') }}</h2>
 <p>{{ t('compte_tile_text') }}</p>
 </a>
 </div>
-
-<div class="card espace-account mt-24">
-<p>{{ t('espace_connected_as') }} <strong>{{ current_user.email }}</strong></p>
-{# Déconnexion par un formulaire POST avec jeton CSRF, et non par un simple lien. #}
-<form action="{{ url_for('espace.deconnexion') }}" method="post">
-<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
-<button class="btn btn--outline btn--sm" type="submit">{{ t('espace_logout') }}</button>
-</form>
-</div>
+{% endif %}
 </div>
 </section>
 {% endblock %}
