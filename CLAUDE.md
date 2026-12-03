@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Projet
 
-Application web Flask de Mwene Consulting, cabinet de conseil en RH pour les PME en Angola (branche `v3`, qui part de la v2 : `v2-flask`, tag `v2.0`). Elle comprend un site vitrine trilingue (PT par défaut, FR, EN) et un Espace Recrutement pour les entreprises clientes. Le plan de la v2 (14 étapes, terminées) est dans `docs/PLAN-v2.md`, celui de la v3 (9 étapes) dans `docs/PLAN-v3.md`. Les questions ouvertes pour la propriétaire sont dans `docs/QUESTIONS-v3.md`. `README.md` décrit le projet et son avancement.
+Application web Flask de Mwene Consulting, cabinet de conseil en RH pour les PME en Angola (branche `v3`, qui part de la v2 : `v2-flask`, tag `v2.0`). Elle comprend un site vitrine trilingue (PT par défaut, FR, EN) et un Espace Recrutement pour les entreprises clientes. Le plan de la v2 (14 étapes, terminées) est dans `docs/PLAN-v2.md`, celui de la v3 (9 étapes) dans `docs/PLAN-v3.md`. Les questions ouvertes pour la propriétaire sont dans `docs/QUESTIONS-v3.md`. Le bilan de la v3 est dans `docs/RAPPORT-v3.md`. `README.md` décrit le projet et son avancement.
 
 ## Commandes
 

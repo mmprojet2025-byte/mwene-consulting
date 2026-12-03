@@ -264,7 +264,7 @@ Rien n'est inventé, mais certains textes n'ont pas encore été relus :
 
 ## Avancement de la v3
 
-Le plan est dans [docs/PLAN-v3.md](docs/PLAN-v3.md), et les questions pour la propriétaire dans [docs/QUESTIONS-v3.md](docs/QUESTIONS-v3.md).
+Le plan est dans [docs/PLAN-v3.md](docs/PLAN-v3.md), les questions pour la propriétaire dans [docs/QUESTIONS-v3.md](docs/QUESTIONS-v3.md), et le bilan (commandes à lancer sur la base, vérifications dans le navigateur) dans [docs/RAPPORT-v3.md](docs/RAPPORT-v3.md). Les 9 étapes sont terminées.
 
 - **Étape 1** : préparation de la mise en ligne. Migrations de la base avec Flask-Migrate (première migration `0001` identique au schéma de la v2), point d'entrée de production `wsgi.py`, variables d'environnement vérifiées au démarrage, hôte de confiance, `ProxyFix`, compteurs de limites dans Redis, HSTS.
 - **Étape 2** : mots de passe. Page « Mon compte » pour changer son mot de passe, et lien « Mot de passe oublié ? » sur la page de connexion : un e-mail contient un lien valable une heure, utilisable une seule fois. La réponse est la même que le compte existe ou non. Changer de mot de passe déconnecte les autres sessions. Les e-mails sont pour l'instant en **mode démo** : affichés dans le terminal de `flask run`, pas envoyés. Après la mise à jour : `flask --app app db upgrade` (migration `0002`) ; les personnes connectées devront se reconnecter.
