@@ -138,8 +138,21 @@ class User(UserMixin, db.Model):
     # Vide pour un administrateur Mwene, qui n'appartient à aucune entreprise cliente.
     company_id: Mapped[int | None] = mapped_column(ForeignKey("companies.id"))
     is_admin: Mapped[bool] = mapped_column(default=False)
+    # Augmentée à chaque changement de mot de passe : le cookie de session contient
+    # « <id>-<version> » (voir get_id), donc toutes les sessions ouvertes avant le
+    # changement ne sont plus reconnues (déconnectées).
+    version_session: Mapped[int] = mapped_column(default=0, server_default="0")
 
     company: Mapped[Company | None] = relationship(back_populates="users")
+
+    def get_id(self):
+        """Identifiant rangé dans le cookie de session par Flask-Login."""
+        return f"{self.id}-{self.version_session}"
+
+    def changer_mot_de_passe(self, mot_de_passe):
+        """Nouveau mot de passe + déconnexion de toutes les autres sessions."""
+        self.set_password(mot_de_passe)
+        self.version_session = (self.version_session or 0) + 1
 
     @validates("email")
     def _normaliser_email(self, cle, valeur):

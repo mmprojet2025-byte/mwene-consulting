@@ -41,6 +41,11 @@ class Config:
     # Jamais écrite dans le code.
     ANTHROPIC_API_KEY = None
 
+    # E-mails (app/courriel.py). Sans serveur d'envoi : mode démo, les e-mails
+    # sont affichés dans le terminal au lieu d'être envoyés.
+    MAIL_SERVEUR = ""
+    MAIL_EXPEDITEUR = ""
+
     # Durée de validité du cookie de session : au-delà, il faut se reconnecter.
     # Flask vérifie l'âge de la signature du cookie à chaque requête.
     PERMANENT_SESSION_LIFETIME = timedelta(hours=8)

@@ -36,3 +36,14 @@ def app(tmp_path):
 def client(app):
     """Un faux navigateur qui envoie des requêtes à l'application."""
     return app.test_client()
+
+
+@pytest.fixture
+def courriels(app):
+    """Liste des e-mails « envoyés » pendant le test (objets EmailMessage).
+
+    envoyer_email() (app/courriel.py) les range ici au lieu de les envoyer ou
+    de les afficher : aucun e-mail réel n'est jamais envoyé par les tests.
+    """
+    app.config["COURRIELS_CAPTURES"] = []
+    return app.config["COURRIELS_CAPTURES"]

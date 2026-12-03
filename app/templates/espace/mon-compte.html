@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
+{% set robots = "noindex, nofollow" %}
+
+{% block title %}{{ t('meta_title_account') }}{% endblock %}
+
+{% block content %}
+<section aria-labelledby="account-title" class="espace espace--narrow">
+<div class="container">
+{% set tableau = url_for('espace.tableau_de_bord') %}
+{{ nav.fil([(t('espace_dashboard_title'), tableau), (t('compte_title'), None)], tableau, t('espace_back_to_dashboard')) }}
+
+<div class="card">
+<h1 id="account-title" class="mb-0">{{ t('compte_title') }}</h1>
+<p class="espace-intro">{{ t('espace_connected_as') }} <strong>{{ current_user.email }}</strong></p>
+
+<h2 class="mt-24">{{ t('compte_password_title') }}</h2>
+<p class="form-hint">{{ t('compte_password_intro') }}</p>
+{{ nav.messages_flash() }}
+{{ nav.erreurs(erreurs, {'compte_error_password_short': {'{min}': longueur_min}}) }}
+
+{# Les mots de passe ne sont jamais réaffichés après une erreur. #}
+<form action="{{ url_for('espace.mon_compte') }}" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<div class="form-group">
+<label class="form-label" for="mot_de_passe_actuel">{{ t('compte_current_password_label') }}</label>
+<input autocomplete="current-password" class="form-control" id="mot_de_passe_actuel" name="mot_de_passe_actuel" required="" type="password"/>
+</div>
+<div class="form-group">
+<label class="form-label" for="nouveau_mot_de_passe">{{ t('compte_new_password_label') }}</label>
+<input aria-describedby="aide-mot-de-passe" autocomplete="new-password" class="form-control" id="nouveau_mot_de_passe" minlength="{{ longueur_min }}" name="nouveau_mot_de_passe" required="" type="password"/>
+<p class="form-hint" id="aide-mot-de-passe">{{ t('compte_password_hint') | replace('{min}', longueur_min | string) }}</p>
+</div>
+<div class="form-group">
+<label class="form-label" for="confirmation">{{ t('compte_confirm_password_label') }}</label>
+<input autocomplete="new-password" class="form-control" id="confirmation" minlength="{{ longueur_min }}" name="confirmation" required="" type="password"/>
+</div>
+<button class="btn btn--primary" type="submit">{{ t('compte_password_submit') }}</button>
+</form>
+</div>
+</div>
+</section>
+{% endblock %}

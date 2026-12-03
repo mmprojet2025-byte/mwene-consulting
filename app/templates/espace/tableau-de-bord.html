@@ -35,6 +35,7 @@
 
 <div class="card espace-account mt-24">
 <p>{{ t('espace_connected_as') }} <strong>{{ current_user.email }}</strong></p>
+<a class="btn btn--outline btn--sm" href="{{ url_for('espace.mon_compte') }}">{{ t('compte_title') }}</a>
 {# Déconnexion par un formulaire POST avec jeton CSRF, et non par un simple lien. #}
 <form action="{{ url_for('espace.deconnexion') }}" method="post">
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>

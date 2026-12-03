@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
+{% set robots = "noindex, nofollow" %}
+
+{% block title %}{{ t('meta_title_reset') }}{% endblock %}
+
+{% block content %}
+<section aria-labelledby="reset-title" class="espace espace--narrow">
+<div class="container">
+{% set connexion = url_for('espace.connexion') %}
+{{ nav.fil([(t('espace_login_title'), connexion), (t('reset_title'), None)], connexion, t('espace_back_to_login')) }}
+
+<div class="card">
+<h1 id="reset-title" class="mb-0">{{ t('reset_title') }}</h1>
+{% if invalide %}
+{# Jeton faux, expiré ou déjà utilisé : même message dans tous les cas. #}
+<div class="alert alert--error mt-24" role="alert"><p>{{ t('reset_invalid_text') }}</p></div>
+<a class="btn btn--primary" href="{{ url_for('espace.mot_de_passe_oublie') }}">{{ t('reset_new_link') }}</a>
+{% else %}
+<p class="espace-intro">{{ t('reset_intro') }}</p>
+<div class="mt-24">
+{{ nav.erreurs(erreurs, {'compte_error_password_short': {'{min}': longueur_min}}) }}
+</div>
+<form action="{{ url_for('espace.reinitialiser', jeton=jeton) }}" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<div class="form-group">
+<label class="form-label" for="nouveau_mot_de_passe">{{ t('compte_new_password_label') }}</label>
+<input aria-describedby="aide-mot-de-passe" autocomplete="new-password" class="form-control" id="nouveau_mot_de_passe" minlength="{{ longueur_min }}" name="nouveau_mot_de_passe" required="" type="password"/>
+<p class="form-hint" id="aide-mot-de-passe">{{ t('compte_password_hint') | replace('{min}', longueur_min | string) }}</p>
+</div>
+<div class="form-group">
+<label class="form-label" for="confirmation">{{ t('compte_confirm_password_label') }}</label>
+<input autocomplete="new-password" class="form-control" id="confirmation" minlength="{{ longueur_min }}" name="confirmation" required="" type="password"/>
+</div>
+<button class="btn btn--primary" type="submit">{{ t('compte_password_submit') }}</button>
+</form>
+{% endif %}
+</div>
+</div>
+</section>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
+{% set robots = "noindex, nofollow" %}
+
+{% block title %}{{ t('meta_title_forgot') }}{% endblock %}
+
+{% block content %}
+<section aria-labelledby="forgot-title" class="espace espace--narrow">
+<div class="container">
+{% set connexion = url_for('espace.connexion') %}
+{{ nav.fil([(t('espace_login_title'), connexion), (t('oubli_title'), None)], connexion, t('espace_back_to_login')) }}
+
+<div class="card">
+<h1 id="forgot-title" class="mb-0">{{ t('oubli_title') }}</h1>
+{% if envoye %}
+{# Même message que le compte existe ou non : on ne révèle pas quels e-mails ont un compte. #}
+<div class="alert alert--success mt-24" role="status"><p>{{ t('oubli_sent_text') }}</p></div>
+<a class="btn btn--outline" href="{{ connexion }}">{{ t('espace_back_to_login') }}</a>
+{% else %}
+<p class="espace-intro">{{ t('oubli_intro') }}</p>
+<form action="{{ url_for('espace.mot_de_passe_oublie') }}" class="mt-24" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<div class="form-group">
+<label class="form-label" for="email">{{ t('espace_email_label') }}</label>
+<input autocomplete="username" class="form-control" id="email" name="email" required="" type="email"/>
+</div>
+<button class="btn btn--primary" type="submit">{{ t('oubli_submit') }}</button>
+</form>
+{% endif %}
+</div>
+</div>
+</section>
+{% endblock %}

@@ -13,6 +13,7 @@ from flask import (
     abort,
     flash,
     g,
+    make_response,
     redirect,
     render_template,
     request,
@@ -33,7 +34,8 @@ from app.cv import (
     extraire_texte_cv,
     supprimer_cv,
 )
-from app.i18n import LANGUES, brancher_langue
+from app.courriel import envoyer_email
+from app.i18n import LANGUES, brancher_langue, t
 from app.models import (
     LONGUEUR_MAX_DESCRIPTION,
     LONGUEUR_MAX_TITRE,
@@ -49,8 +51,15 @@ from app.models import (
     db,
 )
 from app.securite import (
+    DUREE_LIEN_REINITIALISATION,
+    LIMITE_CHANGEMENT_MOT_DE_PASSE,
     LIMITE_CONNEXION,
+    LIMITE_MOT_DE_PASSE_OUBLIE,
+    LIMITE_MOT_DE_PASSE_OUBLIE_PAR_EMAIL,
+    LIMITE_REINITIALISATION,
     admin_requis,
+    compte_du_jeton,
+    creer_jeton_reinitialisation,
     entreprise_requise,
     limiter,
     verifier_identifiants,
@@ -97,6 +106,120 @@ def deconnexion():
     logout_user()
     flash("espace_logout_done", "succes")  # clé de traduction, traduite à l'affichage
     return redirect(url_for("espace.connexion"))
+
+
+# --- Mon compte : changement de mot de passe ---------------------------------------
+
+
+def _verifier_nouveau_mot_de_passe(formulaire):
+    """Clés d'erreur pour le nouveau mot de passe (saisi deux fois)."""
+    nouveau = formulaire.get("nouveau_mot_de_passe", "")
+    erreurs = []
+    if len(nouveau) < LONGUEUR_MIN_MOT_DE_PASSE:
+        erreurs.append("compte_error_password_short")
+    if nouveau != formulaire.get("confirmation", ""):
+        erreurs.append("compte_error_password_mismatch")
+    return nouveau, erreurs
+
+
+def _sans_cache_ni_referer(reponse):
+    """Page dont l'adresse contient un jeton secret : ni copie en cache, ni
+    transmission de l'adresse à un autre site (en-tête Referer)."""
+    reponse.headers["Cache-Control"] = "no-store"
+    reponse.headers["Referrer-Policy"] = "no-referrer"
+    return reponse
+
+
+@espace.route("/mon-compte", methods=["GET", "POST"])
+@login_required
+@limiter.limit(LIMITE_CHANGEMENT_MOT_DE_PASSE, methods=["POST"])
+def mon_compte():
+    erreurs = []
+    if request.method == "POST":
+        if not current_user.check_password(request.form.get("mot_de_passe_actuel", "")):
+            erreurs.append("compte_error_current_password")
+        nouveau, erreurs_nouveau = _verifier_nouveau_mot_de_passe(request.form)
+        erreurs += erreurs_nouveau
+        if not erreurs:
+            compte = current_user._get_current_object()
+            compte.changer_mot_de_passe(nouveau)
+            db.session.commit()
+            # Les autres sessions sont déconnectées (version_session augmentée) ;
+            # celle-ci repart d'une session neuve, avec le nouvel identifiant.
+            session.clear()
+            login_user(compte)
+            flash("compte_password_changed", "succes")
+            return redirect(url_for("espace.mon_compte"))
+    return render_template(
+        "espace/mon-compte.html",
+        erreurs=erreurs,
+        longueur_min=LONGUEUR_MIN_MOT_DE_PASSE,
+        page="espace",
+    ), (400 if erreurs else 200)
+
+
+# --- Mot de passe oublié -------------------------------------------------------------
+
+
+def _cle_limite_email_vise():
+    """Compteur par e-mail visé : on ne peut pas inonder une personne de liens."""
+    return "oubli-" + request.form.get("email", "").strip().lower()[:254]
+
+
+@espace.route("/mot-de-passe-oublie", methods=["GET", "POST"])
+@limiter.limit(LIMITE_MOT_DE_PASSE_OUBLIE, methods=["POST"])
+@limiter.limit(LIMITE_MOT_DE_PASSE_OUBLIE_PAR_EMAIL, methods=["POST"], key_func=_cle_limite_email_vise)
+def mot_de_passe_oublie():
+    if request.method == "GET":
+        return render_template("espace/mot-de-passe-oublie.html", envoye=False, page="espace")
+
+    email = request.form.get("email", "").strip().lower()
+    compte = db.session.execute(db.select(User).filter_by(email=email)).scalar_one_or_none()
+    if compte is not None and compte.is_active:
+        lien = url_for("espace.reinitialiser", jeton=creer_jeton_reinitialisation(compte), _external=True)
+        minutes = str(DUREE_LIEN_REINITIALISATION // 60)
+        envoyer_email(
+            compte.email,
+            t("email_reset_subject", g.lang),
+            t("email_reset_body", g.lang).replace("{lien}", lien).replace("{minutes}", minutes),
+        )
+    # Toujours la même réponse : on ne révèle pas quels e-mails ont un compte.
+    return render_template("espace/mot-de-passe-oublie.html", envoye=True, page="espace")
+
+
+@espace.route("/reinitialiser/<jeton>", methods=["GET", "POST"])
+@limiter.limit(LIMITE_REINITIALISATION, methods=["POST"])
+def reinitialiser(jeton):
+    compte = compte_du_jeton(jeton)
+    if compte is None:
+        reponse = make_response(
+            render_template("espace/reinitialiser.html", invalide=True, erreurs=[], page="espace"), 400
+        )
+        return _sans_cache_ni_referer(reponse)
+
+    erreurs = []
+    if request.method == "POST":
+        nouveau, erreurs = _verifier_nouveau_mot_de_passe(request.form)
+        if not erreurs:
+            compte.changer_mot_de_passe(nouveau)
+            db.session.commit()
+            session.clear()
+            login_user(compte)
+            flash("compte_password_reset_done", "succes")
+            return _sans_cache_ni_referer(redirect(url_for("espace.tableau_de_bord")))
+
+    reponse = make_response(
+        render_template(
+            "espace/reinitialiser.html",
+            invalide=False,
+            jeton=jeton,
+            erreurs=erreurs,
+            longueur_min=LONGUEUR_MIN_MOT_DE_PASSE,
+            page="espace",
+        ),
+        400 if erreurs else 200,
+    )
+    return _sans_cache_ni_referer(reponse)
 
 
 # --- Administration Mwene (comptes is_admin uniquement) --------------------------

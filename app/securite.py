@@ -3,9 +3,12 @@
 Les trois outils sont créés ici, puis reliés à l'application dans create_app().
 """
 
+import hashlib
+import hmac
 from functools import wraps
 
-from flask import abort, render_template
+from flask import abort, current_app, render_template
+from itsdangerous import BadSignature, URLSafeTimedSerializer
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_login import LoginManager, current_user, login_required
@@ -26,8 +29,18 @@ login_manager.login_message_category = "info"
 
 @login_manager.user_loader
 def charger_compte(identifiant):
-    """Retrouve le compte à partir de l'identifiant gardé dans le cookie de session."""
-    return db.session.get(User, int(identifiant))
+    """Retrouve le compte à partir de l'identifiant gardé dans le cookie de session.
+
+    L'identifiant a la forme « <id>-<version> » (User.get_id). Si la version ne
+    correspond plus (mot de passe changé depuis), la session n'est plus reconnue.
+    """
+    id_texte, _, version_texte = str(identifiant).partition("-")
+    if not (id_texte.isdigit() and version_texte.isdigit()):
+        return None
+    compte = db.session.get(User, int(id_texte))
+    if compte is None or compte.version_session != int(version_texte):
+        return None
+    return compte
 
 
 def admin_requis(vue):
@@ -110,3 +123,47 @@ def verifier_identifiants(email, mot_de_passe):
         check_password_hash(_EMPREINTE_FACTICE, mot_de_passe)
         return None
     return compte if compte.check_password(mot_de_passe) else None
+
+
+# --- Mot de passe oublié : lien de réinitialisation --------------------------------
+# Le jeton du lien est SIGNÉ avec SECRET_KEY (itsdangerous) : impossible à fabriquer
+# ou à modifier sans la clé. Il contient l'id du compte et une empreinte du mot de
+# passe actuel : dès que le mot de passe change, l'empreinte ne correspond plus, et
+# le lien ne sert plus (usage unique), sans rien enregistrer en base.
+
+SEL_REINITIALISATION = "reinitialisation-mot-de-passe"
+DUREE_LIEN_REINITIALISATION = 60 * 60  # secondes : 1 heure
+
+LIMITE_MOT_DE_PASSE_OUBLIE = "5 per 15 minutes"  # par adresse IP
+LIMITE_MOT_DE_PASSE_OUBLIE_PAR_EMAIL = "3 per hour"  # par e-mail visé
+LIMITE_REINITIALISATION = "10 per hour"
+LIMITE_CHANGEMENT_MOT_DE_PASSE = "5 per minute"
+
+
+def _signataire():
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt=SEL_REINITIALISATION)
+
+
+def _empreinte_du_mot_de_passe(compte):
+    """Empreinte courte du hash actuel : elle change avec le mot de passe."""
+    return hashlib.sha256((compte.password_hash or "").encode()).hexdigest()[:24]
+
+
+def creer_jeton_reinitialisation(compte):
+    return _signataire().dumps({"id": compte.id, "e": _empreinte_du_mot_de_passe(compte)})
+
+
+def compte_du_jeton(jeton):
+    """Le compte d'un jeton valide (signé, de moins d'une heure, jamais utilisé), sinon None."""
+    try:
+        donnees = _signataire().loads(jeton, max_age=DUREE_LIEN_REINITIALISATION)
+    except BadSignature:  # signature fausse, jeton abîmé ou expiré (SignatureExpired)
+        return None
+    if not isinstance(donnees, dict) or not isinstance(donnees.get("id"), int):
+        return None
+    compte = db.session.get(User, donnees["id"])
+    if compte is None or not compte.is_active:
+        return None
+    if not hmac.compare_digest(str(donnees.get("e", "")), _empreinte_du_mot_de_passe(compte)):
+        return None
+    return compte
