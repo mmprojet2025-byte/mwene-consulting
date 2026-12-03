@@ -16,7 +16,13 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from app.fuseaux import FUSEAU_PAR_DEFAUT, fuseau_valide
 from app.i18n import LANGUES, t
+
+# Durée de conservation des candidatures : de 1 mois à 10 ans (bornes techniques
+# contre les fautes de frappe, pas une recommandation : la durée est fixée par Mwene).
+DUREE_CONSERVATION_MIN = 1
+DUREE_CONSERVATION_MAX = 120
 
 # Lien entre Flask et la base. Il est relié à l'application dans create_app().
 db = SQLAlchemy()
@@ -58,6 +64,24 @@ class Country(db.Model):
     langue_par_defaut: Mapped[str] = mapped_column(String(2))
     # Code ISO 4217 de la devise : 3 lettres majuscules (AOA = kwanza).
     devise: Mapped[str] = mapped_column(String(3))
+    # Fuseau horaire proposé aux nouvelles entreprises de ce pays (nom IANA).
+    fuseau_par_defaut: Mapped[str] = mapped_column(String(64), default=FUSEAU_PAR_DEFAUT, server_default=FUSEAU_PAR_DEFAUT)
+    # Durée de conservation des candidatures (CV compris), en mois. Vide = pas encore
+    # fixée : le texte de consentement garde la mention provisoire, et la commande
+    # « purger-cv » ne supprime rien dans ce pays. Jamais inventée : fixée par Mwene.
+    duree_conservation_mois: Mapped[int | None] = mapped_column()
+
+    @validates("fuseau_par_defaut")
+    def _verifier_fuseau(self, cle, valeur):
+        if not fuseau_valide(valeur):
+            raise ValueError(f"Fuseau horaire inconnu : {valeur!r}")
+        return valeur
+
+    @validates("duree_conservation_mois")
+    def _verifier_duree(self, cle, valeur):
+        if valeur is not None and not (DUREE_CONSERVATION_MIN <= valeur <= DUREE_CONSERVATION_MAX):
+            raise ValueError(f"Durée de conservation invalide : {valeur!r}")
+        return valeur
 
     @validates("code")
     def _verifier_code(self, cle, valeur):
@@ -86,6 +110,11 @@ class Country(db.Model):
         """Nom du pays dans la langue demandée, lu dans les traductions."""
         return t(self.cle_traduction, langue)
 
+    @property
+    def nom_traduit(self):
+        """Vrai si le nom du pays existe dans les traductions (sinon t() renvoie la clé)."""
+        return t(self.cle_traduction, "pt") != self.cle_traduction
+
     def __repr__(self):
         return f"<Country {self.code}>"
 
@@ -101,10 +130,19 @@ class Company(db.Model):
     # Désactivée : ses comptes ne peuvent plus se connecter, et la page publique
     # de ses offres répond 404. Rien n'est effacé : on peut la réactiver.
     active: Mapped[bool] = mapped_column(default=True, server_default=true())
+    # Fuseau horaire de l'entreprise (nom IANA, ex. « Africa/Luanda ») : les dates
+    # sont affichées et saisies dans ce fuseau, et enregistrées en UTC.
+    fuseau_horaire: Mapped[str] = mapped_column(String(64), default=FUSEAU_PAR_DEFAUT, server_default=FUSEAU_PAR_DEFAUT)
 
     country: Mapped[Country] = relationship()
     users: Mapped[list["User"]] = relationship(back_populates="company")
     offres: Mapped[list["JobOffer"]] = relationship(back_populates="company")
+
+    @validates("fuseau_horaire")
+    def _verifier_fuseau(self, cle, valeur):
+        if not fuseau_valide(valeur):
+            raise ValueError(f"Fuseau horaire inconnu : {valeur!r}")
+        return valeur
 
     @validates("nom")
     def _verifier_nom(self, cle, valeur):
@@ -305,7 +343,9 @@ LONGUEUR_MAX_NOM_CANDIDAT = 200
 # Version du texte de consentement (clé « candidature_consent_text » des traductions).
 # À augmenter à CHAQUE modification de ce texte : on saura ainsi quel texte
 # chaque candidat a accepté.
-VERSION_CONSENTEMENT = "1"
+# Version 2 (v3, étape 4) : la durée de conservation est celle du pays de l'entreprise
+# ({duree} dans le texte), enregistrée avec le consentement.
+VERSION_CONSENTEMENT = "2"
 
 
 class Candidate(db.Model):
@@ -333,6 +373,9 @@ class Candidate(db.Model):
     consentement_le: Mapped[datetime] = mapped_column()
     consentement_version: Mapped[str] = mapped_column(String(20))
     consentement_langue: Mapped[str] = mapped_column(String(2))
+    # Durée de conservation (en mois) annoncée dans le texte accepté ; vide si
+    # elle n'était pas encore fixée (le texte contenait alors la mention provisoire).
+    consentement_conservation_mois: Mapped[int | None] = mapped_column()
     cree_le: Mapped[datetime] = mapped_column(default=_maintenant)
 
     offre: Mapped[JobOffer] = relationship(back_populates="candidats")
@@ -425,7 +468,7 @@ class CvAnalysis(db.Model):
 
 # Pays ajoutés par « flask init-db ». Uniquement l'Angola pour l'instant.
 PAYS_INITIAUX = [
-    {"code": "AO", "langue_par_defaut": "pt", "devise": "AOA"},
+    {"code": "AO", "langue_par_defaut": "pt", "devise": "AOA", "fuseau_par_defaut": "Africa/Luanda"},
 ]
 
 

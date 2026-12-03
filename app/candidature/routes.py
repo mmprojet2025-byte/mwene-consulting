@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 
 from flask import Blueprint, abort, g, redirect, render_template, request, url_for
 
+from app.conservation import texte_consentement
 from app.cv import TAILLE_MAX_CV_MO, enregistrer_cv, lire_cv, supprimer_cv
 from app.i18n import brancher_langue
 from app.models import (
@@ -45,6 +46,7 @@ def _afficher(offre, saisie=None, erreurs=(), statut=200):
     return render_template(
         "candidature/offre.html",
         offre=offre,
+        texte_consentement=texte_consentement(offre.company.country, g.lang),
         saisie=saisie or {},
         erreurs=erreurs,
         taille_max_mo=TAILLE_MAX_CV_MO,
@@ -101,6 +103,8 @@ def voir_offre(identifiant):
             consentement_le=datetime.now(timezone.utc),
             consentement_version=VERSION_CONSENTEMENT,
             consentement_langue=g.lang,
+            # Durée annoncée dans le texte accepté (vide si pas encore fixée).
+            consentement_conservation_mois=offre.company.country.duree_conservation_mois,
         )
         db.session.add(candidat)
         db.session.commit()

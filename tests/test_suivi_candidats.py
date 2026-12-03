@@ -336,7 +336,7 @@ def test_echec_de_suppression_du_fichier_garde_la_candidature(app, client, donne
     def echec(nom):
         raise PermissionError("fichier protégé")
 
-    monkeypatch.setattr("app.espace.routes.supprimer_cv", echec)
+    monkeypatch.setattr("app.conservation.supprimer_cv", echec)
     with pytest.raises(PermissionError):
         client.post(
             f"/pt/espace/candidats/{donnees['candidat_a']}/supprimer",

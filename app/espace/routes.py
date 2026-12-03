@@ -32,11 +32,14 @@ from app.cv import (
     ErreurLectureCV,
     chemin_cv,
     extraire_texte_cv,
-    supprimer_cv,
 )
+from app.conservation import supprimer_candidature
 from app.courriel import envoyer_email
+from app.fuseaux import fuseau_valide, fuseaux_disponibles
 from app.i18n import LANGUES, brancher_langue, t
 from app.models import (
+    DUREE_CONSERVATION_MAX,
+    DUREE_CONSERVATION_MIN,
     LONGUEUR_MAX_DESCRIPTION,
     LONGUEUR_MAX_EMAIL,
     MOTIF_EMAIL,
@@ -283,7 +286,8 @@ def creer_entreprise():
     if erreurs:
         return _afficher_admin(erreurs_entreprise=erreurs, saisie=request.form, statut=400)
 
-    db.session.add(Company(nom=nom, country=pays))
+    # Fuseau : celui du pays (modifiable ensuite sur la page de l'entreprise).
+    db.session.add(Company(nom=nom, country=pays, fuseau_horaire=pays.fuseau_par_defaut))
     db.session.commit()
     flash("admin_company_created", "succes")
     return redirect(url_for("espace.admin"))
@@ -365,7 +369,12 @@ def _afficher_entreprise(entreprise, erreurs=(), saisie=None, statut=200):
         entreprise=entreprise,
         pays=pays,
         erreurs=erreurs,
-        saisie=saisie or {"nom": entreprise.nom, "pays": str(entreprise.country_id)},
+        saisie=saisie or {
+            "nom": entreprise.nom,
+            "pays": str(entreprise.country_id),
+            "fuseau": entreprise.fuseau_horaire,
+        },
+        fuseaux=fuseaux_disponibles(),
         page="espace",
     ), statut
 
@@ -386,12 +395,16 @@ def modifier_entreprise(id_entreprise):
         erreurs.append("admin_error_company_name_long")
     if pays is None:
         erreurs.append("admin_error_country")
+    fuseau = request.form.get("fuseau", "").strip()
+    if not fuseau_valide(fuseau):
+        erreurs.append("admin_error_timezone")
     if erreurs:
         return _afficher_entreprise(entreprise, erreurs=erreurs, saisie=request.form, statut=400)
 
     # Changer de pays ne modifie pas la devise des offres déjà créées.
     entreprise.nom = nom
     entreprise.country = pays
+    entreprise.fuseau_horaire = fuseau
     db.session.commit()
     flash("admin_company_updated", "succes")
     return redirect(url_for("espace.modifier_entreprise", id_entreprise=entreprise.id))
@@ -503,6 +516,104 @@ def envoyer_lien_reinitialisation(id_compte):
     _envoyer_lien_reinitialisation(compte)
     flash("admin_reset_link_sent", "succes")
     return redirect(url_for("espace.modifier_compte", id_compte=compte.id))
+
+
+# --- Administration : pays ----------------------------------------------------------
+# Un pays = un code ISO, une langue par défaut, une devise, un fuseau par défaut et
+# une durée de conservation des candidatures (facultative, fixée par Mwene).
+# Son nom vient des traductions (clé « country_<code> ») : il n'est pas saisi ici.
+
+
+def _lire_formulaire_pays(formulaire, avec_code):
+    """Vérifie la saisie. Renvoie (valeurs, liste de clés d'erreur)."""
+    erreurs = []
+    valeurs = {
+        "langue_par_defaut": formulaire.get("langue", ""),
+        "devise": formulaire.get("devise", "").strip().upper(),
+        "fuseau_par_defaut": formulaire.get("fuseau", "").strip(),
+        "duree_conservation_mois": None,
+    }
+    if avec_code:
+        valeurs["code"] = formulaire.get("code", "").strip().upper()
+        if not re.fullmatch(r"[A-Z]{2}", valeurs["code"]):
+            erreurs.append("pays_error_code")
+        elif db.session.execute(db.select(Country).filter_by(code=valeurs["code"])).scalar_one_or_none():
+            erreurs.append("pays_error_code_taken")
+    if valeurs["langue_par_defaut"] not in LANGUES:
+        erreurs.append("pays_error_language")
+    if not re.fullmatch(r"[A-Z]{3}", valeurs["devise"]):
+        erreurs.append("pays_error_currency")
+    if not fuseau_valide(valeurs["fuseau_par_defaut"]):
+        erreurs.append("admin_error_timezone")
+    duree = formulaire.get("duree", "").strip()
+    if duree:
+        if re.fullmatch(r"[0-9]{1,3}", duree) and DUREE_CONSERVATION_MIN <= int(duree) <= DUREE_CONSERVATION_MAX:
+            valeurs["duree_conservation_mois"] = int(duree)
+        else:
+            erreurs.append("pays_error_retention")
+    return valeurs, erreurs
+
+
+def _afficher_pays(erreurs=(), saisie=None, statut=200, pays_modifie=None):
+    liste = db.session.execute(db.select(Country).order_by(Country.code)).scalars().all()
+    return render_template(
+        "espace/admin-pays.html",
+        liste_pays=liste,
+        pays_modifie=pays_modifie,
+        erreurs=erreurs,
+        saisie=saisie or {},
+        fuseaux=fuseaux_disponibles(),
+        duree_min=DUREE_CONSERVATION_MIN,
+        duree_max=DUREE_CONSERVATION_MAX,
+        page="espace",
+    ), statut
+
+
+@espace.route("/admin/pays", methods=["GET", "POST"])
+@admin_requis
+def admin_pays():
+    if request.method == "GET":
+        return _afficher_pays()
+    valeurs, erreurs = _lire_formulaire_pays(request.form, avec_code=True)
+    if erreurs:
+        return _afficher_pays(erreurs=erreurs, saisie=request.form, statut=400)
+    db.session.add(Country(**valeurs))
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return _afficher_pays(erreurs=["pays_error_code_taken"], saisie=request.form, statut=400)
+    flash("pays_created", "succes")
+    return redirect(url_for("espace.admin_pays"))
+
+
+@espace.route("/admin/pays/<int:id_pays>", methods=["GET", "POST"])
+@admin_requis
+def modifier_pays(id_pays):
+    """Langue, devise, fuseau et durée de conservation. Le code ne change jamais.
+
+    Changer la devise ne modifie pas les offres existantes (devise copiée à leur
+    création) ; changer le fuseau ne modifie pas celui des entreprises existantes.
+    """
+    pays = db.session.get(Country, id_pays)
+    if pays is None:
+        abort(404)
+    if request.method == "GET":
+        saisie = {
+            "langue": pays.langue_par_defaut,
+            "devise": pays.devise,
+            "fuseau": pays.fuseau_par_defaut,
+            "duree": "" if pays.duree_conservation_mois is None else str(pays.duree_conservation_mois),
+        }
+        return _afficher_pays(saisie=saisie, pays_modifie=pays)
+    valeurs, erreurs = _lire_formulaire_pays(request.form, avec_code=False)
+    if erreurs:
+        return _afficher_pays(erreurs=erreurs, saisie=request.form, statut=400, pays_modifie=pays)
+    for champ, valeur in valeurs.items():
+        setattr(pays, champ, valeur)
+    db.session.commit()
+    flash("pays_updated", "succes")
+    return redirect(url_for("espace.modifier_pays", id_pays=pays.id))
 
 
 # --- Offres d'emploi (comptes d'entreprise uniquement) ---------------------------
@@ -964,20 +1075,9 @@ def supprimer_candidat(id_candidat):
     """Droit à l'effacement : supprime la candidature ET le fichier du CV."""
     candidat = _mon_candidat_ou_404(id_candidat)
     id_offre = candidat.job_offer_id
-    nom_fichier = candidat.cv_fichier
-
-    db.session.delete(candidat)
-    # flush : la suppression est envoyée à la base, mais pas encore validée.
-    db.session.flush()
-    try:
-        # Le fichier est effacé AVANT de valider : si cela échoue, la base est
-        # remise en l'état (rollback) et on peut réessayer. On n'a jamais de
-        # candidature effacée dont le CV resterait sur le disque.
-        supprimer_cv(nom_fichier)
-    except Exception:
-        db.session.rollback()
-        raise
-    db.session.commit()
+    # Base puis fichier puis validation : jamais de CV sur le disque sans sa
+    # candidature (voir app/conservation.py).
+    supprimer_candidature(candidat)
 
     flash("candidats_deleted", "succes")
     return redirect(url_for("espace.candidats", id_offre=id_offre))

@@ -36,7 +36,7 @@
 <tr>
 <td data-label="{{ t('offres_col_title') }}"><a href="{{ url_for('espace.voir_offre', id_offre=offre.id) }}">{{ offre.titre }}</a></td>
 <td data-label="{{ t('offres_col_status') }}"><span class="badge badge--{{ offre.statut }}">{{ t('offres_status_' ~ offre.statut) }}</span></td>
-<td data-label="{{ t('offres_col_created') }}">{{ offre.cree_le.strftime('%Y-%m-%d') }}</td>
+<td data-label="{{ t('offres_col_created') }}">{{ offre.cree_le | heure_locale('%Y-%m-%d') }}</td>
 </tr>
 {% endfor %}
 </tbody>

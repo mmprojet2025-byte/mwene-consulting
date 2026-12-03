@@ -40,9 +40,11 @@
 <dt>{{ t('candidats_offer_label') }}</dt>
 <dd><a href="{{ url_for('espace.voir_offre', id_offre=offre.id) }}">{{ offre.titre }}</a></dd>
 <dt>{{ t('candidats_col_received') }}</dt>
-<dd>{{ candidat.cree_le.strftime('%Y-%m-%d %H:%M') }} (UTC)</dd>
+<dd>{{ candidat.cree_le | heure_locale }} ({{ fuseau_affiche() }})</dd>
 <dt>{{ t('candidats_consent_label') }}</dt>
-<dd>{{ candidat.consentement_le.strftime('%Y-%m-%d %H:%M') }} (UTC) — {{ t('candidats_consent_version') | replace('{version}', candidat.consentement_version) }}, {{ t('language_' ~ candidat.consentement_langue) }}</dd>
+<dd>{{ candidat.consentement_le | heure_locale }} ({{ fuseau_affiche() }}) — {{ t('candidats_consent_version') | replace('{version}', candidat.consentement_version) }}, {{ t('language_' ~ candidat.consentement_langue) }}</dd>
+<dt>{{ t('candidats_retention_label') }}</dt>
+<dd>{{ texte_duree(candidat.consentement_conservation_mois, lang) }}</dd>
 </dl>
 </div>
 
@@ -55,7 +57,7 @@
 <p><strong>{{ t('analyse_label_demo' if analyse.mode == 'demo' else 'analyse_label_ia') }}</strong></p>
 <p>{{ t('analyse_human_decides') }}</p>
 </div>
-<p class="form-hint">{{ t('analyse_generated_on') | replace('{date}', analyse.genere_le.strftime('%Y-%m-%d %H:%M')) }} (UTC)</p>
+<p class="form-hint">{{ t('analyse_generated_on') | replace('{date}', analyse.genere_le | heure_locale) }} ({{ fuseau_affiche() }})</p>
 {# Le contenu vient de l'IA (ou du CV en mode démo) : affiché comme du texte, jamais comme du HTML. #}
 <div lang="{{ analyse.langue }}">
 <h3>{{ t('analyse_summary') }}</h3>

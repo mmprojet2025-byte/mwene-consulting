@@ -38,7 +38,7 @@
 <td data-label="{{ t('candidats_col_name') }}"><a href="{{ url_for('espace.voir_candidat', id_candidat=candidat.id) }}">{{ candidat.nom }}</a></td>
 <td data-label="{{ t('candidats_col_email') }}">{{ candidat.email }}</td>
 <td data-label="{{ t('candidats_col_status') }}"><span class="badge badge--{{ candidat.statut }}">{{ t('candidats_status_' ~ candidat.statut) }}</span></td>
-<td data-label="{{ t('candidats_col_received') }}">{{ candidat.cree_le.strftime('%Y-%m-%d') }}</td>
+<td data-label="{{ t('candidats_col_received') }}">{{ candidat.cree_le | heure_locale('%Y-%m-%d') }}</td>
 </tr>
 {% endfor %}
 </tbody>

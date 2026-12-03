@@ -16,6 +16,8 @@ from flask_wtf.csrf import CSRFError
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.config import DevelopmentConfig
+from app.conservation import purger, texte_duree
+from app.fuseaux import FUSEAU_PAR_DEFAUT, heure_locale
 from app.i18n import (
     LANGUE_PAR_DEFAUT,
     LANGUES,
@@ -182,11 +184,46 @@ def create_app(config_class=DevelopmentConfig):
         db.session.commit()
         click.echo(f"Administrateur créé : {admin.email}")
 
+    @app.cli.command("purger-cv")
+    @click.option("--simulation", is_flag=True, help="Compte seulement, sans rien supprimer.")
+    def purger_cv(simulation):
+        """Supprime les candidatures (CV, analyse, entretiens) plus anciennes que la
+        durée de conservation du pays de leur entreprise.
+
+        Usage : flask --app app purger-cv [--simulation]
+        Un pays sans durée fixée n'est jamais purgé. N'affiche que des nombres,
+        jamais un nom ni un e-mail. À lancer chaque jour (tâche planifiée).
+        """
+        supprimees, echecs = purger(simulation=simulation, journal=app.logger)
+        if simulation:
+            click.echo(f"Simulation : {supprimees} candidature(s) seraient supprimées.")
+            return
+        click.echo(f"Candidatures supprimées : {supprimees}")
+        if echecs:
+            click.echo(f"Échecs (à relancer plus tard) : {echecs}")
+            raise SystemExit(1)
+
     # Fonctions utilisables dans tous les templates.
     # {{ t('nav_home') }} traduit dans la langue de la page en cours.
     app.jinja_env.globals["t"] = t_template
     app.jinja_env.globals["url_pour_langue"] = url_pour_langue
     app.jinja_env.globals["url_canonique"] = url_canonique
+
+    def fuseau_affiche():
+        """Fuseau des dates affichées : celui de l'entreprise du compte connecté, sinon UTC."""
+        if current_user.is_authenticated and current_user.company is not None:
+            return current_user.company.fuseau_horaire
+        return FUSEAU_PAR_DEFAUT
+
+    @app.template_filter("heure_locale")
+    def filtre_heure_locale(moment, format="%Y-%m-%d %H:%M"):
+        """{{ offre.cree_le | heure_locale }} : date enregistrée en UTC, affichée dans
+        le fuseau de l'entreprise. {{ … | heure_locale('%Y-%m-%d') }} : date seule."""
+        local = heure_locale(moment, fuseau_affiche())
+        return local.strftime(format) if local else ""
+
+    app.jinja_env.globals["fuseau_affiche"] = fuseau_affiche
+    app.jinja_env.globals["texte_duree"] = texte_duree
 
     @app.context_processor
     def variables_communes():

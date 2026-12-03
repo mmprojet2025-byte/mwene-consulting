@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
+{# Administration Mwene : pays (code, langue, devise, fuseau, durée de conservation). #}
+{% set robots = "noindex, nofollow" %}
+
+{% block title %}{{ t('pays_title') }} — {{ t('meta_title_admin') }}{% endblock %}
+
+{% block content %}
+<section aria-labelledby="countries-title" class="espace">
+<div class="container">
+{% set admin = url_for('espace.admin') %}
+{% if pays_modifie %}
+{% set liste = url_for('espace.admin_pays') %}
+{{ nav.fil([
+  (t('espace_dashboard_title'), url_for('espace.tableau_de_bord')),
+  (t('admin_title'), admin),
+  (t('pays_title'), liste),
+  (pays_modifie.code, None),
+], liste, t('pays_back_to_list')) }}
+{% else %}
+{{ nav.fil([
+  (t('espace_dashboard_title'), url_for('espace.tableau_de_bord')),
+  (t('admin_title'), admin),
+  (t('pays_title'), None),
+], admin, t('admin_back_to_admin')) }}
+{% endif %}
+
+<div class="espace-head">
+<div>
+<h1 id="countries-title">{% if pays_modifie %}{{ pays_modifie.nom(lang) }} ({{ pays_modifie.code }}){% else %}{{ t('pays_title') }}{% endif %}</h1>
+<p class="espace-intro">{{ t('pays_intro') }}</p>
+</div>
+</div>
+
+{{ nav.messages_flash() }}
+{{ nav.erreurs(erreurs, {'pays_error_retention': {'{min}': duree_min, '{max}': duree_max}}) }}
+
+{% if not pays_modifie %}
+<div class="card">
+<table class="table table--stack">
+<thead>
+<tr>
+<th scope="col">{{ t('pays_col_country') }}</th>
+<th scope="col">{{ t('pays_language_label') }}</th>
+<th scope="col">{{ t('pays_currency_label') }}</th>
+<th scope="col">{{ t('pays_timezone_label') }}</th>
+<th scope="col">{{ t('pays_retention_label') }}</th>
+</tr>
+</thead>
+<tbody>
+{% for p in liste_pays %}
+<tr>
+<td data-label="{{ t('pays_col_country') }}">
+<div>
+<a href="{{ url_for('espace.modifier_pays', id_pays=p.id) }}"><strong>{{ p.nom(lang) }}</strong></a> ({{ p.code }})
+{% if not p.nom_traduit %}<br/><span class="form-hint">{{ t('pays_missing_name') | replace('{cle}', p.cle_traduction) }}</span>{% endif %}
+</div>
+</td>
+<td data-label="{{ t('pays_language_label') }}">{{ t('language_' ~ p.langue_par_defaut) }}</td>
+<td data-label="{{ t('pays_currency_label') }}">{{ p.devise }}</td>
+<td data-label="{{ t('pays_timezone_label') }}">{{ p.fuseau_par_defaut }}</td>
+<td data-label="{{ t('pays_retention_label') }}">{{ texte_duree(p.duree_conservation_mois, lang) }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endif %}
+
+<div class="card">
+<h2 id="country-form-title">{% if pays_modifie %}{{ t('pays_edit_title') }}{% else %}{{ t('pays_new_title') }}{% endif %}</h2>
+{% if pays_modifie %}
+{% if not pays_modifie.nom_traduit %}<p class="form-hint">{{ t('pays_missing_name') | replace('{cle}', pays_modifie.cle_traduction) }}</p>{% endif %}
+<p class="form-hint">{{ t('pays_edit_hint') }}</p>
+{% else %}
+<p class="form-hint">{{ t('pays_new_hint') }}</p>
+{% endif %}
+<form action="{{ url_for('espace.modifier_pays', id_pays=pays_modifie.id) if pays_modifie else url_for('espace.admin_pays') }}" aria-labelledby="country-form-title" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+{% if not pays_modifie %}
+<div class="form-group">
+<label class="form-label" for="country-code">{{ t('pays_code_label') }}</label>
+<input aria-describedby="country-code-hint" autocomplete="off" class="form-control" id="country-code" maxlength="2" name="code" pattern="[A-Za-z]{2}" required="" type="text" value="{{ saisie.get('code', '') }}"/>
+<span class="form-hint" id="country-code-hint">{{ t('pays_code_hint') }}</span>
+</div>
+{% endif %}
+<div class="form-group">
+<label class="form-label" for="country-language">{{ t('pays_language_label') }}</label>
+<select class="form-control" id="country-language" name="langue" required="">
+{% for code in langues %}
+<option value="{{ code }}"{% if saisie.get('langue') == code %} selected=""{% endif %}>{{ t('language_' ~ code) }}</option>
+{% endfor %}
+</select>
+</div>
+<div class="form-group">
+<label class="form-label" for="country-currency">{{ t('pays_currency_label') }}</label>
+<input aria-describedby="country-currency-hint" autocomplete="off" class="form-control" id="country-currency" maxlength="3" name="devise" pattern="[A-Za-z]{3}" required="" type="text" value="{{ saisie.get('devise', '') }}"/>
+<span class="form-hint" id="country-currency-hint">{{ t('pays_currency_hint') }}</span>
+</div>
+<div class="form-group">
+<label class="form-label" for="country-timezone">{{ t('pays_timezone_label') }}</label>
+<input aria-describedby="country-timezone-hint" autocomplete="off" class="form-control" id="country-timezone" list="fuseaux" name="fuseau" required="" type="text" value="{{ saisie.get('fuseau', '') }}"/>
+<span class="form-hint" id="country-timezone-hint">{{ t('pays_timezone_hint') }}</span>
+</div>
+<div class="form-group">
+<label class="form-label" for="country-retention">{{ t('pays_retention_label') }}</label>
+<input aria-describedby="country-retention-hint" class="form-control" id="country-retention" inputmode="numeric" max="{{ duree_max }}" min="{{ duree_min }}" name="duree" type="number" value="{{ saisie.get('duree', '') }}"/>
+<span class="form-hint" id="country-retention-hint">{{ t('pays_retention_hint') }}</span>
+</div>
+<datalist id="fuseaux">
+{% for nom in fuseaux %}<option value="{{ nom }}"></option>{% endfor %}
+</datalist>
+<button class="btn btn--primary" type="submit">{% if pays_modifie %}{{ t('admin_save') }}{% else %}{{ t('pays_create_submit') }}{% endif %}</button>
+</form>
+</div>
+</div>
+</section>
+{% endblock %}

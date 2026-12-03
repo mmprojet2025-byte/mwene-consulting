@@ -165,7 +165,7 @@ def test_liens_depuis_la_page_d_administration(client, donnees):
 
 def test_modifier_entreprise(app, client, donnees):
     se_connecter(client, ADMIN)
-    reponse = poster(client, f"/admin/entreprises/{donnees['a']}", {"nom": "  Nouveau nom  ", "pays": donnees["autre_pays"]})
+    reponse = poster(client, f"/admin/entreprises/{donnees['a']}", {"nom": "  Nouveau nom  ", "pays": donnees["autre_pays"], "fuseau": "Europe/Lisbon"})
     assert reponse.status_code == 302
     entreprise = lire(app, Company, donnees["a"])
     assert entreprise.nom == "Nouveau nom"
@@ -178,10 +178,12 @@ def test_modifier_entreprise(app, client, donnees):
 @pytest.mark.parametrize(
     "formulaire,cle",
     [
-        ({"nom": "", "pays": "1"}, "admin_error_company_name"),
-        ({"nom": "X" * 201, "pays": "1"}, "admin_error_company_name_long"),
-        ({"nom": "Nom", "pays": "9999"}, "admin_error_country"),
-        ({"nom": "Nom", "pays": "abc"}, "admin_error_country"),
+        ({"nom": "", "pays": "1", "fuseau": "UTC"}, "admin_error_company_name"),
+        ({"nom": "X" * 201, "pays": "1", "fuseau": "UTC"}, "admin_error_company_name_long"),
+        ({"nom": "Nom", "pays": "9999", "fuseau": "UTC"}, "admin_error_country"),
+        ({"nom": "Nom", "pays": "abc", "fuseau": "UTC"}, "admin_error_country"),
+        ({"nom": "Nom", "pays": "1", "fuseau": "Mars/Olympus"}, "admin_error_timezone"),
+        ({"nom": "Nom", "pays": "1", "fuseau": "../../etc/passwd"}, "admin_error_timezone"),
     ],
 )
 def test_modifier_entreprise_saisie_invalide(app, client, donnees, formulaire, cle):

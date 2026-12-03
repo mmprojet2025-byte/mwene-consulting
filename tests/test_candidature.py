@@ -122,7 +122,10 @@ def test_page_publique_dans_chaque_langue(client, offres, lang):
     assert reponse.status_code == 200
     assert "Contabilista" in html
     assert "Entreprise A" in html
-    assert texte("candidature_consent_text", lang) in html
+    # Durée de conservation pas encore fixée : la mention provisoire est affichée.
+    consentement = t("candidature_consent_text", lang).replace("{duree}", t("conservation_placeholder", lang))
+    assert str(escape(consentement)) in html
+    assert "{duree}" not in html
     assert 'enctype="multipart/form-data"' in html
     assert '<meta content="noindex, nofollow" name="robots"/>' in html
 

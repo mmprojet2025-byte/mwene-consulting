@@ -46,6 +46,14 @@
 </select>
 <span class="form-hint" id="company-country-hint">{{ t('admin_country_change_hint') }}</span>
 </div>
+<div class="form-group">
+<label class="form-label" for="company-timezone">{{ t('pays_timezone_label') }}</label>
+<input aria-describedby="company-timezone-hint" autocomplete="off" class="form-control" id="company-timezone" list="fuseaux" name="fuseau" required="" type="text" value="{{ saisie.get('fuseau', '') }}"/>
+<span class="form-hint" id="company-timezone-hint">{{ t('admin_timezone_hint') }}</span>
+<datalist id="fuseaux">
+{% for nom in fuseaux %}<option value="{{ nom }}"></option>{% endfor %}
+</datalist>
+</div>
 <button class="btn btn--primary" type="submit">{{ t('admin_save') }}</button>
 </form>
 </div>

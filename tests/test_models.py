@@ -69,7 +69,9 @@ def test_code_pays_unique(contexte):
 
 
 def test_pays_initiaux_uniquement_l_angola():
-    assert PAYS_INITIAUX == [{"code": "AO", "langue_par_defaut": "pt", "devise": "AOA"}]
+    assert PAYS_INITIAUX == [
+        {"code": "AO", "langue_par_defaut": "pt", "devise": "AOA", "fuseau_par_defaut": "Africa/Luanda"}
+    ]
 
 
 def test_ajouter_pays_initiaux(contexte):
