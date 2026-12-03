@@ -18,3 +18,8 @@ Rien n'a été inventé : chaque information manquante est marquée `[à complé
 6. **Textes des e-mails automatiques et des courriers types** (convocation, réponse négative), dans les 3 langues : à relire et valider. Ils ne contiennent aucune information juridique ni coordonnée.
 7. **Convocation en double ?** Planifier un entretien envoie déjà un e-mail automatique au candidat ; le courrier de convocation (étape 8) est un message personnalisé en plus. Faut-il garder les deux, ou rendre l'e-mail automatique facultatif (case à cocher) ?
 8. **Adresse d'expédition et service d'envoi** (`MAIL_SERVEUR`, `MAIL_EXPEDITEUR`) : à choisir avec l'hébergeur. Les réponses aux courriers vont au compte de l'entreprise qui les envoie (`Reply-To`).
+
+## Suivi par le candidat
+
+9. **États montrés au candidat** : « Reçue » (reçu), « En cours d'examen » (présélectionné, entretien), « Examen terminé » (retenu **et** refusé, pour qu'un refus ne s'apprenne pas sur cette page avant le courrier). Ces choix vous conviennent-ils ?
+10. **Retrait par le candidat** : la candidature est supprimée tout de suite, sans prévenir l'entreprise. Faut-il envoyer une alerte à l'entreprise ?

@@ -274,6 +274,7 @@ Le plan est dans [docs/PLAN-v3.md](docs/PLAN-v3.md), et les questions pour la pr
 - **Étape 6** : e-mails automatiques. Après une candidature, le candidat reçoit une confirmation dans sa langue (sans aucun texte qu'il a saisi), et chaque compte actif de l'entreprise reçoit une alerte dans sa langue (choisie dans « Mon compte »), avec un lien vers la liste des candidats. Envoi réel par SMTP chiffré si `MAIL_SERVEUR` est défini (voir `.env.example`), sinon **mode démo** : l'e-mail s'affiche dans le terminal de `flask run`. Migration `0005`.
 - **Étape 7** : planification des entretiens sur la fiche d'un candidat. Date et heure saisies dans le fuseau de l'entreprise (refus d'une heure qui n'existe pas ou existe deux fois au changement d'heure, ou passée), e-mail au candidat dans sa langue avec l'heure et le fuseau, annulation avec e-mail. Le statut du candidat ne change pas tout seul. Migration `0006`.
 - **Étape 8** : courriers types (convocation à un entretien, réponse négative) dans les 3 langues, depuis la fiche d'un candidat. Le texte pré-rempli se relit et se modifie avant l'envoi ; un historique garde le type, la langue et la date (jamais le texte). Le statut ne change pas tout seul. Migration `0007`.
+- **Étape 9** (bonus) : le candidat suit sa candidature avec un **lien secret** (reçu par e-mail et affiché une fois après l'envoi) : offre, date, état simplifié (reçue, en cours d'examen, examen terminé), prochain entretien. Il peut **retirer sa candidature** : tout est supprimé, CV compris. Seule une empreinte du lien est enregistrée. Migration `0008`.
 
 ### Textes de la v3 à faire valider
 
@@ -286,6 +287,7 @@ Tous les nouveaux textes de la v3 sont nouveaux dans les 3 langues (PT compris) 
 - **Étape 6** : `email_confirmation_*`, `email_alerte_*` (textes des e-mails), `compte_language_*`, `compte_error_language`.
 - **Étape 7** : `entretien_*`, `email_entretien_*`, `email_entretien_annule_*`.
 - **Étape 8** : `courrier_*`, dont les **modèles** `courrier_convocation_*` et `courrier_refus_*` (à relire attentivement : ce sont des lettres envoyées aux candidats).
+- **Étape 9** : `suivi_*`, et `email_confirmation_body` (qui contient maintenant le lien de suivi).
 
 ## Version 1
 
