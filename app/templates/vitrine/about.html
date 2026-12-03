@@ -14,8 +14,9 @@
 <section aria-labelledby="founder-title" class="section">
 <div class="container">
 <div class="founder-section">
-<div aria-label="Ritatelma Fernandes Ambrosio — Fundadora da Mwene Consulting" class="founder-visual fade-in">
-<div aria-hidden="true" class="founder-initials">RFA</div>
+<div class="founder-visual fade-in">
+{# Photo fournie avec l'accord de la personne (recadrée, sans métadonnées). #}
+<img alt="{{ t('photo_ritatelma_alt') }}" class="photo-portrait" height="240" loading="lazy" sizes="240px" src="{{ url_for('static', filename='img/ritatelma-300.jpg') }}" srcset="{{ url_for('static', filename='img/ritatelma-300.jpg') }} 300w, {{ url_for('static', filename='img/ritatelma.jpg') }} 600w" width="240"/>
 <div class="founder-name">Ritatelma Fernandes Ambrosio</div>
 <div class="founder-role">{{ t('about_founder_subtitle') }}</div>
 </div>

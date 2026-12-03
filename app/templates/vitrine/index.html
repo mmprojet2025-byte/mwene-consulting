@@ -80,14 +80,26 @@
 </div>
 </div>
 </section>
+<!-- ── Espace Recrutement (plateforme) ──────────────────────── -->
+<section aria-labelledby="platform-title" class="section">
+<div class="container">
+<div class="platform-teaser fade-in">
+<h2 id="platform-title">{{ t('home_platform_title') }}</h2>
+<p>{{ t('home_platform_text') }}</p>
+<a class="btn btn--primary" href="{{ url_for('vitrine.contact') }}">{{ t('home_platform_btn') }}</a>
+</div>
+</div>
+</section>
 <!-- ── About teaser ───────────────────────────────────────── -->
 <section aria-labelledby="about-teaser-title" class="section">
 <div class="container">
 <div class="about-teaser">
-<div aria-hidden="true" class="about-teaser__visual fade-in">
-<div class="about-teaser__initials">RFA</div>
+<div class="about-teaser__visual fade-in">
+{# Photo fournie avec l'accord de la personne (recadrée, sans métadonnées).
+   srcset : l'image de 600 px pour les écrans haute densité. #}
+<img alt="{{ t('photo_ritatelma_alt') }}" class="photo-portrait" height="240" loading="lazy" sizes="240px" src="{{ url_for('static', filename='img/ritatelma-300.jpg') }}" srcset="{{ url_for('static', filename='img/ritatelma-300.jpg') }} 300w, {{ url_for('static', filename='img/ritatelma.jpg') }} 600w" width="240"/>
 <div class="about-teaser__name">Ritatelma Fernandes Ambrosio</div>
-<div class="about-teaser__role">Fundadora · Mwene Consulting</div>
+<div class="about-teaser__role">{{ t('about_founder_subtitle') }}</div>
 </div>
 <div class="about-teaser__text fade-in">
 <h2 id="about-teaser-title">{{ t('home_about_title') }}</h2>

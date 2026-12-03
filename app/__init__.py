@@ -304,13 +304,21 @@ def create_app(config_class=DevelopmentConfig):
 
     @app.route("/")
     def racine():
-        """« / » renvoie vers la version portugaise, langue par défaut."""
-        return redirect(url_for("vitrine.accueil", lang=LANGUE_PAR_DEFAUT))
+        """« / » renvoie vers la langue préférée du navigateur (en-tête
+        Accept-Language) parmi pt, fr et en, sinon vers le français.
+        « pt-BR » ou « en-GB » donnent pt et en (première partie du code)."""
+        # Le français en tête : « * » (n'importe quelle langue) donne la langue par défaut.
+        ordre = [LANGUE_PAR_DEFAUT] + [code for code in LANGUES if code != LANGUE_PAR_DEFAUT]
+        langue = request.accept_languages.best_match(ordre, default=LANGUE_PAR_DEFAUT)
+        reponse = redirect(url_for("vitrine.accueil", lang=langue))
+        # La réponse dépend de cet en-tête : un cache ne doit pas la resservir telle quelle.
+        reponse.vary.add("Accept-Language")
+        return reponse
 
     def langue_de_la_page_d_erreur():
-        """Langue d'une page d'erreur : celle du début de l'adresse, sinon le portugais.
+        """Langue d'une page d'erreur : celle du début de l'adresse, sinon le français.
 
-        /fr/page-inexistante -> français ; /de/ ou /n-importe-quoi -> portugais.
+        /pt/page-inexistante -> portugais ; /de/ ou /n-importe-quoi -> français.
         """
         if g.get("lang") not in LANGUES:
             premier_morceau = request.path.strip("/").split("/")[0]

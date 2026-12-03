@@ -35,7 +35,7 @@ def test_sitemap_liste_chaque_page_dans_chaque_langue(client):
 
 
 def test_sitemap_chaque_adresse_a_ses_versions(client):
-    """Chaque <url> annonce ses 3 langues + x-default (portugais)."""
+    """Chaque <url> annonce ses 3 langues + x-default (français)."""
     racine = lire_sitemap(client)
     for url in racine.findall("s:url", NS):
         page = url.find("s:loc", NS).text.split("/", 4)[4]  # « services », « » pour l'accueil
@@ -44,7 +44,7 @@ def test_sitemap_chaque_adresse_a_ses_versions(client):
             for lien in url.findall("xhtml:link", NS)
         }
         attendus = {lang: f"{DOMAINE}/{lang}/{page}" for lang in LANGUES}
-        attendus["x-default"] = f"{DOMAINE}/pt/{page}"
+        attendus["x-default"] = f"{DOMAINE}/fr/{page}"
         assert liens == attendus
 
 
@@ -91,7 +91,7 @@ def test_canonical_et_hreflang(client, lang, page):
     assert f'<link href="{DOMAINE}/{lang}/{page}" rel="canonical"/>' in html
     for code in LANGUES:
         assert f'<link href="{DOMAINE}/{code}/{page}" hreflang="{code}" rel="alternate"/>' in html
-    assert f'<link href="{DOMAINE}/pt/{page}" hreflang="x-default" rel="alternate"/>' in html
+    assert f'<link href="{DOMAINE}/fr/{page}" hreflang="x-default" rel="alternate"/>' in html
 
 
 def test_canonical_sans_parametres(client):

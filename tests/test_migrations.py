@@ -54,7 +54,7 @@ def test_init_db_deux_fois_sans_doublon(app_fichier):
         resultat = runner.invoke(args=["init-db"])
         assert resultat.exit_code == 0, resultat.output
     with app_fichier.app_context():
-        assert db.session.scalar(db.select(db.func.count(Country.id))) == 1
+        assert db.session.scalar(db.select(db.func.count(Country.id))) == 3  # AO, FR, BE
 
 
 def test_init_db_refuse_une_base_creee_avant_les_migrations(app_fichier):

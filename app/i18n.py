@@ -10,7 +10,9 @@ from pathlib import Path
 from flask import abort, g, request, url_for
 
 LANGUES = ("pt", "fr", "en")
-LANGUE_PAR_DEFAUT = "pt"
+# Langue par défaut du site : celle de « / » quand le navigateur n'en préfère
+# aucune des trois, du x-default (hreflang) et des pages d'erreur sans langue.
+LANGUE_PAR_DEFAUT = "fr"
 
 DOSSIER_TRADUCTIONS = Path(__file__).resolve().parent.parent / "translations"
 
@@ -33,7 +35,7 @@ def t(cle, langue=LANGUE_PAR_DEFAUT):
 
     Même comportement que t() dans la v1 (js/translations.js, branche main) :
     1. le texte dans la langue demandée ;
-    2. sinon le texte en portugais ;
+    2. sinon le texte dans la langue par défaut (français) ;
     3. sinon la clé elle-même (on voit tout de suite qu'il manque une traduction).
     """
     return (
@@ -47,7 +49,7 @@ def t_template(cle, langue=None):
     """Version de t() pour les templates.
 
     Sans langue précisée, on prend celle de la page en cours (g.lang,
-    lue dans l'URL par le blueprint), sinon le portugais.
+    lue dans l'URL par le blueprint), sinon la langue par défaut (français).
     """
     return t(cle, langue or g.get("lang", LANGUE_PAR_DEFAUT))
 

@@ -44,18 +44,19 @@ def test_valeurs_identiques_a_la_v1(cle, langue, attendu):
     assert t(cle, langue) == attendu
 
 
-def test_langue_par_defaut_est_le_portugais():
-    assert t("nav_home") == "Início"
+def test_langue_par_defaut_est_le_francais():
+    assert i18n.LANGUE_PAR_DEFAUT == "fr"
+    assert t("nav_home") == "Accueil"
 
 
-def test_repli_sur_le_portugais(monkeypatch):
-    """Si une clé manque en français, on affiche le texte portugais."""
-    monkeypatch.delitem(i18n.TRADUCTIONS["fr"], "nav_home")
-    assert t("nav_home", "fr") == "Início"
+def test_repli_sur_le_francais(monkeypatch):
+    """Si une clé manque en portugais, on affiche le texte français."""
+    monkeypatch.delitem(i18n.TRADUCTIONS["pt"], "nav_home")
+    assert t("nav_home", "pt") == "Accueil"
 
 
-def test_langue_inconnue_repli_sur_le_portugais():
-    assert t("nav_home", "de") == "Início"
+def test_langue_inconnue_repli_sur_le_francais():
+    assert t("nav_home", "de") == "Accueil"
 
 
 def test_cle_inconnue_renvoie_la_cle():

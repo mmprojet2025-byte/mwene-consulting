@@ -355,14 +355,31 @@ p:last-child { margin-bottom: 0; }
   text-align: center;
   border: 1px solid var(--gray-mid);
 }
-.about-teaser__initials {
-  font-family: var(--font-head);
-  font-size: 3.5rem;
-  font-weight: 800;
-  color: var(--primaire);
-  line-height: 1;
-  margin-bottom: 12px;
+/* Photo de la fondatrice (accueil et page À propos) : coins arrondis. */
+.photo-portrait {
+  width: 240px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+  margin: 0 auto 20px;
+  box-shadow: var(--shadow);
 }
+
+/* Présentation de l'Espace Recrutement (accueil) */
+.platform-teaser {
+  max-width: 760px;
+  margin: 0 auto;
+  text-align: center;
+  padding: 40px 32px;
+  border: 1px solid var(--gray-mid);
+  border-top: 4px solid var(--accent);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.platform-teaser h2 { margin-bottom: 16px; }
+.platform-teaser p { color: var(--text-light); margin-bottom: 28px; font-size: 1.05rem; }
 .about-teaser__name {
   font-family: var(--font-head);
   font-weight: 700;
@@ -511,14 +528,6 @@ p:last-child { margin-bottom: 0; }
   border: 1px solid var(--gray-mid);
   position: sticky;
   top: 88px;
-}
-.founder-initials {
-  font-family: var(--font-head);
-  font-size: 4rem;
-  font-weight: 800;
-  color: var(--primaire);
-  line-height: 1;
-  margin-bottom: 16px;
 }
 .founder-name {
   font-family: var(--font-head);
@@ -1118,6 +1127,7 @@ main:focus { outline: none; }
 .form-consent label { font-size: 0.9rem; line-height: 1.5; color: var(--text); }
 
 @media (max-width: 640px) {
+  .platform-teaser { padding: 28px 20px; }
   .hero-logo { width: 160px; margin-bottom: 20px; }
   .logo-monogramme { width: 36px; height: 36px; }
   .espace { padding: 20px 0 48px; }

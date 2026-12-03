@@ -68,21 +68,37 @@ def test_code_pays_unique(contexte):
     db.session.rollback()
 
 
-def test_pays_initiaux_uniquement_l_angola():
+def test_pays_initiaux_angola_france_belgique():
     assert PAYS_INITIAUX == [
-        {"code": "AO", "langue_par_defaut": "pt", "devise": "AOA", "fuseau_par_defaut": "Africa/Luanda"}
+        {"code": "AO", "langue_par_defaut": "pt", "devise": "AOA", "fuseau_par_defaut": "Africa/Luanda"},
+        {"code": "FR", "langue_par_defaut": "fr", "devise": "EUR", "fuseau_par_defaut": "Europe/Paris"},
+        {"code": "BE", "langue_par_defaut": "fr", "devise": "EUR", "fuseau_par_defaut": "Europe/Brussels"},
     ]
 
 
+def test_pays_initiaux_sans_duree_de_conservation():
+    """La durée est à fixer par la propriétaire : jamais inventée."""
+    assert all("duree_conservation_mois" not in pays for pays in PAYS_INITIAUX)
+
+
+def test_rdc_pas_encore_dans_les_pays_initiaux_mais_nommee():
+    """Devise de la RDC (CDF ou USD) à décider : pas encore de ligne, mais le nom existe."""
+    assert "CD" not in [pays["code"] for pays in PAYS_INITIAUX]
+    for langue in LANGUES:
+        assert "country_cd" in TRADUCTIONS[langue]
+
+
 def test_ajouter_pays_initiaux(contexte):
-    assert ajouter_pays_initiaux() == ["AO"]
-    assert [p.code for p in tous_les_pays()] == ["AO"]
+    assert ajouter_pays_initiaux() == ["AO", "FR", "BE"]
+    assert sorted(p.code for p in tous_les_pays()) == ["AO", "BE", "FR"]
+    for pays in tous_les_pays():
+        assert pays.duree_conservation_mois is None
 
 
 def test_ajouter_pays_initiaux_sans_doublon(contexte):
     ajouter_pays_initiaux()
     assert ajouter_pays_initiaux() == []  # rien de nouveau la deuxième fois
-    assert len(tous_les_pays()) == 1
+    assert len(tous_les_pays()) == 3
 
 
 @pytest.mark.parametrize("donnees", PAYS_INITIAUX)
@@ -101,7 +117,7 @@ def test_commande_init_db(app):
 
     resultat = runner.invoke(args=["init-db"])
     assert resultat.exit_code == 0
-    assert "Pays ajoutés : AO" in resultat.output
+    assert "Pays ajoutés : AO, FR, BE" in resultat.output
 
     # Relancer la commande ne casse rien et n'ajoute pas de doublon.
     resultat = runner.invoke(args=["init-db"])
@@ -109,4 +125,4 @@ def test_commande_init_db(app):
     assert "Aucun pays ajouté" in resultat.output
 
     with app.app_context():
-        assert [p.code for p in tous_les_pays()] == ["AO"]
+        assert sorted(p.code for p in tous_les_pays()) == ["AO", "BE", "FR"]

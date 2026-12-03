@@ -156,6 +156,42 @@ def test_erreur_et_succes_distincts_du_bordeaux():
 
 def test_lisible_sur_telephone():
     """Sous 640 px, le logo de l'accueil et le monogramme rétrécissent."""
-    bloc = CSS[CSS.index("@media (max-width: 640px) {\n  .hero-logo"):]
+    debut = CSS.index(".hero-logo { width: 160px;")
+    bloc = CSS[CSS.rindex("@media (max-width: 640px) {", 0, debut):]
     assert ".hero-logo { width: 160px;" in bloc
     assert ".logo-monogramme { width: 36px; height: 36px; }" in bloc
+
+
+# --- Photo de la fondatrice ------------------------------------------------------------
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+@pytest.mark.parametrize("chemin", ["/", "/about"])
+def test_photo_remplace_le_bloc_rfa(client, lang, chemin):
+    html = client.get(f"/{lang}{chemin}").get_data(as_text=True)
+    contenu = html[html.index('<main id="main-content"'):html.index("</main>")]
+    balise = balise_img(contenu, "ritatelma-300.jpg")
+    assert balise is not None
+    assert alt(balise) == str(escape(t("photo_ritatelma_alt", lang)))
+    for attribut in ('width="240"', 'height="240"', 'loading="lazy"', 'class="photo-portrait"'):
+        assert attribut in balise
+    # Version 600 px pour les écrans haute densité.
+    assert "/static/img/ritatelma.jpg 600w" in balise
+    # Plus de bloc d'initiales.
+    assert ">RFA<" not in contenu
+
+
+def test_photo_coins_arrondis():
+    bloc = CSS[CSS.index(".photo-portrait {"):]
+    bloc = bloc[:bloc.index("}")]
+    assert "border-radius: var(--radius-lg);" in bloc
+
+
+@pytest.mark.parametrize("fichier", ["ritatelma.jpg", "ritatelma-300.jpg"])
+def test_photos_servies(client, fichier):
+    reponse = client.get(f"/static/img/{fichier}")
+    assert reponse.status_code == 200
+    assert reponse.mimetype == "image/jpeg"
+    assert reponse.data[:3] == b"\xff\xd8\xff"
+    # Sans métadonnées EXIF (lieu, appareil…).
+    assert b"Exif\x00\x00" not in reponse.data

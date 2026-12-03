@@ -23,10 +23,30 @@ def texte(cle, lang):
     return str(escape(t(cle, lang)))
 
 
-def test_racine_redirige_vers_le_portugais(client):
+def test_racine_sans_preference_redirige_vers_le_francais(client):
     response = client.get("/")
     assert response.status_code == 302
-    assert response.headers["Location"] == "/pt/"
+    assert response.headers["Location"] == "/fr/"
+    assert "Accept-Language" in response.headers["Vary"]
+
+
+@pytest.mark.parametrize(
+    "accept_language, attendu",
+    [
+        ("pt-PT,pt;q=0.9", "/pt/"),
+        ("pt-BR", "/pt/"),
+        ("en-GB,en;q=0.8", "/en/"),
+        ("fr-BE,fr;q=0.9,en;q=0.5", "/fr/"),
+        ("de-DE,en;q=0.7,pt;q=0.9", "/pt/"),  # pt préféré à en (q plus grand)
+        ("de-DE,es;q=0.9", "/fr/"),            # aucune des trois : français
+        ("*", "/fr/"),
+        ("n'importe quoi ;;; q=x", "/fr/"),    # en-tête mal formé : français, pas d'erreur
+    ],
+)
+def test_racine_suit_la_langue_du_navigateur(client, accept_language, attendu):
+    response = client.get("/", headers={"Accept-Language": accept_language})
+    assert response.status_code == 302
+    assert response.headers["Location"] == attendu
 
 
 @pytest.mark.parametrize("lang", LANGUES)
@@ -119,7 +139,7 @@ def test_formulaire_contact(client):
 @pytest.mark.parametrize(
     "adresse, lang",
     [("/pt/page-inexistante", "pt"), ("/fr/page-inexistante", "fr"),
-     ("/en/page-inexistante", "en"), ("/de/", "pt"), ("/rien/page", "pt")],
+     ("/en/page-inexistante", "en"), ("/de/", "fr"), ("/rien/page", "fr")],
 )
 def test_page_404_personnalisee(client, adresse, lang):
     response = client.get(adresse)
@@ -147,3 +167,27 @@ def test_deux_boutons_reessayer(client):
 def test_css_et_js_servis(client):
     assert client.get("/static/css/style.css").status_code == 200
     assert client.get("/static/js/main.js").status_code == 200
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_section_espace_en_ligne_sur_l_accueil(client, lang):
+    """Nouvelle section avant « Qui est Ritatelma ? », avec un bouton vers le contact."""
+    html = client.get(f"/{lang}/").get_data(as_text=True)
+    for cle in ("home_platform_title", "home_platform_text", "home_platform_btn"):
+        assert texte(cle, lang) in html
+    section = html[html.index('aria-labelledby="platform-title"'):]
+    section = section[:section.index("</section>")]
+    assert f'href="/{lang}/contact"' in section
+    assert html.index('id="platform-title"') < html.index('id="about-teaser-title"')
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_textes_vitrine_citent_les_4_pays(client, lang):
+    """Le site vise la France, la Belgique, l'Angola et la RDC (plus l'Angola seul)."""
+    noms = {"fr": ("France", "Belgique", "Angola", "RDC"),
+            "pt": ("França", "Bélgica", "Angola", "RDC"),
+            "en": ("France", "Belgium", "Angola", "DRC")}[lang]
+    for cle in ("home_hero_subtitle", "footer_tagline", "about_founder_p2",
+                "meta_desc_home", "meta_desc_services", "meta_desc_about"):
+        valeur = t(cle, lang)
+        assert all(nom in valeur for nom in noms), cle
