@@ -997,6 +997,11 @@ select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
 .btn--danger { color: var(--error); border-color: var(--error); }
 .btn--danger:hover { background: var(--error); border-color: var(--error); color: var(--white); }
 
+/* Analyse du CV : sous-titres et listes à puces */
+.card h3 { font-size: 1rem; margin: 20px 0 8px; }
+.espace-list { list-style: disc; padding-left: 22px; }
+.espace-list li + li { margin-top: 4px; }
+
 /* Liste de choix à côté de son bouton (statut d'un candidat) */
 .espace-select { width: auto; min-width: 220px; }
 

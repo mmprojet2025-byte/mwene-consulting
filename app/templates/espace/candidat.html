@@ -29,7 +29,9 @@
 </div>
 
 {{ nav.messages_flash() }}
-{{ nav.erreurs(erreurs) }}
+{{ nav.erreurs(erreurs, {
+  'analyse_error_too_long': {'{pages}': max_pages, '{caracteres}': max_caracteres},
+}) }}
 
 <div class="card">
 <dl class="espace-details">
@@ -42,6 +44,40 @@
 <dt>{{ t('candidats_consent_label') }}</dt>
 <dd>{{ candidat.consentement_le.strftime('%Y-%m-%d %H:%M') }} (UTC) — {{ t('candidats_consent_version') | replace('{version}', candidat.consentement_version) }}, {{ t('language_' ~ candidat.consentement_langue) }}</dd>
 </dl>
+</div>
+
+<div class="card" id="analyse">
+<h2>{{ t('analyse_title') }}</h2>
+{% set analyse = candidat.analyse %}
+{% if analyse %}
+{# Toujours signalé : généré par l'IA (à vérifier) ou en mode démo (sans IA). #}
+<div class="alert alert--info" role="note">
+<p><strong>{{ t('analyse_label_demo' if analyse.mode == 'demo' else 'analyse_label_ia') }}</strong></p>
+<p>{{ t('analyse_human_decides') }}</p>
+</div>
+<p class="form-hint">{{ t('analyse_generated_on') | replace('{date}', analyse.genere_le.strftime('%Y-%m-%d %H:%M')) }} (UTC)</p>
+{# Le contenu vient de l'IA (ou du CV en mode démo) : affiché comme du texte, jamais comme du HTML. #}
+<div lang="{{ analyse.langue }}">
+<h3>{{ t('analyse_summary') }}</h3>
+<p class="espace-text">{{ analyse.resume }}</p>
+<h3>{{ t('analyse_matching') }}</h3>
+{% if analyse.points_correspondants %}
+<ul class="espace-list">{% for point in analyse.points_correspondants %}<li>{{ point }}</li>{% endfor %}</ul>
+{% else %}<p class="form-hint">{{ t('analyse_none') }}</p>{% endif %}
+<h3>{{ t('analyse_missing') }}</h3>
+{% if analyse.points_manquants %}
+<ul class="espace-list">{% for point in analyse.points_manquants %}<li>{{ point }}</li>{% endfor %}</ul>
+{% else %}<p class="form-hint">{{ t('analyse_none') }}</p>{% endif %}
+</div>
+{% else %}
+<p class="form-hint">{{ t('analyse_not_yet') }}</p>
+{% endif %}
+{# POST + jeton CSRF : l'analyse appelle l'IA (coût) et enregistre un résultat. #}
+<form action="{{ url_for('espace.analyser_candidat', id_candidat=candidat.id) }}" class="mt-16" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<button aria-describedby="analysis-hint" class="btn btn--outline" type="submit">{{ t('analyse_rerun' if analyse else 'analyse_run') }}</button>
+</form>
+<p class="form-hint mt-8" id="analysis-hint">{{ t('analyse_hint' if ia_active else 'analyse_hint_demo') }}</p>
 </div>
 
 <div class="card">

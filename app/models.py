@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 
 from flask_login import UserMixin
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import CheckConstraint, ForeignKey, String, Text, event
+from sqlalchemy import JSON, CheckConstraint, ForeignKey, String, Text, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -306,6 +306,11 @@ class Candidate(db.Model):
     cree_le: Mapped[datetime] = mapped_column(default=_maintenant)
 
     offre: Mapped[JobOffer] = relationship(back_populates="candidats")
+    # Dernière analyse du CV (étape 14). cascade : supprimer le candidat supprime
+    # aussi son analyse (elle contient des données personnelles tirées du CV).
+    analyse: Mapped["CvAnalysis | None"] = relationship(
+        back_populates="candidat", cascade="all, delete-orphan"
+    )
 
     @validates("nom")
     def _verifier_nom(self, cle, valeur):
@@ -342,6 +347,50 @@ class Candidate(db.Model):
     def __repr__(self):
         # Ni nom ni e-mail : ce sont des données personnelles, elles n'ont rien à faire dans les logs.
         return f"<Candidate {self.id} (offre {self.job_offer_id}, {self.statut})>"
+
+
+MODES_ANALYSE = ("ia", "demo")
+
+
+class CvAnalysis(db.Model):
+    """Analyse du CV d'un candidat : un résumé, les points qui correspondent à l'offre
+    et les points qui manquent. Une seule par candidat (la dernière).
+
+    C'est une AIDE à la lecture : elle ne contient ni note, ni classement, ni
+    décision, et ne modifie jamais le statut du candidat.
+    """
+
+    __tablename__ = "cv_analyses"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    candidate_id: Mapped[int] = mapped_column(ForeignKey("candidates.id"), unique=True)
+    resume: Mapped[str] = mapped_column(Text)
+    # Listes de phrases courtes, enregistrées en JSON.
+    points_correspondants: Mapped[list] = mapped_column(JSON)
+    points_manquants: Mapped[list] = mapped_column(JSON)
+    # "ia" (résumé par l'IA) ou "demo" (mode démo, sans IA) : toujours affiché.
+    mode: Mapped[str] = mapped_column(String(10))
+    # Langue de l'analyse (celle de l'offre).
+    langue: Mapped[str] = mapped_column(String(2))
+    genere_le: Mapped[datetime] = mapped_column(default=_maintenant)
+
+    candidat: Mapped[Candidate] = relationship(back_populates="analyse")
+
+    @validates("mode")
+    def _verifier_mode(self, cle, valeur):
+        if valeur not in MODES_ANALYSE:
+            raise ValueError(f"Mode d'analyse invalide : {valeur!r}")
+        return valeur
+
+    @validates("langue")
+    def _verifier_langue(self, cle, valeur):
+        if valeur not in LANGUES:
+            raise ValueError(f"Langue invalide : {valeur!r}")
+        return valeur
+
+    def __repr__(self):
+        # Pas de contenu : il vient du CV (données personnelles).
+        return f"<CvAnalysis candidat {self.candidate_id} ({self.mode})>"
 
 
 # Pays ajoutés par « flask init-db ». Uniquement l'Angola pour l'instant.

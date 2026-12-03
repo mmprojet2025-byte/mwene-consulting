@@ -194,13 +194,14 @@ def create_app(config_class=DevelopmentConfig):
 
     @app.errorhandler(429)
     def trop_de_tentatives(erreur):
-        """Trop d'envois (connexion, candidature, brouillons IA) : message traduit, code 429."""
-        from app.espace.routes import ENDPOINTS_BROUILLON, reponse_limite_ia
+        """Trop d'envois (connexion, candidature, appels à l'IA) : message traduit, code 429."""
+        from app.espace.routes import ENDPOINTS_IA, reponse_limite_ia
 
         langue_de_la_page_d_erreur()
-        # Brouillons IA : on réaffiche le formulaire de l'offre (la saisie n'est pas perdue).
+        # Appels à l'IA : on réaffiche la page d'où vient la demande (formulaire de
+        # l'offre avec la saisie, ou fiche du candidat), avec un message.
         if (
-            request.endpoint in ENDPOINTS_BROUILLON
+            request.endpoint in ENDPOINTS_IA
             and current_user.is_authenticated
             and current_user.company_id is not None
         ):

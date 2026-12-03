@@ -6,6 +6,7 @@ Toutes les adresses commencent par /<lang>/espace/.
 
 import os
 import re
+from datetime import datetime, timezone
 
 from flask import (
     Blueprint,
@@ -23,8 +24,15 @@ from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy.exc import IntegrityError
 from werkzeug.utils import secure_filename
 
-from app.ai import ErreurIA, ia_disponible, proposer_brouillon
-from app.cv import chemin_cv, supprimer_cv
+from app.ai import ErreurIA, analyser_cv, ia_disponible, proposer_brouillon
+from app.cv import (
+    MAX_CARACTERES_ANALYSE,
+    MAX_PAGES_ANALYSE,
+    ErreurLectureCV,
+    chemin_cv,
+    extraire_texte_cv,
+    supprimer_cv,
+)
 from app.i18n import LANGUES, brancher_langue
 from app.models import (
     LONGUEUR_MAX_DESCRIPTION,
@@ -35,6 +43,7 @@ from app.models import (
     Candidate,
     Company,
     Country,
+    CvAnalysis,
     JobOffer,
     User,
     db,
@@ -344,9 +353,14 @@ def modifier_offre(id_offre):
 # RIEN n'est enregistré : la personne relit, modifie, puis clique sur « Enregistrer ».
 
 # Au plus 20 appels à l'IA par heure et PAR ENTREPRISE (tous ses comptes ensemble),
-# pour limiter les coûts. Une seule limite pour les deux routes (shared_limit).
+# pour limiter les coûts. Une seule limite pour toutes les routes qui appellent
+# l'IA (shared_limit) : les deux routes de brouillon et l'analyse de CV.
 LIMITE_IA = "20 per hour"
-ENDPOINTS_BROUILLON = ("espace.brouillon_nouvelle_offre", "espace.brouillon_offre")
+ENDPOINTS_IA = (
+    "espace.brouillon_nouvelle_offre",
+    "espace.brouillon_offre",
+    "espace.analyser_candidat",
+)
 
 
 def _cle_limite_ia():
@@ -408,8 +422,16 @@ def _proposer_brouillon(offre):
 
 
 def reponse_limite_ia():
-    """Limite d'appels à l'IA atteinte : le formulaire est réaffiché avec un message,
-    sans perdre la saisie (appelée par la page d'erreur 429 de create_app)."""
+    """Limite d'appels à l'IA atteinte : la page est réaffichée avec un message
+    (appelée par la page d'erreur 429 de create_app).
+
+    Brouillon : le formulaire de l'offre, sans perdre la saisie.
+    Analyse : la fiche du candidat.
+    """
+    if request.endpoint == "espace.analyser_candidat":
+        candidat = _mon_candidat_ou_404(request.view_args["id_candidat"])
+        return _afficher_candidat(candidat, erreurs=["ia_error_too_many"], statut=429)
+
     id_offre = (request.view_args or {}).get("id_offre")
     offre = _mon_offre_ou_404(id_offre) if id_offre is not None else None
     return _afficher_formulaire_offre(
@@ -477,6 +499,9 @@ def _afficher_candidat(candidat, erreurs=(), statut=200):
         candidat=candidat,
         statuts=STATUTS_CANDIDAT,
         erreurs=erreurs,
+        ia_active=ia_disponible(),
+        max_pages=MAX_PAGES_ANALYSE,
+        max_caracteres=MAX_CARACTERES_ANALYSE,
         page="espace",
     ), statut
 
@@ -547,6 +572,50 @@ def telecharger_cv(id_candidat):
     # exécuter aucun script ni charger quoi que ce soit.
     reponse.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
     return reponse
+
+
+@espace.route("/candidats/<int:id_candidat>/analyser", methods=["POST"])  # POST + jeton CSRF
+@entreprise_requise
+@limite_ia
+def analyser_candidat(id_candidat):
+    """Résumé du CV et comparaison avec l'offre (par l'IA, ou en mode démo).
+
+    L'analyse est seulement ENREGISTRÉE et AFFICHÉE : le statut du candidat n'est
+    jamais modifié ici, et aucun classement n'est produit. La personne décide.
+    """
+    candidat = _mon_candidat_ou_404(id_candidat)
+    try:
+        texte_cv, nombre_pages = extraire_texte_cv(candidat.cv_fichier)
+    except ErreurLectureCV as erreur:
+        # 422 : le fichier est bien là, mais son contenu ne peut pas être analysé.
+        # L'IA n'a pas été appelée : cette demande n'est pas décomptée.
+        return _afficher_candidat(candidat, erreurs=[erreur.cle], statut=422)
+
+    offre = candidat.offre
+    g.ia_appelee = ia_disponible()  # avant l'appel : un échec compte aussi
+    try:
+        analyse = analyser_cv(
+            {"titre": offre.titre, "description": offre.description},
+            texte_cv,
+            nombre_pages,
+            offre.langue,
+        )
+    except ErreurIA:
+        return _afficher_candidat(candidat, erreurs=["analyse_error_failed"], statut=502)
+
+    # Une seule analyse par candidat : la nouvelle remplace l'ancienne.
+    enregistrement = candidat.analyse or CvAnalysis(candidat=candidat)
+    enregistrement.resume = analyse.resume
+    enregistrement.points_correspondants = analyse.points_correspondants
+    enregistrement.points_manquants = analyse.points_manquants
+    enregistrement.mode = analyse.mode
+    enregistrement.langue = offre.langue
+    enregistrement.genere_le = datetime.now(timezone.utc)
+    db.session.add(enregistrement)
+    db.session.commit()
+
+    flash("analyse_done", "succes")
+    return redirect(url_for("espace.voir_candidat", id_candidat=candidat.id) + "#analyse")
 
 
 @espace.route("/candidats/<int:id_candidat>/supprimer", methods=["POST"])  # POST + jeton CSRF

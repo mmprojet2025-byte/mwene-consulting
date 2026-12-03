@@ -21,6 +21,7 @@ import re
 import secrets
 
 from flask import current_app
+from pypdf import PdfReader
 
 TAILLE_MAX_CV = 5 * 1024 * 1024  # 5 Mo
 TAILLE_MAX_CV_MO = TAILLE_MAX_CV // (1024 * 1024)
@@ -83,3 +84,47 @@ def supprimer_cv(nom):
         os.remove(chemin_cv(nom))
     except FileNotFoundError:
         pass
+
+
+# --- Lecture du texte d'un CV (étape 14, avant l'analyse) -------------------------
+# Limites : un CV n'est pas un livre. Au-delà, on refuse clairement l'analyse
+# plutôt que de couper le texte en silence (l'analyse porterait sur un CV incomplet).
+MAX_PAGES_ANALYSE = 10
+MAX_CARACTERES_ANALYSE = 20000
+
+
+class ErreurLectureCV(Exception):
+    """Le texte du CV ne peut pas être analysé. « cle » : clé de traduction du message."""
+
+    def __init__(self, cle):
+        super().__init__(cle)
+        self.cle = cle
+
+
+def extraire_texte_cv(nom):
+    """Lit le texte du PDF avec pypdf. Renvoie (texte, nombre de pages).
+
+    Le fichier a été envoyé par un inconnu : toute erreur de lecture (PDF abîmé,
+    protégé par un mot de passe…) devient une ErreurLectureCV, sans planter la page.
+    Le texte obtenu est une DONNÉE : il ne sera jamais traité comme une instruction.
+    """
+    try:
+        lecteur = PdfReader(chemin_cv(nom))
+        if lecteur.is_encrypted:
+            raise ErreurLectureCV("analyse_error_unreadable")
+        nombre_pages = len(lecteur.pages)
+        if nombre_pages > MAX_PAGES_ANALYSE:
+            raise ErreurLectureCV("analyse_error_too_long")
+        texte = "\n".join(page.extract_text() or "" for page in lecteur.pages).strip()
+    except ErreurLectureCV:
+        raise
+    except Exception as erreur:  # pypdf peut lever beaucoup d'erreurs différentes
+        current_app.logger.warning("CV illisible : %s", type(erreur).__name__)
+        raise ErreurLectureCV("analyse_error_unreadable") from erreur
+
+    if not texte:
+        # Souvent un CV scanné (une image) : il n'y a pas de texte à lire.
+        raise ErreurLectureCV("analyse_error_no_text")
+    if len(texte) > MAX_CARACTERES_ANALYSE:
+        raise ErreurLectureCV("analyse_error_too_long")
+    return texte, nombre_pages
