@@ -4,19 +4,234 @@ create_app() construit une nouvelle application à chaque appel.
 Les tests peuvent ainsi en créer une avec leurs propres réglages.
 """
 
-from flask import Flask
+import os
+from datetime import date
+
+import click
+import sqlalchemy
+from flask import Flask, g, redirect, render_template, request, url_for
+from flask_login import current_user
+from flask_wtf.csrf import CSRFError
 
 from app.config import DevelopmentConfig
+from app.i18n import (
+    LANGUE_PAR_DEFAUT,
+    LANGUES,
+    t_template,
+    url_canonique,
+    url_pour_langue,
+)
+from app.models import User, ajouter_pays_initiaux, db
+from app.securite import csrf, limiter, login_manager
 
 
 def create_app(config_class=DevelopmentConfig):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_class)
 
-    # Route provisoire : elle prouve que l'application répond.
-    # À l'étape 3, « / » redirigera vers « /pt/ ».
+    # En production, pas de clé de repli : sans SECRET_KEY dans l'environnement,
+    # l'application refuse de démarrer (sinon les cookies seraient falsifiables).
+    if app.config.get("SECRET_KEY_OBLIGATOIRE"):
+        cle = os.environ.get("SECRET_KEY", "").strip()
+        if not cle:
+            raise RuntimeError(
+                "SECRET_KEY doit être définie dans l'environnement en production."
+            )
+        app.config["SECRET_KEY"] = cle
+
+    # Dossier des CV envoyés : instance/uploads/ si aucun autre n'est indiqué.
+    if not app.config.get("DOSSIER_CV"):
+        app.config["DOSSIER_CV"] = os.path.join(app.instance_path, "uploads")
+
+    # Clé de l'IA : lue dans l'environnement si la configuration ne la fixe pas.
+    # Vide ou absente -> mode démo (voir app/ai.py).
+    if app.config.get("ANTHROPIC_API_KEY") is None:
+        app.config["ANTHROPIC_API_KEY"] = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+
+    # Base de données : l'adresse est lue dans SQLALCHEMY_DATABASE_URI (config.py).
+    db.init_app(app)
+
+    @app.cli.command("init-db")
+    def init_db():
+        """Crée les tables manquantes et ajoute les pays de départ (Angola).
+
+        Usage : flask --app app init-db
+        On peut la relancer sans risque : rien n'est effacé ni ajouté deux fois.
+        """
+        db.create_all()
+        ajoutes = ajouter_pays_initiaux()
+        click.echo(f"Base prête : {db.engine.url.database}")
+        if ajoutes:
+            click.echo(f"Pays ajoutés : {', '.join(ajoutes)}")
+        else:
+            click.echo("Aucun pays ajouté (déjà présents).")
+
+    @app.cli.command("create-admin")
+    @click.option("--email", prompt="E-mail de l'administrateur", help="E-mail du compte Mwene.")
+    def create_admin(email):
+        """Crée un compte administrateur Mwene (sans entreprise cliente).
+
+        Usage : flask --app app create-admin --email adresse@exemple.com
+
+        Le mot de passe est demandé deux fois, sans être affiché. Il n'est pas
+        accepté en option, pour qu'il ne reste pas dans l'historique du terminal.
+        """
+        if not sqlalchemy.inspect(db.engine).has_table(User.__tablename__):
+            raise click.ClickException(
+                "Les tables n'existent pas encore : lancez d'abord « flask --app app init-db »."
+            )
+
+        try:
+            admin = User(email=email, is_admin=True)
+        except ValueError as erreur:
+            raise click.ClickException(str(erreur))
+
+        deja_pris = db.session.execute(
+            db.select(User).filter_by(email=admin.email)
+        ).scalar_one_or_none()
+        if deja_pris is not None:
+            raise click.ClickException(f"Un compte existe déjà avec l'e-mail {admin.email}.")
+
+        mot_de_passe = click.prompt(
+            "Mot de passe", hide_input=True, confirmation_prompt="Confirmez le mot de passe"
+        )
+        try:
+            admin.set_password(mot_de_passe)
+        except ValueError as erreur:
+            raise click.ClickException(str(erreur))
+
+        db.session.add(admin)
+        db.session.commit()
+        click.echo(f"Administrateur créé : {admin.email}")
+
+    # Fonctions utilisables dans tous les templates.
+    # {{ t('nav_home') }} traduit dans la langue de la page en cours.
+    app.jinja_env.globals["t"] = t_template
+    app.jinja_env.globals["url_pour_langue"] = url_pour_langue
+    app.jinja_env.globals["url_canonique"] = url_canonique
+
+    @app.context_processor
+    def variables_communes():
+        """Variables disponibles dans tous les templates."""
+        return {
+            "lang": g.get("lang", LANGUE_PAR_DEFAUT),
+            "langues": LANGUES,
+            "langue_par_defaut": LANGUE_PAR_DEFAUT,
+            "annee": date.today().year,
+        }
+
+    @app.after_request
+    def entetes_de_securite(reponse):
+        """En-têtes de sécurité ajoutés à toutes les réponses (pages, erreurs, fichiers statiques)."""
+        # Interdit d'afficher le site dans une <iframe> d'un autre site (clickjacking).
+        reponse.headers.setdefault("X-Frame-Options", "DENY")
+        # Le navigateur respecte le type annoncé et ne « devine » pas (un .txt exécuté comme script…).
+        reponse.headers.setdefault("X-Content-Type-Options", "nosniff")
+        # Vers un autre site, seul le domaine est transmis, jamais le chemin ni les « ?… ».
+        reponse.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        return reponse
+
+    # Sécurité de l'Espace Recrutement (voir app/securite.py).
+    login_manager.init_app(app)
+    csrf.init_app(app)
+    limiter.init_app(app)
+
+    from app.candidature.routes import candidature
+    from app.espace.routes import espace
+    from app.seo import seo
+    from app.vitrine.routes import vitrine
+
+    app.register_blueprint(vitrine)
+    app.register_blueprint(espace)
+    app.register_blueprint(candidature)
+    app.register_blueprint(seo)
+
     @app.route("/")
-    def index():
-        return "Mwene Consulting"
+    def racine():
+        """« / » renvoie vers la version portugaise, langue par défaut."""
+        return redirect(url_for("vitrine.accueil", lang=LANGUE_PAR_DEFAUT))
+
+    def langue_de_la_page_d_erreur():
+        """Langue d'une page d'erreur : celle du début de l'adresse, sinon le portugais.
+
+        /fr/page-inexistante -> français ; /de/ ou /n-importe-quoi -> portugais.
+        """
+        if g.get("lang") not in LANGUES:
+            premier_morceau = request.path.strip("/").split("/")[0]
+            g.lang = premier_morceau if premier_morceau in LANGUES else LANGUE_PAR_DEFAUT
+
+    @app.errorhandler(404)
+    def page_introuvable(erreur):
+        """Page 404 personnalisée, dans la langue du début de l'adresse."""
+        langue_de_la_page_d_erreur()
+        return render_template("404.html"), 404
+
+    @app.errorhandler(403)
+    def acces_interdit(erreur):
+        """Page réservée aux administrateurs, visitée par un compte client."""
+        langue_de_la_page_d_erreur()
+        return render_template(
+            "espace/erreur.html",
+            cle_titre="espace_forbidden_title",
+            cle_texte="espace_forbidden_text",
+            endpoint_retour="espace.tableau_de_bord",
+            cle_retour="espace_back_to_dashboard",
+        ), 403
+
+    def retour_vers_l_offre():
+        """Sur la page publique d'une offre, une page d'erreur renvoie vers l'offre.
+
+        Un candidat n'a pas de compte : le lien habituel (« Retour à la connexion »)
+        n'aurait pas de sens pour lui. Renvoie {} sur les autres pages.
+        """
+        identifiant = (request.view_args or {}).get("identifiant")
+        if request.blueprint != "candidature" or not identifiant:
+            return {}
+        return {
+            "url_retour": url_for("candidature.voir_offre", lang=g.lang, identifiant=identifiant),
+            "cle_retour": "candidature_back_to_offer",
+        }
+
+    @app.errorhandler(429)
+    def trop_de_tentatives(erreur):
+        """Trop d'envois (connexion, candidature, appels à l'IA) : message traduit, code 429."""
+        from app.espace.routes import ENDPOINTS_IA, reponse_limite_ia
+
+        langue_de_la_page_d_erreur()
+        # Appels à l'IA : on réaffiche la page d'où vient la demande (formulaire de
+        # l'offre avec la saisie, ou fiche du candidat), avec un message.
+        if (
+            request.endpoint in ENDPOINTS_IA
+            and current_user.is_authenticated
+            and current_user.company_id is not None
+        ):
+            return reponse_limite_ia()
+        retour = retour_vers_l_offre()
+        cle_texte = "candidature_too_many_text" if retour else "espace_too_many_text"
+        return render_template(
+            "espace/erreur.html", cle_titre="espace_too_many_title", cle_texte=cle_texte, **retour
+        ), 429
+
+    @app.errorhandler(413)
+    def requete_trop_grosse(erreur):
+        """Envoi plus gros que MAX_CONTENT_LENGTH (un CV beaucoup trop lourd)."""
+        langue_de_la_page_d_erreur()
+        return render_template(
+            "espace/erreur.html",
+            cle_titre="erreur_too_large_title",
+            cle_texte="erreur_too_large_text",
+            **retour_vers_l_offre(),
+        ), 413
+
+    @app.errorhandler(CSRFError)
+    def jeton_csrf_invalide(erreur):
+        """Formulaire sans jeton CSRF valide (absent, expiré, ou venant d'un autre site)."""
+        langue_de_la_page_d_erreur()
+        return render_template(
+            "espace/erreur.html",
+            cle_titre="espace_csrf_title",
+            cle_texte="espace_csrf_text",
+            **retour_vers_l_offre(),
+        ), 400
 
     return app

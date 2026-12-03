@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
+{# Formulaire d'offre : création (offre = None) ou modification d'une offre existante.
+   « saisie » contient les valeurs à afficher dans les champs. #}
+{% set robots = "noindex, nofollow" %}
+{% set cle_titre = 'offres_edit_title' if offre else 'offres_new_title' %}
+
+{% block title %}{{ t(cle_titre) }} — Mwene Consulting{% endblock %}
+
+{% block content %}
+<section aria-labelledby="offer-form-title" class="espace">
+<div class="container">
+{% set etapes = [
+  (t('nav_home'), url_for('vitrine.accueil', lang=lang)),
+  (t('espace_dashboard_title'), url_for('espace.tableau_de_bord')),
+  (t('offres_title'), url_for('espace.offres')),
+] %}
+{% if offre %}
+{% set detail = url_for('espace.voir_offre', id_offre=offre.id) %}
+{{ nav.fil(etapes + [(offre.titre, detail), (t(cle_titre), None)], detail, t('offres_back_to_offer')) }}
+{% else %}
+{{ nav.fil(etapes + [(t(cle_titre), None)], url_for('espace.offres'), t('offres_back_to_list')) }}
+{% endif %}
+
+<div class="espace-head">
+<h1 id="offer-form-title">{{ t(cle_titre) }}</h1>
+</div>
+
+<div class="card">
+{# Brouillon qui vient d'être proposé : toujours signalé, et rien n'est encore enregistré. #}
+{% if mode_brouillon == 'demo' %}
+<div class="alert alert--info" role="status"><p><strong>{{ t('ia_demo_label') }}</strong></p><p>{{ t('ia_draft_review') }}</p></div>
+{% elif mode_brouillon == 'ia' %}
+<div class="alert alert--info" role="status"><p><strong>{{ t('ia_draft_label') }}</strong></p><p>{{ t('ia_draft_review') }}</p></div>
+{% endif %}
+{{ nav.erreurs(erreurs, {
+  'offres_error_title_long': {'{max}': longueur_max_titre},
+  'offres_error_description_long': {'{max}': longueur_max_description},
+}) }}
+
+<form action="{{ url_for('espace.modifier_offre', id_offre=offre.id) if offre else url_for('espace.creer_offre') }}" aria-labelledby="offer-form-title" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<div class="form-group">
+<label class="form-label" for="offer-title-input">{{ t('offres_title_label') }}</label>
+<input class="form-control" id="offer-title-input" maxlength="{{ longueur_max_titre }}" name="titre" required="" type="text" value="{{ saisie.get('titre', '') }}"/>
+</div>
+<div class="form-group">
+<label class="form-label" for="offer-description">{{ t('offres_description_label') }}</label>
+<textarea class="form-control" id="offer-description" maxlength="{{ longueur_max_description }}" name="description" required="" rows="12">{{ saisie.get('description', '') }}</textarea>
+</div>
+<div class="form-row">
+<div class="form-group">
+<label class="form-label" for="offer-language">{{ t('offres_language_label') }}</label>
+<select class="form-control" id="offer-language" name="langue" required="">
+{% for code in langues %}
+<option value="{{ code }}"{% if saisie.get('langue') == code %} selected=""{% endif %}>{{ t('language_' ~ code) }}</option>
+{% endfor %}
+</select>
+</div>
+<div class="form-group">
+<label class="form-label" for="offer-salary">{{ t('offres_salary_label') }} ({{ devise }})</label>
+<input aria-describedby="offer-salary-hint" class="form-control" id="offer-salary" inputmode="numeric" name="salaire" type="text" value="{{ saisie.get('salaire', '') }}"/>
+<span class="form-hint" id="offer-salary-hint">{{ t('offres_salary_hint') }}</span>
+</div>
+</div>
+{# Deux boutons pour le même formulaire :
+   - « Enregistrer » (le premier : c'est lui que déclenche la touche Entrée) ;
+   - « Proposer un brouillon » : formaction envoie le formulaire vers la route du
+     brouillon, formnovalidate permet de l'utiliser avec une description vide. #}
+<div class="espace-actions">
+<button class="btn btn--primary" type="submit">{{ t('offres_save') }}</button>
+<button aria-describedby="offer-draft-hint" class="btn btn--outline" formaction="{{ url_for('espace.brouillon_offre', id_offre=offre.id) if offre else url_for('espace.brouillon_nouvelle_offre') }}" formnovalidate="" type="submit">{{ t('ia_draft_button') }}</button>
+</div>
+<p class="form-hint mt-16" id="offer-draft-hint">{{ t('ia_draft_hint' if ia_active else 'ia_draft_hint_demo') }}</p>
+</form>
+</div>
+</div>
+</section>
+{% endblock %}

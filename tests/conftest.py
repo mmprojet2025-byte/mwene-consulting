@@ -8,12 +8,28 @@ import pytest
 
 from app import create_app
 from app.config import TestConfig
+from app.models import db
 
 
 @pytest.fixture
-def app():
-    """Une application neuve, réglée pour les tests."""
-    return create_app(TestConfig)
+def app(tmp_path):
+    """Une application neuve, réglée pour les tests.
+
+    Sa base SQLite est en mémoire : les tables sont créées avant le test
+    et supprimées après. Chaque test part donc d'une base vide.
+    Les CV envoyés vont dans un dossier temporaire propre à chaque test
+    (tmp_path, fourni par pytest), jamais dans le vrai dossier instance/.
+    """
+    app = create_app(TestConfig)
+    app.config["DOSSIER_CV"] = str(tmp_path / "cv")
+    # On n'ouvre le contexte que le temps de créer puis de supprimer les tables.
+    # S'il restait ouvert pendant le test, toutes les requêtes du client de test
+    # partageraient le même « g » (et donc g.lang).
+    with app.app_context():
+        db.create_all()
+    yield app
+    with app.app_context():
+        db.drop_all()
 
 
 @pytest.fixture

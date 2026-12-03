@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
+{# Administration Mwene : entreprises clientes et leurs comptes (réservé à is_admin). #}
+{% set robots = "noindex, nofollow" %}
+
+{% block title %}{{ t('meta_title_admin') }}{% endblock %}
+
+{% block content %}
+<section aria-labelledby="admin-title" class="espace">
+<div class="container">
+{% set tableau_de_bord = url_for('espace.tableau_de_bord') %}
+{{ nav.fil([
+  (t('nav_home'), url_for('vitrine.accueil', lang=lang)),
+  (t('espace_dashboard_title'), tableau_de_bord),
+  (t('admin_title'), None),
+], tableau_de_bord, t('espace_back_to_dashboard')) }}
+
+<div class="espace-head">
+<div>
+<h1 id="admin-title">{{ t('admin_title') }}</h1>
+<p class="espace-intro">{{ t('admin_intro') }}</p>
+</div>
+</div>
+
+{{ nav.messages_flash() }}
+
+{# --- Liste des entreprises --- #}
+<div class="card">
+<h2>{{ t('admin_companies_title') }}</h2>
+{% if entreprises %}
+<table class="table table--stack">
+<thead>
+<tr><th scope="col">{{ t('admin_col_name') }}</th><th scope="col">{{ t('admin_col_country') }}</th><th scope="col">{{ t('admin_col_accounts') }}</th></tr>
+</thead>
+<tbody>
+{% for entreprise in entreprises %}
+<tr>
+<td data-label="{{ t('admin_col_name') }}"><strong>{{ entreprise.nom }}</strong></td>
+<td data-label="{{ t('admin_col_country') }}">{{ entreprise.country.nom(lang) }}</td>
+<td data-label="{{ t('admin_col_accounts') }}">
+<div>
+{{ entreprise.users | length }}
+{% if entreprise.users %}
+<ul>{% for compte in entreprise.users | sort(attribute='email') %}<li>{{ compte.email }}</li>{% endfor %}</ul>
+{% endif %}
+</div>
+</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+<p class="empty-state">{{ t('admin_no_company') }}</p>
+{% endif %}
+</div>
+
+<div class="espace-grid">
+{# --- Nouvelle entreprise --- #}
+<div class="card">
+<h2 id="new-company-title">{{ t('admin_new_company_title') }}</h2>
+{{ nav.erreurs(erreurs_entreprise) }}
+<form action="{{ url_for('espace.creer_entreprise') }}" aria-labelledby="new-company-title" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<div class="form-group">
+<label class="form-label" for="company-name">{{ t('admin_company_name_label') }}</label>
+<input class="form-control" id="company-name" maxlength="200" name="nom" required="" type="text" value="{{ saisie.get('nom', '') if erreurs_entreprise else '' }}"/>
+</div>
+<div class="form-group">
+<label class="form-label" for="company-country">{{ t('admin_country_label') }}</label>
+<select class="form-control" id="company-country" name="pays" required="">
+{% for p in pays %}
+<option value="{{ p.id }}"{% if erreurs_entreprise and saisie.get('pays') == p.id | string %} selected=""{% endif %}>{{ p.nom(lang) }} ({{ p.code }}, {{ p.devise }})</option>
+{% endfor %}
+</select>
+</div>
+<button class="btn btn--primary" type="submit">{{ t('admin_create_company_submit') }}</button>
+</form>
+</div>
+
+{# --- Nouveau compte d'entreprise --- #}
+<div class="card">
+<h2 id="new-user-title">{{ t('admin_new_user_title') }}</h2>
+{% if entreprises %}
+{{ nav.erreurs(erreurs_compte, {'admin_error_password_short': {'{min}': longueur_min}}) }}
+<form action="{{ url_for('espace.creer_compte') }}" aria-labelledby="new-user-title" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<div class="form-group">
+<label class="form-label" for="user-company">{{ t('admin_company_label') }}</label>
+<select class="form-control" id="user-company" name="entreprise" required="">
+{% for entreprise in entreprises %}
+<option value="{{ entreprise.id }}"{% if erreurs_compte and saisie.get('entreprise') == entreprise.id | string %} selected=""{% endif %}>{{ entreprise.nom }}</option>
+{% endfor %}
+</select>
+</div>
+<div class="form-group">
+<label class="form-label" for="user-email">{{ t('espace_email_label') }}</label>
+<input autocomplete="off" class="form-control" id="user-email" name="email" required="" type="email" value="{{ saisie.get('email', '') if erreurs_compte else '' }}"/>
+</div>
+<div class="form-group">
+<label class="form-label" for="user-password">{{ t('espace_password_label') }}</label>
+{# new-password : le navigateur ne propose pas le mot de passe de l'administrateur. #}
+<input aria-describedby="user-password-hint" autocomplete="new-password" class="form-control" id="user-password" minlength="{{ longueur_min }}" name="mot_de_passe" required="" type="password"/>
+<span class="form-hint" id="user-password-hint">{{ t('admin_password_hint') | replace('{min}', longueur_min | string) }}</span>
+</div>
+<button class="btn btn--primary" type="submit">{{ t('admin_create_user_submit') }}</button>
+</form>
+{% else %}
+<p class="empty-state">{{ t('admin_need_company_first') }}</p>
+{% endif %}
+</div>
+</div>
+</div>
+</section>
+{% endblock %}

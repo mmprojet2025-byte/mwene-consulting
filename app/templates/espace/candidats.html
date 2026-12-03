@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
+{# Candidats d'une offre de l'entreprise du compte connecté (filtrés dans routes.py). #}
+{% set robots = "noindex, nofollow" %}
+
+{% block title %}{{ t('candidats_title') }} — {{ offre.titre }} — Mwene Consulting{% endblock %}
+
+{% block content %}
+<section aria-labelledby="candidates-title" class="espace">
+<div class="container">
+{% set detail = url_for('espace.voir_offre', id_offre=offre.id) %}
+{{ nav.fil([
+  (t('nav_home'), url_for('vitrine.accueil', lang=lang)),
+  (t('espace_dashboard_title'), url_for('espace.tableau_de_bord')),
+  (t('offres_title'), url_for('espace.offres')),
+  (offre.titre, detail),
+  (t('candidats_title'), None),
+], detail, t('offres_back_to_offer')) }}
+
+<div class="espace-head">
+<div>
+<h1 id="candidates-title">{{ t('candidats_title') }}</h1>
+<p class="espace-intro">{{ offre.titre }}</p>
+</div>
+</div>
+
+{{ nav.messages_flash() }}
+
+<div class="card">
+{% if candidats %}
+<table class="table table--stack">
+<thead>
+<tr><th scope="col">{{ t('candidats_col_name') }}</th><th scope="col">{{ t('candidats_col_email') }}</th><th scope="col">{{ t('candidats_col_status') }}</th><th scope="col">{{ t('candidats_col_received') }}</th></tr>
+</thead>
+<tbody>
+{% for candidat in candidats %}
+<tr>
+<td data-label="{{ t('candidats_col_name') }}"><a href="{{ url_for('espace.voir_candidat', id_candidat=candidat.id) }}">{{ candidat.nom }}</a></td>
+<td data-label="{{ t('candidats_col_email') }}">{{ candidat.email }}</td>
+<td data-label="{{ t('candidats_col_status') }}"><span class="badge badge--{{ candidat.statut }}">{{ t('candidats_status_' ~ candidat.statut) }}</span></td>
+<td data-label="{{ t('candidats_col_received') }}">{{ candidat.cree_le.strftime('%Y-%m-%d') }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+<div class="empty-state">
+<p>{{ t('candidats_none') }}</p>
+</div>
+{% endif %}
+</div>
+</div>
+</section>
+{% endblock %}

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html dir="ltr" lang="{{ lang }}">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+{# Chaque page définit son titre traduit dans {% block title %} et peut définir,
+   en haut de son fichier :
+   {% set description = t('meta_desc_…') %}  (facultatif, comme dans la v1)
+   {% set robots = "noindex, follow" %}  (pages légales et 404) #}
+<title>{% block title %}Mwene Consulting{% endblock %}</title>
+{% if description %}<meta content="{{ description }}" name="description"/>
+{% endif %}<meta content="{{ robots | default('index, follow') }}" name="robots"/>
+{#- Pages indexables seulement : l'adresse officielle de la page (canonical)
+   et ses versions dans chaque langue (hreflang). x-default = version proposée
+   quand la langue du visiteur n'est pas prise en charge : le portugais. #}
+{#- Le « - » de {%- … %} retire le saut de ligne qui précède : pas de lignes vides. -#}
+{%- if not robots %}
+<link href="{{ url_canonique(lang) }}" rel="canonical"/>
+{%- for code in langues %}
+<link href="{{ url_canonique(code) }}" hreflang="{{ code }}" rel="alternate"/>
+{%- endfor %}
+<link href="{{ url_canonique(langue_par_defaut) }}" hreflang="x-default" rel="alternate"/>
+{%- endif %}
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet"/>
+<!-- Favicon inline SVG -->
+<link href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'&gt;&lt;rect width='32' height='32' rx='6' fill='%231B4F72'/&gt;&lt;text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial' font-weight='800' font-size='16' fill='%23D4AC0D'&gt;M&lt;/text&gt;&lt;/svg&gt;" rel="icon"/>
+</head>
+<body>
+{% include "partials/header.html" %}
+<main id="main-content">
+{% block content %}{% endblock %}
+</main>
+{% include "partials/footer.html" %}
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

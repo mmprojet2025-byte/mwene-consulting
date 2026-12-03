@@ -1,0 +1,417 @@
+"""Modèles de la base de données.
+
+Un modèle est une classe Python qui correspond à une table :
+chaque attribut est une colonne, chaque objet est une ligne.
+"""
+
+import re
+import secrets
+import sqlite3
+from datetime import datetime, timezone
+
+from flask_login import UserMixin
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import JSON, CheckConstraint, ForeignKey, String, Text, event
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from app.i18n import LANGUES, t
+
+# Lien entre Flask et la base. Il est relié à l'application dans create_app().
+db = SQLAlchemy()
+
+# Longueur minimale d'un mot de passe.
+LONGUEUR_MIN_MOT_DE_PASSE = 12
+
+# Forme d'une adresse e-mail : quelque chose@domaine.extension (comptes et candidats).
+MOTIF_EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+LONGUEUR_MAX_EMAIL = 254
+
+
+@event.listens_for(Engine, "connect")
+def _activer_cles_etrangeres(connexion, _infos):
+    """SQLite ne vérifie pas les clés étrangères par défaut : on l'active.
+
+    Sans cela, on pourrait rattacher un utilisateur à une entreprise
+    qui n'existe pas.
+    """
+    if isinstance(connexion, sqlite3.Connection):
+        curseur = connexion.cursor()
+        curseur.execute("PRAGMA foreign_keys=ON")
+        curseur.close()
+
+
+class Country(db.Model):
+    """Un pays où l'application est utilisée.
+
+    Ajouter un pays = ajouter une ligne dans cette table (aucun code à modifier)
+    + son nom dans les 3 fichiers de traduction (clé « country_<code> »).
+    """
+
+    __tablename__ = "countries"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Code ISO 3166-1 alpha-2 : 2 lettres majuscules (AO = Angola).
+    code: Mapped[str] = mapped_column(String(2), unique=True)
+    # Langue proposée par défaut dans ce pays : une des langues du site.
+    langue_par_defaut: Mapped[str] = mapped_column(String(2))
+    # Code ISO 4217 de la devise : 3 lettres majuscules (AOA = kwanza).
+    devise: Mapped[str] = mapped_column(String(3))
+
+    @validates("code")
+    def _verifier_code(self, cle, valeur):
+        if not re.fullmatch(r"[A-Z]{2}", valeur or ""):
+            raise ValueError(f"Code pays invalide : {valeur!r} (2 lettres majuscules, ex. AO)")
+        return valeur
+
+    @validates("langue_par_defaut")
+    def _verifier_langue(self, cle, valeur):
+        if valeur not in LANGUES:
+            raise ValueError(f"Langue invalide : {valeur!r} (attendu : {', '.join(LANGUES)})")
+        return valeur
+
+    @validates("devise")
+    def _verifier_devise(self, cle, valeur):
+        if not re.fullmatch(r"[A-Z]{3}", valeur or ""):
+            raise ValueError(f"Devise invalide : {valeur!r} (3 lettres majuscules, ex. AOA)")
+        return valeur
+
+    @property
+    def cle_traduction(self):
+        """Clé du nom du pays dans translations/*.json : AO -> « country_ao »."""
+        return f"country_{self.code.lower()}"
+
+    def nom(self, langue):
+        """Nom du pays dans la langue demandée, lu dans les traductions."""
+        return t(self.cle_traduction, langue)
+
+    def __repr__(self):
+        return f"<Country {self.code}>"
+
+
+class Company(db.Model):
+    """Une entreprise cliente de Mwene, rattachée à un pays."""
+
+    __tablename__ = "companies"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nom: Mapped[str] = mapped_column(String(200))
+    country_id: Mapped[int] = mapped_column(ForeignKey("countries.id"))
+
+    country: Mapped[Country] = relationship()
+    users: Mapped[list["User"]] = relationship(back_populates="company")
+    offres: Mapped[list["JobOffer"]] = relationship(back_populates="company")
+
+    @validates("nom")
+    def _verifier_nom(self, cle, valeur):
+        valeur = (valeur or "").strip()
+        if not valeur:
+            raise ValueError("Le nom de l'entreprise est obligatoire.")
+        return valeur
+
+    def __repr__(self):
+        return f"<Company {self.id} {self.nom!r}>"
+
+
+class User(UserMixin, db.Model):
+    """Un compte : un administrateur Mwene, ou une personne d'une entreprise cliente.
+
+    UserMixin ajoute ce qu'attend Flask-Login (is_authenticated, get_id()…).
+    """
+
+    __tablename__ = "users"
+    __table_args__ = (
+        # Un compte qui n'est pas administrateur appartient forcément à une
+        # entreprise : pas de compte client « flottant », sans entreprise.
+        CheckConstraint(
+            "is_admin = 1 OR company_id IS NOT NULL",
+            name="compte_client_avec_entreprise",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Toujours enregistré en minuscules (voir _normaliser_email).
+    email: Mapped[str] = mapped_column(String(LONGUEUR_MAX_EMAIL), unique=True)
+    # Empreinte du mot de passe (scrypt, via werkzeug). Jamais le mot de passe lui-même.
+    password_hash: Mapped[str] = mapped_column(String(255))
+    # Vide pour un administrateur Mwene, qui n'appartient à aucune entreprise cliente.
+    company_id: Mapped[int | None] = mapped_column(ForeignKey("companies.id"))
+    is_admin: Mapped[bool] = mapped_column(default=False)
+
+    company: Mapped[Company | None] = relationship(back_populates="users")
+
+    @validates("email")
+    def _normaliser_email(self, cle, valeur):
+        """« Ana@Exemple.com » et « ana@exemple.com » sont le même compte."""
+        valeur = (valeur or "").strip().lower()
+        if not MOTIF_EMAIL.fullmatch(valeur):
+            raise ValueError(f"Adresse e-mail invalide : {valeur!r}")
+        return valeur
+
+    def set_password(self, mot_de_passe):
+        """Enregistre l'empreinte du mot de passe (le mot de passe n'est pas gardé).
+
+        Le hachage est à sens unique : on ne peut pas retrouver le mot de passe
+        à partir de l'empreinte. Un « sel » aléatoire est ajouté : deux comptes
+        avec le même mot de passe ont des empreintes différentes.
+        """
+        if len(mot_de_passe or "") < LONGUEUR_MIN_MOT_DE_PASSE:
+            raise ValueError(
+                f"Le mot de passe doit contenir au moins {LONGUEUR_MIN_MOT_DE_PASSE} caractères."
+            )
+        self.password_hash = generate_password_hash(mot_de_passe)
+
+    def check_password(self, mot_de_passe):
+        """Vrai si « mot_de_passe » correspond à l'empreinte enregistrée."""
+        if not self.password_hash or mot_de_passe is None:
+            return False
+        return check_password_hash(self.password_hash, mot_de_passe)
+
+    def __repr__(self):
+        # Volontairement sans l'empreinte : elle ne doit pas finir dans les logs.
+        role = "admin" if self.is_admin else f"entreprise {self.company_id}"
+        return f"<User {self.email} ({role})>"
+
+
+OFFRE_OUVERTE = "ouverte"
+OFFRE_FERMEE = "fermee"
+STATUTS_OFFRE = (OFFRE_OUVERTE, OFFRE_FERMEE)
+
+# Longueurs maximales des champs d'une offre (aussi vérifiées dans le formulaire).
+LONGUEUR_MAX_TITRE = 200
+LONGUEUR_MAX_DESCRIPTION = 20000
+
+
+def _nouvel_identifiant_public():
+    """Identifiant aléatoire, impossible à deviner, pour l'adresse publique de l'offre.
+
+    On n'utilise pas l'id numérique (1, 2, 3…) : on pourrait deviner
+    les offres des autres entreprises en essayant les nombres un par un.
+    """
+    return secrets.token_urlsafe(16)
+
+
+def _maintenant():
+    return datetime.now(timezone.utc)
+
+
+class JobOffer(db.Model):
+    """Une offre d'emploi, qui appartient toujours à une seule entreprise.
+
+    Pour lire ou modifier des offres depuis une page, passez toujours par
+    _offres_de_mon_entreprise() (app/espace/routes.py) : elle filtre par
+    l'entreprise du compte connecté.
+    """
+
+    __tablename__ = "job_offers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"))
+    identifiant_public: Mapped[str] = mapped_column(
+        String(32), unique=True, default=_nouvel_identifiant_public
+    )
+    titre: Mapped[str] = mapped_column(String(LONGUEUR_MAX_TITRE))
+    description: Mapped[str] = mapped_column(Text)
+    # Langue dans laquelle l'offre est rédigée : une des langues du site.
+    langue: Mapped[str] = mapped_column(String(2))
+    # Facultatif. Nombre entier, dans la devise ci-dessous.
+    salaire: Mapped[int | None] = mapped_column()
+    # Copiée du pays de l'entreprise à la création (ISO 4217, ex. AOA).
+    devise: Mapped[str] = mapped_column(String(3))
+    statut: Mapped[str] = mapped_column(String(10), default=OFFRE_OUVERTE)
+    cree_le: Mapped[datetime] = mapped_column(default=_maintenant)
+
+    company: Mapped[Company] = relationship(back_populates="offres")
+    candidats: Mapped[list["Candidate"]] = relationship(back_populates="offre")
+
+    @validates("titre", "description")
+    def _verifier_texte(self, cle, valeur):
+        valeur = (valeur or "").strip()
+        if not valeur:
+            raise ValueError(f"Le champ {cle} est obligatoire.")
+        return valeur
+
+    @validates("langue")
+    def _verifier_langue(self, cle, valeur):
+        if valeur not in LANGUES:
+            raise ValueError(f"Langue invalide : {valeur!r} (attendu : {', '.join(LANGUES)})")
+        return valeur
+
+    @validates("salaire")
+    def _verifier_salaire(self, cle, valeur):
+        if valeur is not None and valeur <= 0:
+            raise ValueError("Le salaire doit être un nombre positif.")
+        return valeur
+
+    @validates("devise")
+    def _verifier_devise(self, cle, valeur):
+        if not re.fullmatch(r"[A-Z]{3}", valeur or ""):
+            raise ValueError(f"Devise invalide : {valeur!r} (3 lettres majuscules, ex. AOA)")
+        return valeur
+
+    @validates("statut")
+    def _verifier_statut(self, cle, valeur):
+        if valeur not in STATUTS_OFFRE:
+            raise ValueError(f"Statut invalide : {valeur!r} (attendu : {', '.join(STATUTS_OFFRE)})")
+        return valeur
+
+    @property
+    def est_ouverte(self):
+        return self.statut == OFFRE_OUVERTE
+
+    def __repr__(self):
+        return f"<JobOffer {self.id} {self.titre!r} ({self.statut}, entreprise {self.company_id})>"
+
+
+CANDIDAT_RECU = "recu"
+# Ordre habituel : reçu -> présélectionné -> entretien -> retenu ou refusé.
+# Chaque statut a son libellé dans les traductions : « candidats_status_<statut> ».
+# C'est toujours une personne de l'entreprise qui choisit le statut.
+STATUTS_CANDIDAT = (CANDIDAT_RECU, "preselectionne", "entretien", "retenu", "refuse")
+
+LONGUEUR_MAX_NOM_CANDIDAT = 200
+
+# Version du texte de consentement (clé « candidature_consent_text » des traductions).
+# À augmenter à CHAQUE modification de ce texte : on saura ainsi quel texte
+# chaque candidat a accepté.
+VERSION_CONSENTEMENT = "1"
+
+
+class Candidate(db.Model):
+    """Une candidature envoyée depuis la page publique d'une offre.
+
+    Données personnelles : le candidat appartient à une offre, donc à une seule
+    entreprise. Le CV n'est pas dans la base : seul le nom aléatoire du fichier
+    (dans DOSSIER_CV, voir app/cv.py) y est gardé.
+
+    Pour lire ou modifier des candidats depuis une page, passez toujours par
+    _candidats_de_mon_entreprise() (app/espace/routes.py).
+    """
+
+    __tablename__ = "candidates"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_offer_id: Mapped[int] = mapped_column(ForeignKey("job_offers.id"))
+    nom: Mapped[str] = mapped_column(String(LONGUEUR_MAX_NOM_CANDIDAT))
+    email: Mapped[str] = mapped_column(String(LONGUEUR_MAX_EMAIL))
+    # Nom aléatoire donné par le serveur (ex. 3f9a…c1.pdf), jamais celui du candidat.
+    cv_fichier: Mapped[str] = mapped_column(String(40), unique=True)
+    statut: Mapped[str] = mapped_column(String(20), default=CANDIDAT_RECU)
+    # Preuve du consentement : quand, quelle version du texte, dans quelle langue.
+    # Pas de valeur par défaut : la route doit les remplir elle-même.
+    consentement_le: Mapped[datetime] = mapped_column()
+    consentement_version: Mapped[str] = mapped_column(String(20))
+    consentement_langue: Mapped[str] = mapped_column(String(2))
+    cree_le: Mapped[datetime] = mapped_column(default=_maintenant)
+
+    offre: Mapped[JobOffer] = relationship(back_populates="candidats")
+    # Dernière analyse du CV (étape 14). cascade : supprimer le candidat supprime
+    # aussi son analyse (elle contient des données personnelles tirées du CV).
+    analyse: Mapped["CvAnalysis | None"] = relationship(
+        back_populates="candidat", cascade="all, delete-orphan"
+    )
+
+    @validates("nom")
+    def _verifier_nom(self, cle, valeur):
+        valeur = (valeur or "").strip()
+        if not valeur:
+            raise ValueError("Le nom du candidat est obligatoire.")
+        return valeur
+
+    @validates("email")
+    def _verifier_email(self, cle, valeur):
+        valeur = (valeur or "").strip().lower()
+        if not MOTIF_EMAIL.fullmatch(valeur):
+            raise ValueError(f"Adresse e-mail invalide : {valeur!r}")
+        return valeur
+
+    @validates("statut")
+    def _verifier_statut(self, cle, valeur):
+        if valeur not in STATUTS_CANDIDAT:
+            raise ValueError(f"Statut invalide : {valeur!r}")
+        return valeur
+
+    @validates("consentement_version")
+    def _verifier_version(self, cle, valeur):
+        if not valeur:
+            raise ValueError("La version du texte de consentement est obligatoire.")
+        return valeur
+
+    @validates("consentement_langue")
+    def _verifier_langue(self, cle, valeur):
+        if valeur not in LANGUES:
+            raise ValueError(f"Langue invalide : {valeur!r}")
+        return valeur
+
+    def __repr__(self):
+        # Ni nom ni e-mail : ce sont des données personnelles, elles n'ont rien à faire dans les logs.
+        return f"<Candidate {self.id} (offre {self.job_offer_id}, {self.statut})>"
+
+
+MODES_ANALYSE = ("ia", "demo")
+
+
+class CvAnalysis(db.Model):
+    """Analyse du CV d'un candidat : un résumé, les points qui correspondent à l'offre
+    et les points qui manquent. Une seule par candidat (la dernière).
+
+    C'est une AIDE à la lecture : elle ne contient ni note, ni classement, ni
+    décision, et ne modifie jamais le statut du candidat.
+    """
+
+    __tablename__ = "cv_analyses"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    candidate_id: Mapped[int] = mapped_column(ForeignKey("candidates.id"), unique=True)
+    resume: Mapped[str] = mapped_column(Text)
+    # Listes de phrases courtes, enregistrées en JSON.
+    points_correspondants: Mapped[list] = mapped_column(JSON)
+    points_manquants: Mapped[list] = mapped_column(JSON)
+    # "ia" (résumé par l'IA) ou "demo" (mode démo, sans IA) : toujours affiché.
+    mode: Mapped[str] = mapped_column(String(10))
+    # Langue de l'analyse (celle de l'offre).
+    langue: Mapped[str] = mapped_column(String(2))
+    genere_le: Mapped[datetime] = mapped_column(default=_maintenant)
+
+    candidat: Mapped[Candidate] = relationship(back_populates="analyse")
+
+    @validates("mode")
+    def _verifier_mode(self, cle, valeur):
+        if valeur not in MODES_ANALYSE:
+            raise ValueError(f"Mode d'analyse invalide : {valeur!r}")
+        return valeur
+
+    @validates("langue")
+    def _verifier_langue(self, cle, valeur):
+        if valeur not in LANGUES:
+            raise ValueError(f"Langue invalide : {valeur!r}")
+        return valeur
+
+    def __repr__(self):
+        # Pas de contenu : il vient du CV (données personnelles).
+        return f"<CvAnalysis candidat {self.candidate_id} ({self.mode})>"
+
+
+# Pays ajoutés par « flask init-db ». Uniquement l'Angola pour l'instant.
+PAYS_INITIAUX = [
+    {"code": "AO", "langue_par_defaut": "pt", "devise": "AOA"},
+]
+
+
+def ajouter_pays_initiaux():
+    """Ajoute les pays de PAYS_INITIAUX qui ne sont pas encore dans la base.
+
+    On peut relancer cette fonction sans risque : un pays déjà présent
+    n'est pas ajouté une deuxième fois. Renvoie la liste des codes ajoutés.
+    """
+    ajoutes = []
+    for donnees in PAYS_INITIAUX:
+        deja_la = db.session.execute(
+            db.select(Country).filter_by(code=donnees["code"])
+        ).scalar_one_or_none()
+        if deja_la is None:
+            db.session.add(Country(**donnees))
+            ajoutes.append(donnees["code"])
+    db.session.commit()
+    return ajoutes

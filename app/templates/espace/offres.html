@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
+{# Liste des offres de l'entreprise du compte connecté (filtrée dans routes.py). #}
+{% set robots = "noindex, nofollow" %}
+
+{% block title %}{{ t('meta_title_offers') }}{% endblock %}
+
+{% block content %}
+<section aria-labelledby="offers-title" class="espace">
+<div class="container">
+{% set tableau_de_bord = url_for('espace.tableau_de_bord') %}
+{{ nav.fil([
+  (t('nav_home'), url_for('vitrine.accueil', lang=lang)),
+  (t('espace_dashboard_title'), tableau_de_bord),
+  (t('offres_title'), None),
+], tableau_de_bord, t('espace_back_to_dashboard')) }}
+
+<div class="espace-head">
+<div>
+<h1 id="offers-title">{{ t('offres_title') }}</h1>
+<p class="espace-intro">{{ t('offres_intro') }}</p>
+</div>
+<a class="btn btn--primary" href="{{ url_for('espace.creer_offre') }}">{{ t('offres_new') }}</a>
+</div>
+
+{{ nav.messages_flash() }}
+
+<div class="card">
+{% if offres %}
+<table class="table table--stack">
+<thead>
+<tr><th scope="col">{{ t('offres_col_title') }}</th><th scope="col">{{ t('offres_col_status') }}</th><th scope="col">{{ t('offres_col_created') }}</th></tr>
+</thead>
+<tbody>
+{% for offre in offres %}
+<tr>
+<td data-label="{{ t('offres_col_title') }}"><a href="{{ url_for('espace.voir_offre', id_offre=offre.id) }}">{{ offre.titre }}</a></td>
+<td data-label="{{ t('offres_col_status') }}"><span class="badge badge--{{ offre.statut }}">{{ t('offres_status_' ~ offre.statut) }}</span></td>
+<td data-label="{{ t('offres_col_created') }}">{{ offre.cree_le.strftime('%Y-%m-%d') }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+<div class="empty-state">
+<p>{{ t('offres_none') }}</p>
+<a class="btn btn--primary" href="{{ url_for('espace.creer_offre') }}">{{ t('offres_new') }}</a>
+</div>
+{% endif %}
+</div>
+</div>
+</section>
+{% endblock %}

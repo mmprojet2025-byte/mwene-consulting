@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
+{# Espace privé : pas d'indexation, donc ni canonical ni hreflang (voir base.html). #}
+{% set robots = "noindex, nofollow" %}
+
+{% block title %}{{ t('meta_title_login') }}{% endblock %}
+
+{% block content %}
+<section aria-labelledby="login-title" class="espace espace--narrow">
+<div class="container">
+{% set accueil = url_for('vitrine.accueil', lang=lang) %}
+{{ nav.fil([(t('nav_home'), accueil), (t('espace_login_title'), None)], accueil, t('nav_home')) }}
+
+<div class="card">
+<h1 id="login-title" class="mb-0">{{ t('espace_login_title') }}</h1>
+<p class="espace-intro">{{ t('espace_login_intro') }}</p>
+<div class="mt-24">
+{# Messages « flash » : ce sont des clés de traduction (ex. après la déconnexion). #}
+{{ nav.messages_flash() }}
+
+{% if echec %}
+{# Message neutre : on ne dit pas si c'est l'e-mail ou le mot de passe qui est faux. #}
+{{ nav.erreurs(['espace_login_error']) }}
+{% endif %}
+
+<form action="{{ url_for('espace.connexion') }}" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<div class="form-group">
+<label class="form-label" for="email">{{ t('espace_email_label') }}</label>
+<input autocomplete="username" class="form-control" id="email" name="email" required="" type="email" value="{{ email }}"/>
+</div>
+<div class="form-group">
+<label class="form-label" for="mot_de_passe">{{ t('espace_password_label') }}</label>
+<input autocomplete="current-password" class="form-control" id="mot_de_passe" name="mot_de_passe" required="" type="password"/>
+</div>
+<button class="btn btn--primary" type="submit">{{ t('espace_login_submit') }}</button>
+</form>
+</div>
+</div>
+</div>
+</section>
+{% endblock %}

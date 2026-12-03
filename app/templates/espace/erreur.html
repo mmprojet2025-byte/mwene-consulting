@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{# Page d'erreur de l'Espace Recrutement : 403 (réservé aux admins, ou aux comptes
+   d'entreprise via entreprise_requise), 429 (trop de tentatives), 413 (envoi trop
+   gros) et 400 (jeton CSRF).
+   cle_titre et cle_texte sont des clés de traduction données par create_app().
+   Lien de retour : vers la connexion, sauf si endpoint_retour (ou une adresse
+   toute faite, url_retour) et cle_retour sont précisés. Sur la page publique d'une
+   offre, create_app() donne url_retour = l'offre (413, 429, CSRF). #}
+{% set endpoint_retour = endpoint_retour | default('espace.connexion') %}
+{% set url_retour = url_retour | default(url_for(endpoint_retour, lang=lang)) %}
+{% set cle_retour = cle_retour | default('espace_back_to_login') %}
+{% set robots = "noindex, nofollow" %}
+
+{% block title %}{{ t(cle_titre) }} — Mwene Consulting{% endblock %}
+
+{% block content %}
+<section aria-labelledby="error-title" class="espace espace--narrow">
+<div class="container">
+<div class="card card--center">
+<h1 id="error-title">{{ t(cle_titre) }}</h1>
+<p class="espace-intro">{{ t(cle_texte) }}</p>
+<a class="btn btn--primary mt-24" href="{{ url_retour }}">{{ t(cle_retour) }}</a>
+</div>
+</div>
+</section>
+{% endblock %}
