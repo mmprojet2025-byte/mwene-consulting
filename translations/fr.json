@@ -586,5 +586,17 @@
   "candidat_status_step": "Étape du recrutement",
   "candidat_status_hint": "C'est vous qui choisissez le statut : l'IA ne le change jamais.",
   "candidat_personal_title": "Données personnelles",
-  "courrier_none": "Aucun courrier envoyé."
+  "courrier_none": "Aucun courrier envoyé.",
+  "candidats_offer_details": "Détails de l'offre",
+  "candidats_columns_label": "Candidats par statut",
+  "candidats_columns_hint": "Pour changer le statut d'un candidat, ouvrez sa fiche.",
+  "candidats_columns_note": "Le statut est toujours choisi par une personne : l'IA ne déplace jamais un candidat.",
+  "candidats_column_recu": "Reçues",
+  "candidats_column_preselectionne": "Présélectionnés",
+  "candidats_column_entretien": "Entretien",
+  "candidats_column_retenu": "Retenus",
+  "candidats_column_refuse": "Refusés",
+  "candidats_column_empty": "Aucun candidat dans cette colonne pour l'instant.",
+  "candidats_card_interview": "Entretien le {date} à {heure}",
+  "candidats_card_refusal_sent": "Courrier de refus envoyé"
 }

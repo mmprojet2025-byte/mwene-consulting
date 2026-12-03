@@ -586,5 +586,17 @@
   "candidat_status_step": "Recruitment stage",
   "candidat_status_hint": "You choose the status: the AI never changes it.",
   "candidat_personal_title": "Personal data",
-  "courrier_none": "No letter sent."
+  "courrier_none": "No letter sent.",
+  "candidats_offer_details": "Offer details",
+  "candidats_columns_label": "Candidates by status",
+  "candidats_columns_hint": "To change a candidate's status, open their page.",
+  "candidats_columns_note": "The status is always chosen by a person: the AI never moves a candidate.",
+  "candidats_column_recu": "Received",
+  "candidats_column_preselectionne": "Shortlisted",
+  "candidats_column_entretien": "Interview",
+  "candidats_column_retenu": "Hired",
+  "candidats_column_refuse": "Rejected",
+  "candidats_column_empty": "No candidate in this column yet.",
+  "candidats_card_interview": "Interview on {date} at {heure}",
+  "candidats_card_refusal_sent": "Rejection letter sent"
 }

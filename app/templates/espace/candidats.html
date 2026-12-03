@@ -1,6 +1,9 @@
 {% extends "espace/_app.html" %}
 {% import "espace/_navigation.html" as nav with context %}
-{# Candidats d'une offre de l'entreprise du compte connecté (filtrés dans routes.py). #}
+{# Candidats d'une offre de l'entreprise du compte connecté (filtrés dans routes.py),
+   en colonnes par statut (maquette docs/maquettes-v3/Candidats.dc.html).
+   Pas de glisser-déposer : on change le statut depuis la fiche du candidat. Sur
+   téléphone, les colonnes défilent horizontalement. #}
 {% set robots = "noindex, nofollow" %}
 
 {% block title %}{{ t('candidats_title') }} — {{ offre.titre }} — Mwene Consulting{% endblock %}
@@ -10,54 +13,79 @@
 <div class="container">
 {% set detail = url_for('espace.voir_offre', id_offre=offre.id) %}
 {{ nav.fil([
-  (t('nav_home'), url_for('vitrine.accueil', lang=lang)),
   (t('espace_dashboard_title'), url_for('espace.tableau_de_bord')),
   (t('offres_title'), url_for('espace.offres')),
-  (offre.titre, detail),
-  (t('candidats_title'), None),
+  (offre.titre, None),
 ], detail, t('offres_back_to_offer')) }}
 
 <div class="espace-head">
 <div>
-<h1 id="candidates-title">{{ t('candidats_title') }}</h1>
-<p class="espace-intro">{{ offre.titre }}</p>
+<div class="espace-head__title">
+<h1 id="candidates-title"><span lang="{{ offre.langue }}">{{ offre.titre }}</span></h1>
+<span class="badge badge--{{ offre.statut }}">{{ t('offres_status_' ~ offre.statut) }}</span>
+</div>
+<p class="espace-intro">{{ t('candidats_count') | replace('{n}', candidats | length | string) }} · {{ t('offres_col_created') }} {{ offre.cree_le | date_texte('date_format_short') }}</p>
+</div>
+<div class="espace-actions">
+<a class="btn btn--outline" href="{{ detail }}">{{ t('candidats_offer_details') }}</a>
+<a class="btn btn--outline" href="{{ url_for('espace.modifier_offre', id_offre=offre.id) }}">{{ t('offres_edit') }}</a>
 </div>
 </div>
 
 {{ nav.messages_flash() }}
 
-<div class="card">
+{% if offre.est_ouverte %}
+{# Lien public de l'offre (langue de l'offre, identifiant aléatoire), avec bouton « Copier ». #}
+<div class="card espace-partage-ligne">
+{{ nav.lien_a_copier(url_for('candidature.voir_offre', lang=offre.langue, identifiant=offre.identifiant_public, _external=True), 'lien-public-candidats', t('offres_public_link_title')) }}
+</div>
+{% endif %}
+
 {% if candidats %}
-<table class="table table--stack">
-<thead>
-<tr><th scope="col">{{ t('candidats_col_name') }}</th><th scope="col">{{ t('candidats_col_email') }}</th><th scope="col">{{ t('candidats_col_status') }}</th><th scope="col">{{ t('candidats_col_received') }}</th></tr>
-</thead>
-<tbody>
-{% for candidat in candidats %}
-<tr>
-<td data-label="{{ t('candidats_col_name') }}"><a href="{{ url_for('espace.voir_candidat', id_candidat=candidat.id) }}">{{ candidat.nom }}</a></td>
-<td data-label="{{ t('candidats_col_email') }}">{{ candidat.email }}</td>
-<td data-label="{{ t('candidats_col_status') }}"><span class="badge badge--{{ candidat.statut }}">{{ t('candidats_status_' ~ candidat.statut) }}</span></td>
-<td data-label="{{ t('candidats_col_received') }}">{{ candidat.cree_le | heure_locale('%Y-%m-%d') }}</td>
-</tr>
+<p class="form-hint" id="columns-hint">{{ t('candidats_columns_hint') }}</p>
+{# Zone qui défile horizontalement sur petit écran : focusable au clavier (tabindex)
+   et nommée (role="region"), pour qu'on puisse la faire défiler sans souris. #}
+<div aria-describedby="columns-hint" aria-label="{{ t('candidats_columns_label') }}" class="colonnes-statut" role="region" tabindex="0">
+{% for statut, liste in colonnes %}
+<section aria-labelledby="colonne-{{ statut }}" class="colonne-statut colonne-statut--{{ statut }}">
+<h2 class="colonne-statut__titre" id="colonne-{{ statut }}"><span>{{ nav.symbole_statut(statut) }} {{ t('candidats_column_' ~ statut) }}</span> <span class="colonne-statut__nombre">{{ liste | length }}</span></h2>
+{% if liste %}
+<ul class="colonne-statut__cartes">
+{% for candidat in liste %}
+{% set entretien = prochains_entretiens.get(candidat.id) %}
+<li>
+<a class="carte-candidat" href="{{ url_for('espace.voir_candidat', id_candidat=candidat.id) }}">
+<span class="carte-candidat__nom">{{ candidat.nom }}</span>
+<span class="carte-candidat__detail">{{ t('candidat_received') | replace('{date}', candidat.cree_le | date_relative) }} · <abbr title="{{ t('language_' ~ candidat.consentement_langue) }}">{{ candidat.consentement_langue | upper }}</abbr></span>
+{% if entretien %}
+<span class="carte-candidat__info">{{ t('candidats_card_interview') | replace('{date}', entretien.debut | date_texte('date_format_short')) | replace('{heure}', entretien.debut | heure_locale('%H:%M')) }}</span>
+{% endif %}
+{% if candidat.courriers | selectattr('type', 'equalto', 'refus') | list %}
+<span class="carte-candidat__info">{{ t('candidats_card_refusal_sent') }}</span>
+{% endif %}
+</a>
+</li>
 {% endfor %}
-</tbody>
-</table>
+</ul>
 {% else %}
-<div class="empty-state">
+<p class="colonne-statut__vide">{{ t('candidats_column_empty') }}</p>
+{% endif %}
+</section>
+{% endfor %}
+</div>
+<p class="form-hint mt-16">{{ t('candidats_columns_note') }}</p>
+{% else %}
+<div class="card empty-state">
 <p>{{ t('candidats_none') }}</p>
 {% if offre.est_ouverte %}
-{# Liste vide qui guide : le lien public à partager pour recevoir des candidatures. #}
-{% set lien_public = url_for('candidature.voir_offre', lang=offre.langue, identifiant=offre.identifiant_public, _external=True) %}
+{# Liste vide qui guide : le lien public (ci-dessus) à partager pour recevoir des candidatures. #}
 <p class="form-hint">{{ t('candidats_none_share') }}</p>
-<p class="espace-link"><a href="{{ lien_public }}" rel="noopener" target="_blank">{{ lien_public }}</a></p>
 {% else %}
 <p class="form-hint">{{ t('candidats_none_closed') }}</p>
-<a class="btn btn--outline" href="{{ url_for('espace.voir_offre', id_offre=offre.id) }}">{{ t('offres_back_to_offer') }}</a>
+<a class="btn btn--outline" href="{{ detail }}">{{ t('offres_back_to_offer') }}</a>
 {% endif %}
 </div>
 {% endif %}
-</div>
 </div>
 </section>
 {% endblock %}

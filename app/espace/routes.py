@@ -1101,7 +1101,25 @@ def candidats(id_offre):
         .where(Candidate.job_offer_id == offre.id)
         .order_by(Candidate.cree_le.desc(), Candidate.id.desc())
     ).scalars().all()
-    return render_template("espace/candidats.html", offre=offre, candidats=liste, page="espace")
+    # Une colonne par statut, dans l'ordre de STATUTS_CANDIDAT (maquette Candidats.dc.html).
+    # Pas de glisser-déposer : le statut se change sur la fiche du candidat (POST + CSRF).
+    colonnes = [(statut, [c for c in liste if c.statut == statut]) for statut in STATUTS_CANDIDAT]
+    # Prochain entretien prévu de chaque candidat (le plus proche dans le futur).
+    prochains = {}
+    for entretien in db.session.execute(
+        _entretiens_de_mon_entreprise()
+        .where(
+            Candidate.job_offer_id == offre.id,
+            Interview.statut == ENTRETIEN_PREVU,
+            Interview.debut >= maintenant_utc().replace(tzinfo=None),
+        )
+        .order_by(Interview.debut.asc(), Interview.id.asc())
+    ).scalars():
+        prochains.setdefault(entretien.candidate_id, entretien)
+    return render_template(
+        "espace/candidats.html", offre=offre, candidats=liste, colonnes=colonnes,
+        prochains_entretiens=prochains, page="espace",
+    )
 
 
 @espace.route("/candidats/<int:id_candidat>")

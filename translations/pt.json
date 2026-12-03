@@ -586,5 +586,17 @@
   "candidat_status_step": "Etapa do recrutamento",
   "candidat_status_hint": "É você quem escolhe o estado: a IA nunca o altera.",
   "candidat_personal_title": "Dados pessoais",
-  "courrier_none": "Nenhuma carta enviada."
+  "courrier_none": "Nenhuma carta enviada.",
+  "candidats_offer_details": "Detalhes da oferta",
+  "candidats_columns_label": "Candidatos por estado",
+  "candidats_columns_hint": "Para alterar o estado de um candidato, abra a sua ficha.",
+  "candidats_columns_note": "O estado é sempre escolhido por uma pessoa: a IA nunca move um candidato.",
+  "candidats_column_recu": "Recebidas",
+  "candidats_column_preselectionne": "Pré-selecionados",
+  "candidats_column_entretien": "Entrevista",
+  "candidats_column_retenu": "Selecionados",
+  "candidats_column_refuse": "Recusados",
+  "candidats_column_empty": "Nenhum candidato nesta coluna por enquanto.",
+  "candidats_card_interview": "Entrevista a {date} às {heure}",
+  "candidats_card_refusal_sent": "Carta de recusa enviada"
 }

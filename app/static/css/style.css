@@ -1336,6 +1336,42 @@ body.espace-app > main { grid-column: 2; min-width: 0; }
 .fiche-details dd { margin-bottom: 8px; overflow-wrap: anywhere; }
 .fiche-suppression { margin-top: 24px; border-color: rgba(192,57,43,0.3); }
 
+/* Candidats d'une offre en colonnes par statut (maquette Candidats.dc.html).
+   Pas de glisser-déposer. La zone défile horizontalement quand elle est trop large. */
+.espace-partage-ligne { padding: 18px 22px; }
+.espace-partage-ligne .espace-copie__ligne { max-width: 720px; }
+.colonnes-statut {
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+.colonnes-statut:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; border-radius: var(--radius-lg); }
+.colonnes-statut > * { scroll-snap-align: start; }
+.colonnes-statut { display: grid; grid-template-columns: repeat(5, minmax(170px, 1fr)); gap: 14px; }
+.colonne-statut { border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.colonne-statut--recu           { background: rgba(92,24,40,0.07); }
+.colonne-statut--preselectionne { background: rgba(196,150,96,0.16); }
+.colonne-statut--entretien      { background: rgba(196,150,96,0.26); }
+.colonne-statut--retenu         { background: rgba(30,132,73,0.10); }
+.colonne-statut--refuse         { background: rgba(192,57,43,0.08); }
+.colonne-statut__titre { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 4px; font-family: var(--font-body); font-size: 0.92rem; color: var(--text); }
+.colonne-statut__nombre { background: var(--white); border-radius: 99px; min-width: 28px; padding: 2px 8px; text-align: center; font-size: 0.85rem; }
+.colonne-statut__cartes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.carte-candidat {
+  display: flex; flex-direction: column; gap: 4px;
+  min-height: 44px; padding: 14px;
+  background: var(--white); border: 1px solid var(--gray-mid); border-radius: 10px;
+  color: var(--text); text-decoration: none;
+  transition: box-shadow var(--transition), transform var(--transition);
+}
+.carte-candidat:hover { text-decoration: none; box-shadow: var(--shadow); transform: translateY(-1px); }
+.carte-candidat__nom { font-weight: 600; color: var(--primaire); overflow-wrap: anywhere; }
+.carte-candidat__detail { font-size: 0.82rem; color: var(--text-light); }
+.carte-candidat__detail abbr { text-decoration: none; }
+.carte-candidat__info { font-size: 0.8rem; font-weight: 600; color: var(--accent-texte); }
+.colonne-statut__vide { margin: 0; padding: 14px; border: 1px dashed var(--gray); border-radius: 10px; font-size: 0.85rem; color: var(--text-light); background: rgba(255,255,255,0.5); }
+
 @media (max-width: 900px) {
   body.espace-app { display: block; padding-bottom: 84px; }
   .espace-menu {
@@ -1398,6 +1434,7 @@ body.espace-app > main { grid-column: 2; min-width: 0; }
 }
 @media (max-width: 640px) {
   .analyse-points { grid-template-columns: 1fr; }
+  .colonnes-statut { grid-template-columns: repeat(5, minmax(240px, 82vw)); }
   .fiche-avatar { width: 48px; height: 48px; font-size: 1rem; }
   .fiche-entete__identite { flex-direction: column; align-items: flex-start; gap: 10px; }
   .fiche-entete__actions, .fiche-entete__actions .btn { width: 100%; }

@@ -190,8 +190,9 @@ def test_liste_des_candidats(client, donnees, lang):
     html = reponse.get_data(as_text=True)
     assert reponse.status_code == 200
     assert "Ana Candidata" in html
-    assert "ana@exemple.test" in html
-    assert texte("candidats_status_recu", lang) in html
+    # Colonnes par statut : l'e-mail n'est que sur la fiche (moins de données affichées).
+    assert "ana@exemple.test" not in html
+    assert texte("candidats_column_recu", lang) in html
     assert '<meta content="noindex, nofollow" name="robots"/>' in html
 
 

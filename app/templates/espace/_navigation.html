@@ -58,9 +58,13 @@
 {# Badge du statut d'un candidat : un symbole ET un libellé traduit, jamais la couleur
    seule (● reçue, ◆ présélectionné, ▲ entretien, ✓ retenu, ✕ refusé). Le symbole est
    décoratif (aria-hidden) : le lecteur d'écran lit le libellé. #}
-{% macro badge_statut(statut) -%}
+{% macro symbole_statut(statut) -%}
 {%- set symboles = {'recu': '●', 'preselectionne': '◆', 'entretien': '▲', 'retenu': '✓', 'refuse': '✕'} -%}
-<span class="badge badge--{{ statut }}"><span aria-hidden="true" class="badge__symbole">{{ symboles.get(statut, '●') }}</span> {{ t('candidats_status_' ~ statut) }}</span>
+<span aria-hidden="true" class="badge__symbole">{{ symboles.get(statut, '●') }}</span>
+{%- endmacro %}
+
+{% macro badge_statut(statut) -%}
+<span class="badge badge--{{ statut }}">{{ symbole_statut(statut) }} {{ t('candidats_status_' ~ statut) }}</span>
 {%- endmacro %}
 
 {# Adresse publique d'une offre, à copier : un champ en lecture seule (utilisable sans
