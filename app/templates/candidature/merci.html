@@ -10,6 +10,14 @@
 <div class="card card--center">
 <h1 id="thanks-title">{{ t('candidature_thanks_title') }}</h1>
 <p class="espace-intro">{{ t('candidature_thanks_text') }}</p>
+{% if lien_suivi %}
+{# Lien secret de suivi : affiché une seule fois, et aussi envoyé par e-mail. #}
+<div class="alert alert--info mt-24" role="note">
+<p>{{ t('suivi_link_intro') }}</p>
+<p class="espace-link"><a href="{{ lien_suivi }}" rel="noreferrer">{{ lien_suivi }}</a></p>
+<p>{{ t('suivi_keep_secret') }}</p>
+</div>
+{% endif %}
 <a class="btn btn--primary mt-24" href="{{ url_for('candidature.voir_offre', identifiant=offre.identifiant_public) }}">{{ t('candidature_back_to_offer') }}</a>
 </div>
 </div>

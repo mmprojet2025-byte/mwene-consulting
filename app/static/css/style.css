@@ -1031,6 +1031,10 @@ main:focus { outline: none; }
 .espace-interview--annule .badge { text-decoration: none; }
 .badge--entretien-prevu  { background: rgba(30,132,73,0.12); color: var(--success); }
 .badge--entretien-annule { background: var(--gray-mid); color: var(--text-light); }
+/* Statut simplifié montré au candidat (page de suivi) */
+.badge--suivi-recue    { background: rgba(27,79,114,0.10); color: var(--blue); }
+.badge--suivi-en_cours { background: rgba(212,172,13,0.18); color: #7D6608; }
+.badge--suivi-terminee { background: var(--gray-mid); color: var(--text); }
 
 /* Bouton d'une action destructive (suppression) */
 .btn--danger { color: var(--error); border-color: var(--error); }

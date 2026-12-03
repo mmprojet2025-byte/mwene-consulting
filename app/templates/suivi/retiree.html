@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{# Confirmation : la candidature a été retirée (tout a été supprimé). #}
+{% set robots = "noindex, nofollow" %}
+
+{% block title %}{{ t('suivi_withdrawn_title') }} — Mwene Consulting{% endblock %}
+
+{% block content %}
+<section aria-labelledby="withdrawn-title" class="espace espace--narrow">
+<div class="container">
+<div class="card card--center" role="status">
+<h1 id="withdrawn-title">{{ t('suivi_withdrawn_title') }}</h1>
+<p class="espace-intro">{{ t('suivi_withdrawn_text') }}</p>
+<a class="btn btn--primary mt-24" href="{{ url_for('vitrine.accueil') }}">{{ t('nav_home') }}</a>
+</div>
+</div>
+</section>
+{% endblock %}

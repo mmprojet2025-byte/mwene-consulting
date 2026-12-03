@@ -43,13 +43,14 @@ def _courriel(destinataire, cle, langue, valeurs):
     )
 
 
-def notifier_candidature(candidat):
+def notifier_candidature(candidat, lien_suivi):
     """À appeler après le commit de la candidature. Ne lève jamais d'erreur
-    d'envoi (voir envoyer_email) : la candidature reste enregistrée."""
+    d'envoi (voir envoyer_email) : la candidature reste enregistrée.
+    lien_suivi : lien secret de suivi (étape 9), envoyé au seul candidat."""
     offre = candidat.offre
     entreprise = offre.company
     _courriel(candidat.email, "email_confirmation", candidat.consentement_langue,
-              {"offre": offre.titre, "entreprise": entreprise.nom})
+              {"offre": offre.titre, "entreprise": entreprise.nom, "lien": lien_suivi})
 
     for compte in entreprise.users:
         if not compte.is_active:

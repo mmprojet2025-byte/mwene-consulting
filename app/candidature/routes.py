@@ -8,12 +8,13 @@ numérique, qu'on pourrait deviner.
 
 from datetime import datetime, timezone
 
-from flask import Blueprint, abort, g, redirect, render_template, request, url_for
+from flask import Blueprint, abort, g, redirect, make_response, render_template, request, session, url_for
 
 from app.conservation import texte_consentement
 from app.cv import TAILLE_MAX_CV_MO, enregistrer_cv, lire_cv, supprimer_cv
 from app.i18n import brancher_langue
 from app.notifications import notifier_candidature
+from app.suivi.jeton import nouveau_jeton_suivi
 from app.models import (
     LONGUEUR_MAX_EMAIL,
     LONGUEUR_MAX_NOM_CANDIDAT,
@@ -95,6 +96,8 @@ def voir_offre(identifiant):
         return _afficher(offre, saisie={"nom": nom, "email": email}, erreurs=erreurs, statut=400)
 
     nom_fichier = enregistrer_cv(contenu)
+    # Lien de suivi : seule l'empreinte du jeton est enregistrée.
+    jeton_suivi, empreinte_suivi = nouveau_jeton_suivi()
     try:
         candidat = Candidate(
             offre=offre,
@@ -106,6 +109,7 @@ def voir_offre(identifiant):
             consentement_langue=g.lang,
             # Durée annoncée dans le texte accepté (vide si pas encore fixée).
             consentement_conservation_mois=offre.company.country.duree_conservation_mois,
+            suivi_empreinte=empreinte_suivi,
         )
         db.session.add(candidat)
         db.session.commit()
@@ -117,7 +121,10 @@ def voir_offre(identifiant):
 
     # E-mails (confirmation au candidat, alerte à l'entreprise) : après le commit,
     # en arrière-plan, et un échec d'envoi n'annule jamais la candidature.
-    notifier_candidature(candidat)
+    lien_suivi = url_for("suivi.voir", lang=g.lang, jeton=jeton_suivi, _external=True)
+    notifier_candidature(candidat, lien_suivi)
+    # Montré une seule fois sur la page « merci » (puis retiré de la session).
+    session["lien_suivi"] = lien_suivi
 
     # Redirection après POST : un rafraîchissement de la page ne renvoie pas le CV.
     return redirect(url_for("candidature.merci", identifiant=offre.identifiant_public))
@@ -126,4 +133,8 @@ def voir_offre(identifiant):
 @candidature.route("/<identifiant>/merci")
 def merci(identifiant):
     offre = _offre_publique_ou_404(identifiant)
-    return render_template("candidature/merci.html", offre=offre)
+    reponse = make_response(render_template("candidature/merci.html", offre=offre, lien_suivi=session.pop("lien_suivi", None)))
+    # Le lien de suivi est secret : la page n'est ni gardée en cache, ni citée ailleurs.
+    reponse.headers["Cache-Control"] = "no-store"
+    reponse.headers["Referrer-Policy"] = "no-referrer"
+    return reponse

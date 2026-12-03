@@ -385,6 +385,10 @@ class Candidate(db.Model):
     email: Mapped[str] = mapped_column(String(LONGUEUR_MAX_EMAIL))
     # Nom aléatoire donné par le serveur (ex. 3f9a…c1.pdf), jamais celui du candidat.
     cv_fichier: Mapped[str] = mapped_column(String(40), unique=True)
+    # Suivi par le candidat (étape 9 de la v3) : empreinte SHA-256 du jeton secret
+    # de son lien /<lang>/suivi/<jeton>. Le jeton lui-même n'est jamais enregistré.
+    # Vide pour les candidatures envoyées avant la v3.
+    suivi_empreinte: Mapped[str | None] = mapped_column(String(64), unique=True)
     statut: Mapped[str] = mapped_column(String(20), default=CANDIDAT_RECU)
     # Preuve du consentement : quand, quelle version du texte, dans quelle langue.
     # Pas de valeur par défaut : la route doit les remplir elle-même.

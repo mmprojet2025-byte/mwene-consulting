@@ -291,6 +291,7 @@ def create_app(config_class=DevelopmentConfig):
     limiter.init_app(app)
 
     from app.candidature.routes import candidature
+    from app.suivi.routes import suivi
     from app.espace.routes import espace
     from app.seo import seo
     from app.vitrine.routes import vitrine
@@ -298,6 +299,7 @@ def create_app(config_class=DevelopmentConfig):
     app.register_blueprint(vitrine)
     app.register_blueprint(espace)
     app.register_blueprint(candidature)
+    app.register_blueprint(suivi)
     app.register_blueprint(seo)
 
     @app.route("/")

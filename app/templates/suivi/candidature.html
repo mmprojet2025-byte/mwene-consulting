@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{# Page de suivi d'une candidature, ouverte avec le lien secret.
+   Statut simplifié seulement : jamais le statut interne, les notes ni l'analyse. #}
+{% set robots = "noindex, nofollow" %}
+{% set offre = candidat.offre %}
+
+{% block title %}{{ t('suivi_title') }} — Mwene Consulting{% endblock %}
+
+{% block content %}
+<section aria-labelledby="tracking-title" class="espace espace--narrow">
+<div class="container">
+<div class="card">
+<h1 id="tracking-title">{{ t('suivi_title') }}</h1>
+<dl class="espace-details mt-24">
+<dt>{{ t('suivi_offer_label') }}</dt>
+<dd lang="{{ offre.langue }}">{{ offre.titre }}</dd>
+<dt>{{ t('suivi_company_label') }}</dt>
+<dd>{{ offre.company.nom }}</dd>
+<dt>{{ t('suivi_sent_label') }}</dt>
+<dd>{{ envoye_le.strftime('%Y-%m-%d') }}</dd>
+<dt>{{ t('suivi_status_label') }}</dt>
+<dd><span class="badge badge--suivi-{{ statut_candidat }}">{{ t('suivi_status_' ~ statut_candidat) }}</span></dd>
+{% if entretien %}
+<dt>{{ t('suivi_interview_label') }}</dt>
+<dd>{{ debut_local.strftime('%Y-%m-%d %H:%M') }} ({{ fuseau }}) — {{ t('entretien_mode_' ~ entretien.mode) }}</dd>
+{% endif %}
+</dl>
+<p class="form-hint mt-24">{{ t('suivi_status_hint') }}</p>
+</div>
+
+<div class="card">
+<h2>{{ t('suivi_withdraw_title') }}</h2>
+<p class="form-hint">{{ t('suivi_withdraw_hint') }}</p>
+{# Droit à l'effacement : supprime la candidature, le CV et tout ce qui s'y rattache. #}
+<form action="{{ url_for('suivi.retirer', jeton=jeton) }}" data-confirm="{{ t('suivi_withdraw_confirm') }}" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<button class="btn btn--outline btn--danger" type="submit">{{ t('suivi_withdraw_button') }}</button>
+</form>
+</div>
+<p class="form-hint">{{ t('suivi_keep_secret') }}</p>
+</div>
+</section>
+{% endblock %}
