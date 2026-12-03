@@ -272,6 +272,7 @@ Le plan est dans [docs/PLAN-v3.md](docs/PLAN-v3.md), et les questions pour la pr
 - **Étape 4** : multi-pays. Page « Pays » de l'administration (code, langue, devise, fuseau horaire, durée de conservation des CV). Chaque entreprise a son **fuseau horaire** : les dates de l'Espace Recrutement sont affichées dans ce fuseau. La **durée de conservation** se fixe par pays : elle apparaît dans le texte de consentement (version 2) et la commande `flask --app app purger-cv` supprime les candidatures plus anciennes (avec `--simulation` pour compter sans supprimer). **Aucune durée n'est remplie** : tant que la propriétaire ne l'a pas fixée, rien n'est supprimé et le texte garde la mention provisoire. Migration `0004`.
 - **Étape 5** : finition de l'interface de l'Espace Recrutement. Tableau de bord avec chiffres clés (offres ouvertes, candidatures à examiner) et candidatures récentes ; listes vides qui guident (créer sa première offre, lien public à partager) ; accessibilité (lien « Aller au contenu », champs en erreur signalés aux lecteurs d'écran, focus sur les erreurs) ; boutons et champs plus grands sur téléphone. Aucune nouvelle bibliothèque, aucune migration.
 - **Étape 6** : e-mails automatiques. Après une candidature, le candidat reçoit une confirmation dans sa langue (sans aucun texte qu'il a saisi), et chaque compte actif de l'entreprise reçoit une alerte dans sa langue (choisie dans « Mon compte »), avec un lien vers la liste des candidats. Envoi réel par SMTP chiffré si `MAIL_SERVEUR` est défini (voir `.env.example`), sinon **mode démo** : l'e-mail s'affiche dans le terminal de `flask run`. Migration `0005`.
+- **Étape 7** : planification des entretiens sur la fiche d'un candidat. Date et heure saisies dans le fuseau de l'entreprise (refus d'une heure qui n'existe pas ou existe deux fois au changement d'heure, ou passée), e-mail au candidat dans sa langue avec l'heure et le fuseau, annulation avec e-mail. Le statut du candidat ne change pas tout seul. Migration `0006`.
 
 ### Textes de la v3 à faire valider
 
@@ -282,6 +283,7 @@ Tous les nouveaux textes de la v3 sont nouveaux dans les 3 langues (PT compris) 
 - **Étape 4** : clés `pays_*`, `conservation_*`, `fuseau_error_*`, `admin_error_timezone`, `admin_timezone_hint`, `candidats_retention_label`. Le **texte de consentement** (`candidature_consent_text`) contient maintenant `{duree}` à la place de la mention provisoire, qui est devenue la clé `conservation_placeholder`.
 - **Étape 5** : `skip_to_content`, `aria_main_nav`, `dashboard_*`, `offres_create_first`, `offres_none_hint`, `compte_tile_text`, `candidats_none_share`, `candidats_none_closed`. La clé `espace_dashboard_empty` a été retirée.
 - **Étape 6** : `email_confirmation_*`, `email_alerte_*` (textes des e-mails), `compte_language_*`, `compte_error_language`.
+- **Étape 7** : `entretien_*`, `email_entretien_*`, `email_entretien_annule_*`.
 
 ## Version 1
 
