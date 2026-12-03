@@ -38,6 +38,9 @@ from app.courriel import envoyer_email
 from app.i18n import LANGUES, brancher_langue, t
 from app.models import (
     LONGUEUR_MAX_DESCRIPTION,
+    LONGUEUR_MAX_EMAIL,
+    MOTIF_EMAIL,
+    OFFRE_OUVERTE,
     LONGUEUR_MAX_TITRE,
     LONGUEUR_MIN_MOT_DE_PASSE,
     OFFRE_FERMEE,
@@ -161,6 +164,17 @@ def mon_compte():
 # --- Mot de passe oublié -------------------------------------------------------------
 
 
+def _envoyer_lien_reinitialisation(compte):
+    """E-mail avec le lien de réinitialisation, dans la langue de la page."""
+    lien = url_for("espace.reinitialiser", jeton=creer_jeton_reinitialisation(compte), _external=True)
+    minutes = str(DUREE_LIEN_REINITIALISATION // 60)
+    envoyer_email(
+        compte.email,
+        t("email_reset_subject", g.lang),
+        t("email_reset_body", g.lang).replace("{lien}", lien).replace("{minutes}", minutes),
+    )
+
+
 def _cle_limite_email_vise():
     """Compteur par e-mail visé : on ne peut pas inonder une personne de liens."""
     return "oubli-" + request.form.get("email", "").strip().lower()[:254]
@@ -176,13 +190,7 @@ def mot_de_passe_oublie():
     email = request.form.get("email", "").strip().lower()
     compte = db.session.execute(db.select(User).filter_by(email=email)).scalar_one_or_none()
     if compte is not None and compte.is_active:
-        lien = url_for("espace.reinitialiser", jeton=creer_jeton_reinitialisation(compte), _external=True)
-        minutes = str(DUREE_LIEN_REINITIALISATION // 60)
-        envoyer_email(
-            compte.email,
-            t("email_reset_subject", g.lang),
-            t("email_reset_body", g.lang).replace("{lien}", lien).replace("{minutes}", minutes),
-        )
+        _envoyer_lien_reinitialisation(compte)
     # Toujours la même réponse : on ne révèle pas quels e-mails ont un compte.
     return render_template("espace/mot-de-passe-oublie.html", envoye=True, page="espace")
 
@@ -239,9 +247,13 @@ def _afficher_admin(erreurs_entreprise=(), erreurs_compte=(), saisie=None, statu
     """Page d'administration, avec les erreurs (clés de traduction) et la saisie à garder."""
     entreprises = db.session.execute(db.select(Company).order_by(Company.nom)).scalars().all()
     pays = db.session.execute(db.select(Country).order_by(Country.code)).scalars().all()
+    administrateurs = db.session.execute(
+        db.select(User).where(User.is_admin.is_(True)).order_by(User.email)
+    ).scalars().all()
     return render_template(
         "espace/admin.html",
         entreprises=entreprises,
+        administrateurs=administrateurs,
         pays=pays,
         erreurs_entreprise=erreurs_entreprise,
         erreurs_compte=erreurs_compte,
@@ -324,6 +336,173 @@ def creer_compte():
         )
     flash("admin_user_created", "succes")
     return redirect(url_for("espace.admin"))
+
+
+# --- Administration : modifier, désactiver, réactiver ------------------------------
+# On ne supprime ni entreprise ni compte : on les désactive (rien n'est effacé, et
+# les offres et candidatures restent rattachées). Un compte désactivé, ou d'une
+# entreprise désactivée, ne peut plus se connecter (User.is_active).
+
+
+def _entreprise_ou_404(id_entreprise):
+    entreprise = db.session.get(Company, id_entreprise)
+    if entreprise is None:
+        abort(404)
+    return entreprise
+
+
+def _compte_ou_404(id_compte):
+    compte = db.session.get(User, id_compte)
+    if compte is None:
+        abort(404)
+    return compte
+
+
+def _afficher_entreprise(entreprise, erreurs=(), saisie=None, statut=200):
+    pays = db.session.execute(db.select(Country).order_by(Country.code)).scalars().all()
+    return render_template(
+        "espace/admin-entreprise.html",
+        entreprise=entreprise,
+        pays=pays,
+        erreurs=erreurs,
+        saisie=saisie or {"nom": entreprise.nom, "pays": str(entreprise.country_id)},
+        page="espace",
+    ), statut
+
+
+@espace.route("/admin/entreprises/<int:id_entreprise>", methods=["GET", "POST"])
+@admin_requis
+def modifier_entreprise(id_entreprise):
+    entreprise = _entreprise_ou_404(id_entreprise)
+    if request.method == "GET":
+        return _afficher_entreprise(entreprise)
+
+    nom = request.form.get("nom", "").strip()
+    pays = _trouver(Country, request.form.get("pays"))
+    erreurs = []
+    if not nom:
+        erreurs.append("admin_error_company_name")
+    elif len(nom) > 200:
+        erreurs.append("admin_error_company_name_long")
+    if pays is None:
+        erreurs.append("admin_error_country")
+    if erreurs:
+        return _afficher_entreprise(entreprise, erreurs=erreurs, saisie=request.form, statut=400)
+
+    # Changer de pays ne modifie pas la devise des offres déjà créées.
+    entreprise.nom = nom
+    entreprise.country = pays
+    db.session.commit()
+    flash("admin_company_updated", "succes")
+    return redirect(url_for("espace.modifier_entreprise", id_entreprise=entreprise.id))
+
+
+@espace.route("/admin/entreprises/<int:id_entreprise>/activation", methods=["POST"])  # POST + CSRF
+@admin_requis
+def activer_entreprise(id_entreprise):
+    """actif=oui : réactiver ; actif=non : désactiver (comptes bloqués, offres publiques en 404)."""
+    entreprise = _entreprise_ou_404(id_entreprise)
+    choix = request.form.get("actif")
+    if choix not in ("oui", "non"):
+        return _afficher_entreprise(entreprise, erreurs=["admin_error_activation"], statut=400)
+    entreprise.active = choix == "oui"
+    if not entreprise.active:
+        # Les sessions ouvertes sont coupées, et ne reviendront pas à la réactivation.
+        for compte in entreprise.users:
+            compte.couper_les_sessions()
+    db.session.commit()
+    flash("admin_company_activated" if entreprise.active else "admin_company_deactivated", "succes")
+    return redirect(url_for("espace.modifier_entreprise", id_entreprise=entreprise.id))
+
+
+def _afficher_compte(compte, erreurs=(), saisie=None, statut=200):
+    entreprises = db.session.execute(db.select(Company).order_by(Company.nom)).scalars().all()
+    return render_template(
+        "espace/admin-compte.html",
+        compte=compte,
+        entreprises=entreprises,
+        erreurs=erreurs,
+        saisie=saisie or {"email": compte.email, "entreprise": str(compte.company_id or "")},
+        page="espace",
+    ), statut
+
+
+@espace.route("/admin/comptes/<int:id_compte>", methods=["GET", "POST"])
+@admin_requis
+def modifier_compte(id_compte):
+    """Modifier l'e-mail d'un compte et, pour un compte client, son entreprise.
+
+    is_admin n'est jamais modifiable ici, et le mot de passe non plus : seul le
+    titulaire du compte le choisit (Mon compte, ou lien de réinitialisation).
+    """
+    compte = _compte_ou_404(id_compte)
+    if request.method == "GET":
+        return _afficher_compte(compte)
+
+    erreurs = []
+    email = request.form.get("email", "").strip().lower()
+    if len(email) > LONGUEUR_MAX_EMAIL or not MOTIF_EMAIL.fullmatch(email):
+        erreurs.append("admin_error_email_invalid")
+    else:
+        deja_pris = db.session.execute(
+            db.select(User).where(User.email == email, User.id != compte.id)
+        ).scalar_one_or_none()
+        if deja_pris is not None:
+            erreurs.append("admin_error_email_taken")
+
+    entreprise = None
+    if not compte.is_admin:
+        entreprise = _trouver(Company, request.form.get("entreprise"))
+        if entreprise is None:
+            erreurs.append("admin_error_company")
+    if erreurs:
+        return _afficher_compte(compte, erreurs=erreurs, saisie=request.form, statut=400)
+
+    compte.email = email
+    if entreprise is not None and entreprise.id != compte.company_id:
+        compte.company = entreprise
+        # Nouvelle entreprise : la session ouverte (avec les données de l'ancienne) est coupée.
+        compte.couper_les_sessions()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return _afficher_compte(compte, erreurs=["admin_error_email_taken"], saisie=request.form, statut=400)
+    flash("admin_user_updated", "succes")
+    return redirect(url_for("espace.modifier_compte", id_compte=compte.id))
+
+
+@espace.route("/admin/comptes/<int:id_compte>/activation", methods=["POST"])  # POST + CSRF
+@admin_requis
+def activer_compte(id_compte):
+    compte = _compte_ou_404(id_compte)
+    choix = request.form.get("actif")
+    if choix not in ("oui", "non"):
+        return _afficher_compte(compte, erreurs=["admin_error_activation"], statut=400)
+    if compte.id == current_user.id:
+        # Un administrateur ne peut pas se bloquer lui-même.
+        return _afficher_compte(compte, erreurs=["admin_error_self_deactivation"], statut=400)
+    compte.actif = choix == "oui"
+    if not compte.actif:
+        compte.couper_les_sessions()
+    db.session.commit()
+    flash("admin_user_activated" if compte.actif else "admin_user_deactivated", "succes")
+    return redirect(url_for("espace.modifier_compte", id_compte=compte.id))
+
+
+@espace.route("/admin/comptes/<int:id_compte>/lien-reinitialisation", methods=["POST"])  # POST + CSRF
+@admin_requis
+def envoyer_lien_reinitialisation(id_compte):
+    """Envoie au titulaire du compte un lien pour choisir son mot de passe.
+
+    L'administrateur ne choisit jamais le mot de passe et ne voit jamais le lien.
+    """
+    compte = _compte_ou_404(id_compte)
+    if not compte.is_active:
+        return _afficher_compte(compte, erreurs=["admin_error_reset_inactive"], statut=400)
+    _envoyer_lien_reinitialisation(compte)
+    flash("admin_reset_link_sent", "succes")
+    return redirect(url_for("espace.modifier_compte", id_compte=compte.id))
 
 
 # --- Offres d'emploi (comptes d'entreprise uniquement) ---------------------------
@@ -432,17 +611,27 @@ def creer_offre():
     return redirect(url_for("espace.voir_offre", id_offre=offre.id))
 
 
+def _nombre_de_candidats(offre):
+    # L'offre appartient à mon entreprise (vérifié par _mon_offre_ou_404) : ses candidats aussi.
+    return db.session.scalar(
+        db.select(db.func.count(Candidate.id)).where(Candidate.job_offer_id == offre.id)
+    )
+
+
+def _afficher_offre(offre, erreurs=(), statut=200):
+    return render_template(
+        "espace/offre.html",
+        offre=offre,
+        nombre_candidats=_nombre_de_candidats(offre),
+        erreurs=erreurs,
+        page="espace",
+    ), statut
+
+
 @espace.route("/offres/<int:id_offre>")
 @entreprise_requise
 def voir_offre(id_offre):
-    offre = _mon_offre_ou_404(id_offre)
-    # L'offre appartient à mon entreprise (vérifié juste au-dessus) : ses candidats aussi.
-    nombre_candidats = db.session.scalar(
-        db.select(db.func.count(Candidate.id)).where(Candidate.job_offer_id == offre.id)
-    )
-    return render_template(
-        "espace/offre.html", offre=offre, nombre_candidats=nombre_candidats, page="espace"
-    )
+    return _afficher_offre(_mon_offre_ou_404(id_offre))
 
 
 @espace.route("/offres/<int:id_offre>/modifier", methods=["GET", "POST"])
@@ -585,6 +774,34 @@ def fermer_offre(id_offre):
         db.session.commit()
         flash("offres_closed", "succes")
     return redirect(url_for("espace.voir_offre", id_offre=offre.id))
+
+
+@espace.route("/offres/<int:id_offre>/rouvrir", methods=["POST"])  # POST + jeton CSRF
+@entreprise_requise
+def rouvrir_offre(id_offre):
+    """Une offre fermée accepte de nouveau les candidatures, à la même adresse publique."""
+    offre = _mon_offre_ou_404(id_offre)
+    if not offre.est_ouverte:
+        offre.statut = OFFRE_OUVERTE
+        db.session.commit()
+        flash("offres_reopened", "succes")
+    return redirect(url_for("espace.voir_offre", id_offre=offre.id))
+
+
+@espace.route("/offres/<int:id_offre>/supprimer", methods=["POST"])  # POST + jeton CSRF
+@entreprise_requise
+def supprimer_offre(id_offre):
+    """Supprime une offre SANS candidature. Avec des candidatures, c'est refusé :
+    il faut d'abord les supprimer une par une (chacune avec son CV), pour qu'aucun
+    fichier ne reste sur le disque sans sa candidature."""
+    offre = _mon_offre_ou_404(id_offre)
+    if _nombre_de_candidats(offre) > 0:
+        # 409 : la demande est en conflit avec l'état de l'offre (elle a des candidatures).
+        return _afficher_offre(offre, erreurs=["offres_error_delete_has_candidates"], statut=409)
+    db.session.delete(offre)
+    db.session.commit()
+    flash("offres_deleted", "succes")
+    return redirect(url_for("espace.offres"))
 
 
 # --- Suivi des candidats (comptes d'entreprise uniquement) -----------------------

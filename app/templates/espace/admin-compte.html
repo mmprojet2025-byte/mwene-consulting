@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
+{# Administration Mwene : modifier, désactiver ou réactiver un compte.
+   Le mot de passe n'est jamais choisi ici : on envoie un lien à son titulaire. #}
+{% set robots = "noindex, nofollow" %}
+
+{% block title %}{{ compte.email }} — {{ t('meta_title_admin') }}{% endblock %}
+
+{% block content %}
+<section aria-labelledby="user-title" class="espace espace--narrow">
+<div class="container">
+{% set liste = url_for('espace.admin') %}
+{{ nav.fil([
+  (t('espace_dashboard_title'), url_for('espace.tableau_de_bord')),
+  (t('admin_title'), liste),
+  (compte.email, None),
+], liste, t('admin_back_to_admin')) }}
+
+<div class="espace-head">
+<div class="espace-head__title">
+<h1 id="user-title">{{ compte.email }}</h1>
+{% if compte.actif %}
+<span class="badge badge--ouverte">{{ t('admin_user_active') }}</span>
+{% else %}
+<span class="badge badge--inactif">{{ t('admin_user_inactive') }}</span>
+{% endif %}
+</div>
+</div>
+
+{{ nav.messages_flash() }}
+{{ nav.erreurs(erreurs) }}
+
+<div class="card">
+<p>{% if compte.is_admin %}{{ t('admin_role_admin') }}{% else %}{{ t('admin_role_client') }}{% endif %}</p>
+{% if compte.company and not compte.company.active %}
+<p class="form-hint">{{ t('admin_user_company_inactive') }}</p>
+{% endif %}
+<h2 id="edit-user-title">{{ t('admin_edit_user_title') }}</h2>
+<form action="{{ url_for('espace.modifier_compte', id_compte=compte.id) }}" aria-labelledby="edit-user-title" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<div class="form-group">
+<label class="form-label" for="user-email">{{ t('espace_email_label') }}</label>
+<input autocomplete="off" class="form-control" id="user-email" name="email" required="" type="email" value="{{ saisie.get('email', '') }}"/>
+</div>
+{% if not compte.is_admin %}
+<div class="form-group">
+<label class="form-label" for="user-company">{{ t('admin_company_label') }}</label>
+<select class="form-control" id="user-company" name="entreprise" required="">
+{% for entreprise in entreprises %}
+<option value="{{ entreprise.id }}"{% if saisie.get('entreprise') == entreprise.id | string %} selected=""{% endif %}>{{ entreprise.nom }}</option>
+{% endfor %}
+</select>
+</div>
+{% endif %}
+<button class="btn btn--primary" type="submit">{{ t('admin_save') }}</button>
+</form>
+</div>
+
+{% if compte.is_active %}
+<div class="card">
+<h2>{{ t('espace_password_label') }}</h2>
+<form action="{{ url_for('espace.envoyer_lien_reinitialisation', id_compte=compte.id) }}" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<p class="form-hint">{{ t('admin_reset_link_hint') }}</p>
+<button class="btn btn--outline" type="submit">{{ t('admin_reset_link_submit') }}</button>
+</form>
+</div>
+{% endif %}
+
+{% if compte.id != current_user.id %}
+<div class="card">
+<form action="{{ url_for('espace.activer_compte', id_compte=compte.id) }}" method="post"{% if compte.actif %} data-confirm="{{ t('admin_deactivate_user_confirm') }}"{% endif %}>
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+{% if compte.actif %}
+<input name="actif" type="hidden" value="non"/>
+<p class="form-hint">{{ t('admin_deactivate_user_hint') }}</p>
+<button class="btn btn--outline btn--danger" type="submit">{{ t('admin_deactivate') }}</button>
+{% else %}
+<input name="actif" type="hidden" value="oui"/>
+<button class="btn btn--primary" type="submit">{{ t('admin_activate') }}</button>
+{% endif %}
+</form>
+</div>
+{% endif %}
+</div>
+</section>
+{% endblock %}

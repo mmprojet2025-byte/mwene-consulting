@@ -35,13 +35,18 @@
 <tbody>
 {% for entreprise in entreprises %}
 <tr>
-<td data-label="{{ t('admin_col_name') }}"><strong>{{ entreprise.nom }}</strong></td>
+<td data-label="{{ t('admin_col_name') }}">
+<div>
+<a href="{{ url_for('espace.modifier_entreprise', id_entreprise=entreprise.id) }}"><strong>{{ entreprise.nom }}</strong></a>
+{% if not entreprise.active %} <span class="badge badge--inactif">{{ t('admin_inactive') }}</span>{% endif %}
+</div>
+</td>
 <td data-label="{{ t('admin_col_country') }}">{{ entreprise.country.nom(lang) }}</td>
 <td data-label="{{ t('admin_col_accounts') }}">
 <div>
 {{ entreprise.users | length }}
 {% if entreprise.users %}
-<ul>{% for compte in entreprise.users | sort(attribute='email') %}<li>{{ compte.email }}</li>{% endfor %}</ul>
+<ul>{% for compte in entreprise.users | sort(attribute='email') %}<li><a href="{{ url_for('espace.modifier_compte', id_compte=compte.id) }}">{{ compte.email }}</a>{% if not compte.actif %} <span class="badge badge--inactif">{{ t('admin_user_inactive') }}</span>{% endif %}</li>{% endfor %}</ul>
 {% endif %}
 </div>
 </td>
@@ -108,6 +113,16 @@
 <p class="empty-state">{{ t('admin_need_company_first') }}</p>
 {% endif %}
 </div>
+</div>
+
+{# --- Administrateurs Mwene (créés avec « flask create-admin ») --- #}
+<div class="card">
+<h2>{{ t('admin_admins_title') }}</h2>
+<ul>
+{% for compte in administrateurs %}
+<li><a href="{{ url_for('espace.modifier_compte', id_compte=compte.id) }}">{{ compte.email }}</a>{% if not compte.actif %} <span class="badge badge--inactif">{{ t('admin_user_inactive') }}</span>{% endif %}</li>
+{% endfor %}
+</ul>
 </div>
 </div>
 </section>

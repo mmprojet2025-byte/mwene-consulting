@@ -25,6 +25,7 @@
 </div>
 
 {{ nav.messages_flash() }}
+{{ nav.erreurs(erreurs) }}
 
 <div class="card espace-account">
 <p>{{ t('candidats_count') | replace('{n}', nombre_candidats | string) }}</p>
@@ -65,7 +66,29 @@
 <button class="btn btn--outline" type="submit">{{ t('offres_close') }}</button>
 </form>
 </div>
+{% else %}
+<div class="card">
+<form action="{{ url_for('espace.rouvrir_offre', id_offre=offre.id) }}" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<p class="form-hint">{{ t('offres_reopen_hint') }}</p>
+<button class="btn btn--primary" type="submit">{{ t('offres_reopen') }}</button>
+</form>
+</div>
 {% endif %}
+
+<div class="card">
+<h2>{{ t('offres_delete_title') }}</h2>
+{% if nombre_candidats == 0 %}
+{# Confirmation dans le navigateur (main.js) ; la vraie vérification est faite par le serveur. #}
+<form action="{{ url_for('espace.supprimer_offre', id_offre=offre.id) }}" data-confirm="{{ t('offres_delete_confirm') }}" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<p class="form-hint">{{ t('offres_delete_hint') }}</p>
+<button class="btn btn--outline btn--danger" type="submit">{{ t('offres_delete') }}</button>
+</form>
+{% else %}
+<p class="form-hint">{{ t('offres_delete_has_candidates_hint') }}</p>
+{% endif %}
+</div>
 </div>
 </section>
 {% endblock %}

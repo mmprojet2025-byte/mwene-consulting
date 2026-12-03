@@ -40,6 +40,9 @@ def charger_compte(identifiant):
     compte = db.session.get(User, int(id_texte))
     if compte is None or compte.version_session != int(version_texte):
         return None
+    # Compte ou entreprise désactivé : la session ouverte n'est plus reconnue.
+    if not compte.is_active:
+        return None
     return compte
 
 
@@ -122,7 +125,11 @@ def verifier_identifiants(email, mot_de_passe):
     if compte is None:
         check_password_hash(_EMPREINTE_FACTICE, mot_de_passe)
         return None
-    return compte if compte.check_password(mot_de_passe) else None
+    if not compte.check_password(mot_de_passe):
+        return None
+    # Compte désactivé : même réponse qu'un mauvais mot de passe (on ne révèle
+    # pas son état), après le même calcul.
+    return compte if compte.is_active else None
 
 
 # --- Mot de passe oublié : lien de réinitialisation --------------------------------

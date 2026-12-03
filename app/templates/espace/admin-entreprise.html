@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
+{# Administration Mwene : modifier, désactiver ou réactiver une entreprise cliente. #}
+{% set robots = "noindex, nofollow" %}
+
+{% block title %}{{ entreprise.nom }} — {{ t('meta_title_admin') }}{% endblock %}
+
+{% block content %}
+<section aria-labelledby="company-title" class="espace espace--narrow">
+<div class="container">
+{% set liste = url_for('espace.admin') %}
+{{ nav.fil([
+  (t('espace_dashboard_title'), url_for('espace.tableau_de_bord')),
+  (t('admin_title'), liste),
+  (entreprise.nom, None),
+], liste, t('admin_back_to_admin')) }}
+
+<div class="espace-head">
+<div class="espace-head__title">
+<h1 id="company-title">{{ entreprise.nom }}</h1>
+{% if entreprise.active %}
+<span class="badge badge--ouverte">{{ t('admin_active') }}</span>
+{% else %}
+<span class="badge badge--inactif">{{ t('admin_inactive') }}</span>
+{% endif %}
+</div>
+</div>
+
+{{ nav.messages_flash() }}
+{{ nav.erreurs(erreurs) }}
+
+<div class="card">
+<h2 id="edit-company-title">{{ t('admin_edit_company_title') }}</h2>
+<form action="{{ url_for('espace.modifier_entreprise', id_entreprise=entreprise.id) }}" aria-labelledby="edit-company-title" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<div class="form-group">
+<label class="form-label" for="company-name">{{ t('admin_company_name_label') }}</label>
+<input class="form-control" id="company-name" maxlength="200" name="nom" required="" type="text" value="{{ saisie.get('nom', '') }}"/>
+</div>
+<div class="form-group">
+<label class="form-label" for="company-country">{{ t('admin_country_label') }}</label>
+<select aria-describedby="company-country-hint" class="form-control" id="company-country" name="pays" required="">
+{% for p in pays %}
+<option value="{{ p.id }}"{% if saisie.get('pays') == p.id | string %} selected=""{% endif %}>{{ p.nom(lang) }} ({{ p.code }}, {{ p.devise }})</option>
+{% endfor %}
+</select>
+<span class="form-hint" id="company-country-hint">{{ t('admin_country_change_hint') }}</span>
+</div>
+<button class="btn btn--primary" type="submit">{{ t('admin_save') }}</button>
+</form>
+</div>
+
+<div class="card">
+<h2>{{ t('admin_col_accounts') }}</h2>
+{% if entreprise.users %}
+<ul>
+{% for compte in entreprise.users | sort(attribute='email') %}
+<li><a href="{{ url_for('espace.modifier_compte', id_compte=compte.id) }}">{{ compte.email }}</a>{% if not compte.actif %} <span class="badge badge--inactif">{{ t('admin_user_inactive') }}</span>{% endif %}</li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="empty-state">{{ t('admin_company_no_account') }}</p>
+{% endif %}
+</div>
+
+<div class="card">
+<form action="{{ url_for('espace.activer_entreprise', id_entreprise=entreprise.id) }}" method="post"{% if entreprise.active %} data-confirm="{{ t('admin_deactivate_company_confirm') }}"{% endif %}>
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+{% if entreprise.active %}
+<input name="actif" type="hidden" value="non"/>
+<p class="form-hint">{{ t('admin_deactivate_company_hint') }}</p>
+<button class="btn btn--outline btn--danger" type="submit">{{ t('admin_deactivate') }}</button>
+{% else %}
+<input name="actif" type="hidden" value="oui"/>
+<p class="form-hint">{{ t('admin_activate_company_hint') }}</p>
+<button class="btn btn--primary" type="submit">{{ t('admin_activate') }}</button>
+{% endif %}
+</form>
+</div>
+</div>
+</section>
+{% endblock %}

@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 
 from flask_login import UserMixin
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import JSON, CheckConstraint, ForeignKey, String, Text, event
+from sqlalchemy import JSON, CheckConstraint, ForeignKey, String, Text, event, true
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -98,6 +98,9 @@ class Company(db.Model):
     id: Mapped[int] = mapped_column(primary_key=True)
     nom: Mapped[str] = mapped_column(String(200))
     country_id: Mapped[int] = mapped_column(ForeignKey("countries.id"))
+    # Désactivée : ses comptes ne peuvent plus se connecter, et la page publique
+    # de ses offres répond 404. Rien n'est effacé : on peut la réactiver.
+    active: Mapped[bool] = mapped_column(default=True, server_default=true())
 
     country: Mapped[Country] = relationship()
     users: Mapped[list["User"]] = relationship(back_populates="company")
@@ -142,8 +145,22 @@ class User(UserMixin, db.Model):
     # « <id>-<version> » (voir get_id), donc toutes les sessions ouvertes avant le
     # changement ne sont plus reconnues (déconnectées).
     version_session: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Désactivé : ne peut plus se connecter ni réinitialiser son mot de passe.
+    actif: Mapped[bool] = mapped_column(default=True, server_default=true())
 
     company: Mapped[Company | None] = relationship(back_populates="users")
+
+    @property
+    def is_active(self):
+        """Lu par Flask-Login : un compte désactivé, ou d'une entreprise désactivée,
+        ne peut pas se connecter (et sa session n'est plus reconnue)."""
+        if not self.actif:
+            return False
+        return self.company is None or self.company.active
+
+    def couper_les_sessions(self):
+        """Toutes les sessions ouvertes de ce compte ne sont plus reconnues."""
+        self.version_session = (self.version_session or 0) + 1
 
     def get_id(self):
         """Identifiant rangé dans le cookie de session par Flask-Login."""
@@ -152,7 +169,7 @@ class User(UserMixin, db.Model):
     def changer_mot_de_passe(self, mot_de_passe):
         """Nouveau mot de passe + déconnexion de toutes les autres sessions."""
         self.set_password(mot_de_passe)
-        self.version_session = (self.version_session or 0) + 1
+        self.couper_les_sessions()
 
     @validates("email")
     def _normaliser_email(self, cle, valeur):

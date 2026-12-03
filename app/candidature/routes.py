@@ -35,7 +35,8 @@ def _offre_publique_ou_404(identifiant):
     offre = db.session.execute(
         db.select(JobOffer).filter_by(identifiant_public=identifiant)
     ).scalar_one_or_none()
-    if offre is None:
+    # Entreprise désactivée par Mwene : ses offres n'existent plus pour le public.
+    if offre is None or not offre.company.active:
         abort(404)
     return offre
 
