@@ -6,7 +6,9 @@ Rien n'a été inventé : chaque information manquante est marquée `[à complé
 
 1. **Durée de conservation des CV en Angola** : combien de mois garde-t-on une candidature (CV, analyse, entretiens) ? Tant qu'elle n'est pas fixée, aucune candidature n'est supprimée automatiquement, et le texte de consentement garde la mention provisoire. À faire valider aussi sur le plan juridique.
 2. **La purge des CV doit-elle épargner les candidatures encore en cours** (par exemple avec un entretien prévu) ? Aujourd'hui, la purge ne regarde que la date de la candidature.
+3. **Quelle durée appliquer si elle change ?** La durée annoncée au candidat est enregistrée avec son consentement, mais la purge applique la durée **actuelle** du pays. Faut-il plutôt appliquer celle que chaque candidat a acceptée ? (Les candidatures envoyées avant que la durée soit fixée n'en ont aucune.)
+4. **Point de départ de la durée** : date de la candidature (choix actuel), ou date de la dernière action sur la candidature (fin du recrutement) ?
 
 ## Mise en ligne
 
-3. **Hébergeur** : non choisi. Il faudra connaître le nombre de proxys devant l'application (`NOMBRE_DE_PROXYS`), le service Redis et le serveur WSGI (par exemple gunicorn).
+5. **Hébergeur** : non choisi. Il faudra connaître le nombre de proxys devant l'application (`NOMBRE_DE_PROXYS`), le service Redis et le serveur WSGI (par exemple gunicorn).
