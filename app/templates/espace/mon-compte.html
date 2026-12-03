@@ -37,6 +37,22 @@
 </div>
 <button class="btn btn--primary" type="submit">{{ t('compte_password_submit') }}</button>
 </form>
+
+{# Langue des e-mails envoyés à ce compte (alertes, liens). #}
+<h2 class="mt-32" id="language-title">{{ t('compte_language_title') }}</h2>
+<form action="{{ url_for('espace.changer_langue_emails') }}" aria-labelledby="language-title" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<div class="form-group">
+<label class="form-label" for="account-language">{{ t('compte_language_label') }}</label>
+<select{{ nav.etat_champ(erreurs, ['compte_error_language'], 'account-language-hint') }} class="form-control" id="account-language" name="langue">
+{% for code in langues %}
+<option value="{{ code }}"{% if current_user.langue_emails == code %} selected=""{% endif %}>{{ t('language_' ~ code) }}</option>
+{% endfor %}
+</select>
+<p class="form-hint" id="account-language-hint">{{ t('compte_language_hint') }}</p>
+</div>
+<button class="btn btn--outline" type="submit">{{ t('compte_language_submit') }}</button>
+</form>
 </div>
 </div>
 </section>

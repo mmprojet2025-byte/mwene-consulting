@@ -185,8 +185,26 @@ class User(UserMixin, db.Model):
     version_session: Mapped[int] = mapped_column(default=0, server_default="0")
     # Désactivé : ne peut plus se connecter ni réinitialiser son mot de passe.
     actif: Mapped[bool] = mapped_column(default=True, server_default=true())
+    # Langue des e-mails envoyés à ce compte (une des LANGUES), choisie dans
+    # « Mon compte ». Vide : langue du pays de l'entreprise (voir langue_emails).
+    langue: Mapped[str | None] = mapped_column(String(2))
 
     company: Mapped[Company | None] = relationship(back_populates="users")
+
+    @property
+    def langue_emails(self):
+        """Langue choisie, sinon celle du pays de l'entreprise, sinon le portugais."""
+        if self.langue in LANGUES:
+            return self.langue
+        if self.company is not None and self.company.country is not None:
+            return self.company.country.langue_par_defaut
+        return LANGUES[0]
+
+    @validates("langue")
+    def _verifier_langue(self, cle, valeur):
+        if valeur is not None and valeur not in LANGUES:
+            raise ValueError(f"Langue inconnue : {valeur!r}")
+        return valeur
 
     @property
     def is_active(self):

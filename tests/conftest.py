@@ -4,9 +4,11 @@ pytest lit ce fichier automatiquement. Un test qui demande un paramètre
 nommé « app » ou « client » reçoit l'objet fabriqué ici.
 """
 
+import smtplib
+
 import pytest
 
-from app import create_app
+from app import courriel, create_app
 from app.config import TestConfig
 from app.models import db
 
@@ -47,3 +49,21 @@ def courriels(app):
     """
     app.config["COURRIELS_CAPTURES"] = []
     return app.config["COURRIELS_CAPTURES"]
+
+
+class ConnexionSmtpInterdite(Exception):
+    pass
+
+
+@pytest.fixture(autouse=True)
+def aucun_envoi_reel(monkeypatch):
+    """Aucun test ne joint un vrai serveur d'e-mail : toute connexion SMTP échoue
+    (les tests de l'envoi réel remplacent smtplib.SMTP par un faux serveur).
+    Les envois « en arrière-plan » se font tout de suite, dans le test lui-même."""
+
+    def interdit(*args, **kwargs):
+        raise ConnexionSmtpInterdite("connexion SMTP réelle interdite pendant les tests")
+
+    monkeypatch.setattr(smtplib, "SMTP", interdit)
+    monkeypatch.setattr(smtplib, "SMTP_SSL", interdit)
+    monkeypatch.setattr(courriel, "lancer_en_arriere_plan", lambda fonction, *arguments: fonction(*arguments))

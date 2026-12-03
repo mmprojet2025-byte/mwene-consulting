@@ -92,6 +92,39 @@ def _regler_production(app):
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=nombre, x_proto=nombre, x_host=nombre)
 
 
+SECURITES_SMTP = ("starttls", "ssl")
+
+
+def _regler_courriel(app):
+    """Lit les réglages d'envoi des e-mails dans l'environnement.
+
+    Sans MAIL_SERVEUR : mode démo (rien n'est envoyé). Avec MAIL_SERVEUR,
+    MAIL_EXPEDITEUR est obligatoire, et la connexion est toujours chiffrée
+    (STARTTLS par défaut, ou SSL) : jamais de mot de passe envoyé en clair.
+    Les messages d'erreur nomment la variable, jamais sa valeur.
+    """
+    serveur = os.environ.get("MAIL_SERVEUR", "").strip()
+    app.config["MAIL_SERVEUR"] = serveur
+    if not serveur:
+        return
+    securite = os.environ.get("MAIL_SECURITE", "starttls").strip().lower() or "starttls"
+    if securite not in SECURITES_SMTP:
+        raise RuntimeError("MAIL_SECURITE doit valoir starttls ou ssl.")
+    port = os.environ.get("MAIL_PORT", "").strip() or ("465" if securite == "ssl" else "587")
+    if not port.isdigit():
+        raise RuntimeError("MAIL_PORT doit être un nombre entier.")
+    expediteur = os.environ.get("MAIL_EXPEDITEUR", "").strip()
+    if not expediteur:
+        raise RuntimeError("MAIL_EXPEDITEUR doit être définie quand MAIL_SERVEUR l'est.")
+    app.config.update(
+        MAIL_SECURITE=securite,
+        MAIL_PORT=int(port),
+        MAIL_EXPEDITEUR=expediteur,
+        MAIL_UTILISATEUR=os.environ.get("MAIL_UTILISATEUR", "").strip(),
+        MAIL_MOT_DE_PASSE=os.environ.get("MAIL_MOT_DE_PASSE", ""),
+    )
+
+
 def create_app(config_class=DevelopmentConfig):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_class)
@@ -117,6 +150,9 @@ def create_app(config_class=DevelopmentConfig):
     # Vide ou absente -> mode démo (voir app/ai.py).
     if app.config.get("ANTHROPIC_API_KEY") is None:
         app.config["ANTHROPIC_API_KEY"] = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    # Envoi des e-mails : lu dans l'environnement si la configuration ne le fixe pas.
+    if app.config.get("MAIL_SERVEUR") is None:
+        _regler_courriel(app)
 
     # Base de données : l'adresse est lue dans SQLALCHEMY_DATABASE_URI (config.py).
     db.init_app(app)

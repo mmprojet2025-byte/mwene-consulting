@@ -461,5 +461,15 @@
   "dashboard_no_application": "No applications yet. Share the public address of your open offers.",
   "compte_tile_text": "Change your password.",
   "candidats_none_share": "Share this address to receive applications:",
-  "candidats_none_closed": "This offer is closed: reopen it to receive applications again."
+  "candidats_none_closed": "This offer is closed: reopen it to receive applications again.",
+  "email_confirmation_subject": "Application received: {offre}",
+  "email_confirmation_body": "Hello,\n\nWe have received your application for the offer \"{offre}\" ({entreprise}).\n\nThe company will review your application.\n\nIf you did not send this application, you can ignore this e-mail.\n\nMwene Consulting\n",
+  "email_alerte_subject": "New application: {offre}",
+  "email_alerte_body": "Hello,\n\nYou have received a new application for the offer \"{offre}\".\n\nTo view it, sign in to your Recruitment Area:\n{lien}\n\nMwene Consulting\n",
+  "compte_language_title": "E-mail language",
+  "compte_language_label": "Receive e-mails in",
+  "compte_language_hint": "New application alerts and links sent by Mwene.",
+  "compte_language_submit": "Save language",
+  "compte_error_language": "Choose a language from the list.",
+  "compte_language_updated": "E-mail language saved."
 }

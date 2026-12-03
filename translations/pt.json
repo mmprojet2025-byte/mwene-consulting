@@ -461,5 +461,15 @@
   "dashboard_no_application": "Ainda não há candidaturas. Partilhe o endereço público das suas ofertas abertas.",
   "compte_tile_text": "Alterar a palavra-passe.",
   "candidats_none_share": "Partilhe este endereço para receber candidaturas:",
-  "candidats_none_closed": "Esta oferta está fechada: reabra-a para voltar a receber candidaturas."
+  "candidats_none_closed": "Esta oferta está fechada: reabra-a para voltar a receber candidaturas.",
+  "email_confirmation_subject": "Candidatura recebida: {offre}",
+  "email_confirmation_body": "Olá,\n\nRecebemos a sua candidatura à oferta «{offre}» ({entreprise}).\n\nA empresa vai analisar a sua candidatura.\n\nSe não enviou esta candidatura, pode ignorar este e-mail.\n\nMwene Consulting\n",
+  "email_alerte_subject": "Nova candidatura: {offre}",
+  "email_alerte_body": "Olá,\n\nRecebeu uma nova candidatura para a oferta «{offre}».\n\nPara a consultar, inicie sessão no seu Espaço de Recrutamento:\n{lien}\n\nMwene Consulting\n",
+  "compte_language_title": "Língua dos e-mails",
+  "compte_language_label": "Receber os e-mails em",
+  "compte_language_hint": "Alertas de novas candidaturas e ligações enviadas pela Mwene.",
+  "compte_language_submit": "Guardar a língua",
+  "compte_error_language": "Escolha uma língua da lista.",
+  "compte_language_updated": "Língua dos e-mails guardada."
 }

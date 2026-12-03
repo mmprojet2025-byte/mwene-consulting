@@ -41,10 +41,12 @@ class Config:
     # Jamais écrite dans le code.
     ANTHROPIC_API_KEY = None
 
-    # E-mails (app/courriel.py). Sans serveur d'envoi : mode démo, les e-mails
-    # sont affichés dans le terminal au lieu d'être envoyés.
-    MAIL_SERVEUR = ""
-    MAIL_EXPEDITEUR = ""
+    # E-mails (app/courriel.py). None = lus dans les variables d'environnement
+    # MAIL_SERVEUR, MAIL_PORT, MAIL_SECURITE, MAIL_UTILISATEUR, MAIL_MOT_DE_PASSE et
+    # MAIL_EXPEDITEUR par create_app() (voir _regler_courriel). Sans serveur d'envoi :
+    # mode démo, les e-mails sont affichés dans le terminal au lieu d'être envoyés.
+    # Le mot de passe SMTP n'est jamais écrit dans le code.
+    MAIL_SERVEUR = None
 
     # Durée de validité du cookie de session : au-delà, il faut se reconnecter.
     # Flask vérifie l'âge de la signature du cookie à chaque requête.
@@ -105,3 +107,5 @@ class TestConfig(Config):
     # pendant les tests, qui sont donc en mode démo. Les tests de l'IA mettent une
     # clé factice ET remplacent l'appel à l'IA : aucun appel réel, aucun coût.
     ANTHROPIC_API_KEY = ""
+    # De même, pas de serveur d'e-mail : mode démo (les tests capturent les e-mails).
+    MAIL_SERVEUR = ""

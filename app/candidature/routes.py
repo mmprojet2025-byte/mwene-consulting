@@ -13,6 +13,7 @@ from flask import Blueprint, abort, g, redirect, render_template, request, url_f
 from app.conservation import texte_consentement
 from app.cv import TAILLE_MAX_CV_MO, enregistrer_cv, lire_cv, supprimer_cv
 from app.i18n import brancher_langue
+from app.notifications import notifier_candidature
 from app.models import (
     LONGUEUR_MAX_EMAIL,
     LONGUEUR_MAX_NOM_CANDIDAT,
@@ -113,6 +114,10 @@ def voir_offre(identifiant):
         db.session.rollback()
         supprimer_cv(nom_fichier)
         raise
+
+    # E-mails (confirmation au candidat, alerte à l'entreprise) : après le commit,
+    # en arrière-plan, et un échec d'envoi n'annule jamais la candidature.
+    notifier_candidature(candidat)
 
     # Redirection après POST : un rafraîchissement de la page ne renvoie pas le CV.
     return redirect(url_for("candidature.merci", identifiant=offre.identifiant_public))

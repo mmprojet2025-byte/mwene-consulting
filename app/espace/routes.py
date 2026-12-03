@@ -196,17 +196,39 @@ def mon_compte():
     ), (400 if erreurs else 200)
 
 
+@espace.route("/mon-compte/langue", methods=["POST"])
+@login_required
+def changer_langue_emails():
+    """Langue des e-mails envoyés à ce compte (une des LANGUES)."""
+    langue = request.form.get("langue", "")
+    if langue not in LANGUES:
+        return render_template(
+            "espace/mon-compte.html",
+            erreurs=["compte_error_language"],
+            longueur_min=LONGUEUR_MIN_MOT_DE_PASSE,
+            page="espace",
+        ), 400
+    current_user.langue = langue
+    db.session.commit()
+    flash("compte_language_updated", "succes")
+    return redirect(url_for("espace.mon_compte"))
+
+
 # --- Mot de passe oublié -------------------------------------------------------------
 
 
-def _envoyer_lien_reinitialisation(compte):
-    """E-mail avec le lien de réinitialisation, dans la langue de la page."""
-    lien = url_for("espace.reinitialiser", jeton=creer_jeton_reinitialisation(compte), _external=True)
+def _envoyer_lien_reinitialisation(compte, langue=None):
+    """E-mail avec le lien de réinitialisation, dans la langue donnée (par défaut,
+    celle de la page). Envoi en arrière-plan : le temps de réponse de « mot de
+    passe oublié » ne dépend pas de l'existence du compte."""
+    langue = langue or g.lang
+    lien = url_for("espace.reinitialiser", lang=langue, jeton=creer_jeton_reinitialisation(compte), _external=True)
     minutes = str(DUREE_LIEN_REINITIALISATION // 60)
     envoyer_email(
         compte.email,
-        t("email_reset_subject", g.lang),
-        t("email_reset_body", g.lang).replace("{lien}", lien).replace("{minutes}", minutes),
+        t("email_reset_subject", langue),
+        t("email_reset_body", langue).replace("{lien}", lien).replace("{minutes}", minutes),
+        en_arriere_plan=True,
     )
 
 
@@ -545,7 +567,7 @@ def envoyer_lien_reinitialisation(id_compte):
     compte = _compte_ou_404(id_compte)
     if not compte.is_active:
         return _afficher_compte(compte, erreurs=["admin_error_reset_inactive"], statut=400)
-    _envoyer_lien_reinitialisation(compte)
+    _envoyer_lien_reinitialisation(compte, compte.langue_emails)
     flash("admin_reset_link_sent", "succes")
     return redirect(url_for("espace.modifier_compte", id_compte=compte.id))
 
