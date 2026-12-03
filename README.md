@@ -1,6 +1,6 @@
-# Mwene Consulting, version 2 (Flask)
+# Mwene Consulting, version 3 (Flask)
 
-Mwene Consulting est un cabinet de conseil en ressources humaines pour les PME en Angola. Cette version 2 transforme son site statique en application web Flask. Elle comprend deux parties :
+Mwene Consulting est un cabinet de conseil en ressources humaines pour les PME en Angola. La version 2 a transformé son site statique en application web Flask (tag `v2.0`). La version 3, sur la branche `v3`, la prépare pour la mise en ligne et complète l'Espace Recrutement (voir [docs/PLAN-v3.md](docs/PLAN-v3.md)). Elle comprend deux parties :
 
 - **le site vitrine**, qui reprend à l'identique les pages de la v1 (accueil, services, à propos, contact, pages légales) ;
 - **l'Espace Recrutement**, réservé aux entreprises clientes : offres d'emploi, candidatures avec consentement, suivi des candidats par statuts et aide de l'IA.
@@ -76,6 +76,8 @@ L'IA ne fait que **proposer** un résumé. Elle ne change jamais un statut et ne
 | IA (brouillons d'offres, analyse des CV) | SDK `anthropic`, modèle `claude-haiku-5-5` |
 | Lecture du texte des CV (PDF) | pypdf |
 | Lecture du fichier `.env` | python-dotenv (utilisé par la commande `flask`) |
+| Migrations de la base | Flask-Migrate (Alembic) |
+| Compteurs de limites partagés (production) | Redis (bibliothèque `redis`) |
 | Tests | pytest |
 | Gabarits HTML | Jinja (inclus dans Flask) |
 | Styles | le `style.css` de la v1, repris tel quel |
@@ -162,7 +164,9 @@ Ouvrez ensuite http://127.0.0.1:5001/. Sur Mac, il faut utiliser le port 5001, c
 
 **Après une modification des traductions** (`translations/*.json`), arrêtez le serveur (Ctrl+C) et relancez-le : les textes sont lus une seule fois, au démarrage, et le mode `--debug` ne recharge que les fichiers Python.
 
-**Après une mise à jour qui ajoute une table** (par exemple `job_offers` à l'étape 10, `candidates` à l'étape 11, `cv_analyses` à l'étape 14), relancez `flask --app app init-db` : la commande crée les tables manquantes sans rien effacer.
+**Après une mise à jour qui modifie la base**, lancez `flask --app app db upgrade` (ou `flask --app app init-db`, qui fait la même chose puis ajoute les pays de départ). Les changements de la base sont décrits par des **migrations**, dans le dossier `migrations/versions/` (outil Flask-Migrate). Une migration n'efface rien sans que son nom le dise.
+
+**Base créée avant la v3** (par l'ancienne commande `init-db`) : lancez **une seule fois** `flask --app app db stamp 0001`. Cette commande ne modifie aucune table : elle note dans la base qu'elle correspond déjà à la première migration. Ensuite, `flask --app app db upgrade` applique les migrations suivantes.
 
 **IA : mode démo ou mode IA.** Le bouton « Proposer un brouillon » du formulaire d'une offre et le bouton « Analyser le CV » de la fiche d'un candidat fonctionnent de deux façons :
 
@@ -171,7 +175,18 @@ Ouvrez ensuite http://127.0.0.1:5001/. Sur Mac, il faut utiliser le port 5001, c
 
 Le brouillon n'est jamais enregistré tout seul : on relit, on corrige, puis on clique sur « Enregistrer ». L'analyse est enregistrée et affichée sur la fiche, avec la mention « Généré par IA — à vérifier », mais elle ne change jamais le statut du candidat. Les tests n'appellent jamais l'IA : ils utilisent une fausse réponse, sans coût.
 
-**À la mise en ligne**, le serveur de production ne lance pas l'application avec la commande `flask` : le fichier `.env` n'y sera donc pas lu automatiquement. Il faudra **définir `ANTHROPIC_API_KEY` dans les variables d'environnement de l'hébergeur** (comme `SECRET_KEY`). Sans cette clé, le site reste en mode démo.
+**À la mise en ligne**, le serveur charge `wsgi.py` (par exemple `gunicorn wsgi:app`), qui crée l'application avec `ProductionConfig`. Ce fichier ne lit pas `.env` : les variables se définissent dans l'environnement de l'hébergeur (`.env.example` donne leurs noms). L'application **refuse de démarrer** s'il manque une variable obligatoire :
+
+| Variable | Obligatoire | Rôle |
+|---|---|---|
+| `SECRET_KEY` | oui | signe les cookies de session |
+| `HOTES_AUTORISES` | oui | noms de domaine du site, séparés par des virgules ; une requête vers un autre nom reçoit 400 |
+| `RATELIMIT_STORAGE_URI` | oui | adresse Redis des compteurs de limites (`redis://…`), partagés entre les processus du serveur ; `memory://` est refusé |
+| `NOMBRE_DE_PROXYS` | non (0) | nombre **exact** de proxys devant l'application (souvent 1 chez un hébergeur) : l'adresse IP du visiteur est alors lue dans `X-Forwarded-For` |
+| `DATABASE_URL` | non | adresse de la base (SQLite dans `instance/` par défaut) |
+| `ANTHROPIC_API_KEY` | non | clé de l'IA ; sans elle, mode démo |
+
+En production, le site n'est servi qu'en HTTPS (cookies sécurisés, en-tête `Strict-Transport-Security`), et une session dure au plus 8 heures.
 
 **Lancer les tests** :
 
@@ -246,6 +261,12 @@ Rien n'est inventé, mais certains textes n'ont pas encore été relus :
   En portugais, « Selecionado » (*retenu*) et « Pré-selecionado » se ressemblent : la propriétaire peut préférer un autre mot, comme « Contratado ». « Recebida » et « Reçue » parlent de la candidature, les autres libellés parlent du candidat. Les autres textes du suivi (clés `candidats_*`) sont aussi à relire dans les 3 langues.
 - **Textes de l'aide de l'IA** (étape 13, clés `ia_*`, dans les 3 langues). Ils comprennent la mention « Mode démo — texte généré sans IA » et les intitulés du brouillon de démonstration (« Missions principales », « Profil recherché », « Conditions »…).
 - **Textes de l'analyse des CV** (étape 14, clés `analyse_*`, dans les 3 langues). Ils comprennent les mentions « Généré par IA — à vérifier » et « Mode démo — résumé généré sans IA », la phrase qui rappelle que l'analyse ne change pas le statut et ne classe pas les candidats, et les messages d'erreur (PDF illisible, scanné ou trop long). Le message `ia_error_too_many` a aussi changé : il parle maintenant des brouillons **et** des analyses de CV.
+
+## Avancement de la v3
+
+Le plan est dans [docs/PLAN-v3.md](docs/PLAN-v3.md), et les questions pour la propriétaire dans [docs/QUESTIONS-v3.md](docs/QUESTIONS-v3.md).
+
+- **Étape 1** : préparation de la mise en ligne. Migrations de la base avec Flask-Migrate (première migration `0001` identique au schéma de la v2), point d'entrée de production `wsgi.py`, variables d'environnement vérifiées au démarrage, hôte de confiance, `ProxyFix`, compteurs de limites dans Redis, HSTS.
 
 ## Version 1
 
