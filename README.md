@@ -53,7 +53,7 @@ flowchart TD
     K -- Oui --> P{"Vrai PDF et taille correcte ?"}
     P -- Non --> R2["Envoi refusé"]
     P -- Oui --> S["CV stocké sous un nom aléatoire<br/>+ date et version du consentement enregistrées<br/>Statut : reçu"]
-    S --> IA["L'IA résume le CV et le compare à l'offre<br/>« Généré par IA — à vérifier »"]
+    S --> IA["Sur demande de l'entreprise, l'IA résume le CV<br/>et le compare à l'offre<br/>« Généré par IA — à vérifier »"]
     IA --> H["Une personne de l'entreprise lit le résumé<br/>et consulte le CV"]
     H --> D{"Décision humaine"}
     D --> ST["Changement de statut :<br/>présélectionné → entretien → retenu / refusé"]
@@ -73,27 +73,26 @@ L'IA ne fait que **proposer** un résumé. Elle ne change jamais un statut et ne
 | Connexion | Flask-Login |
 | Protection CSRF | Flask-WTF |
 | Limite des tentatives (connexion, candidatures, IA) | Flask-Limiter |
-| IA (brouillons d'offres) | SDK `anthropic`, modèle `claude-haiku-5-5` |
+| IA (brouillons d'offres, analyse des CV) | SDK `anthropic`, modèle `claude-haiku-5-5` |
+| Lecture du texte des CV (PDF) | pypdf |
 | Lecture du fichier `.env` | python-dotenv (utilisé par la commande `flask`) |
 | Tests | pytest |
 | Gabarits HTML | Jinja (inclus dans Flask) |
 | Styles | le `style.css` de la v1, repris tel quel |
 
-Prévu à l'étape 14 (voir le plan) : pypdf, pour lire le texte des CV.
-
 ## Structure des dossiers
 
-État actuel (après l'étape 13) :
+État actuel (après l'étape 14) :
 
 ```
 app/
   __init__.py        ← create_app() : la « fabrique » qui construit l'application
   config.py          ← réglages (développement, test, production)
   i18n.py            ← t(clé, langue), adresses des pages dans chaque langue
-  models.py          ← Country, Company, User, JobOffer, Candidate
+  models.py          ← Country, Company, User, JobOffer, Candidate, CvAnalysis
   securite.py        ← connexion, CSRF, limite de tentatives, admin_requis, entreprise_requise
-  cv.py              ← contrôle (vrai PDF, 5 Mo) et stockage des CV
-  ai.py              ← brouillon d'offre par l'IA (ou mode démo sans clé)
+  cv.py              ← contrôle (vrai PDF, 5 Mo), stockage et lecture du texte des CV
+  ai.py              ← brouillon d'offre et analyse de CV par l'IA (ou mode démo sans clé)
   seo.py             ← /sitemap.xml et /robots.txt, produits par Flask
   vitrine/routes.py  ← pages publiques : /pt/, /fr/, /en/ + services, about, contact…
   espace/routes.py   ← Espace Recrutement : connexion, tableau de bord, administration, offres, candidats
@@ -105,7 +104,8 @@ tests/
   conftest.py        ← fixtures pytest « app » et « client »
   test_app.py, test_i18n.py, test_vitrine.py, test_seo.py, test_models.py,
   test_comptes.py, test_espace.py, test_admin.py, test_securite_http.py,
-  test_offres.py, test_candidature.py, test_suivi_candidats.py, test_ia.py
+  test_offres.py, test_candidature.py, test_suivi_candidats.py, test_ia.py,
+  test_analyse_cv.py
 docs/
   PLAN-v2.md         ← plan détaillé de la v2, en 14 étapes
   GUIDE-v1.md        ← guide de la v1 (site statique)
@@ -162,14 +162,14 @@ Ouvrez ensuite http://127.0.0.1:5001/. Sur Mac, il faut utiliser le port 5001, c
 
 **Après une modification des traductions** (`translations/*.json`), arrêtez le serveur (Ctrl+C) et relancez-le : les textes sont lus une seule fois, au démarrage, et le mode `--debug` ne recharge que les fichiers Python.
 
-**Après une mise à jour qui ajoute une table** (par exemple `job_offers` à l'étape 10, `candidates` à l'étape 11), relancez `flask --app app init-db` : la commande crée les tables manquantes sans rien effacer.
+**Après une mise à jour qui ajoute une table** (par exemple `job_offers` à l'étape 10, `candidates` à l'étape 11, `cv_analyses` à l'étape 14), relancez `flask --app app init-db` : la commande crée les tables manquantes sans rien effacer.
 
-**IA : mode démo ou mode IA.** Le bouton « Proposer un brouillon » du formulaire d'une offre fonctionne de deux façons :
+**IA : mode démo ou mode IA.** Le bouton « Proposer un brouillon » du formulaire d'une offre et le bouton « Analyser le CV » de la fiche d'un candidat fonctionnent de deux façons :
 
-- **sans clé** (par défaut) : **mode démo**. Un brouillon simple est construit à partir des champs du formulaire, sans aucun appel à l'IA, avec la mention « Mode démo — texte généré sans IA » ;
-- **avec une clé** : ajoutez `ANTHROPIC_API_KEY=votre-clé` dans le fichier `.env` (jamais commité ; `.env.example` montre la ligne attendue), puis redémarrez `flask run`. Le brouillon est alors proposé par le modèle `claude-haiku-5-5`, dans la limite de 20 appels par heure et par entreprise.
+- **sans clé** (par défaut) : **mode démo**. Le brouillon est construit à partir des champs du formulaire, et l'analyse compare simplement les mots de l'offre à ceux du CV, sans aucun appel à l'IA. La page l'indique (« Mode démo — texte généré sans IA », « Mode démo — résumé généré sans IA ») ;
+- **avec une clé** : ajoutez `ANTHROPIC_API_KEY=votre-clé` dans le fichier `.env` (jamais commité ; `.env.example` montre la ligne attendue), puis redémarrez `flask run`. Le brouillon et l'analyse sont alors faits par le modèle `claude-haiku-5-5`, dans la limite de 20 appels par heure et par entreprise (brouillons et analyses ensemble).
 
-Dans les deux cas, rien n'est enregistré : on relit, on corrige, puis on clique sur « Enregistrer ». Les tests n'appellent jamais l'IA : ils utilisent une fausse réponse, sans coût.
+Le brouillon n'est jamais enregistré tout seul : on relit, on corrige, puis on clique sur « Enregistrer ». L'analyse est enregistrée et affichée sur la fiche, avec la mention « Généré par IA — à vérifier », mais elle ne change jamais le statut du candidat. Les tests n'appellent jamais l'IA : ils utilisent une fausse réponse, sans coût.
 
 **À la mise en ligne**, le serveur de production ne lance pas l'application avec la commande `flask` : le fichier `.env` n'y sera donc pas lu automatiquement. Il faudra **définir `ANTHROPIC_API_KEY` dans les variables d'environnement de l'hébergeur** (comme `SECRET_KEY`). Sans cette clé, le site reste en mode démo.
 
@@ -192,7 +192,7 @@ pytest tests/test_app.py    # un seul fichier
 
 ## Avancement
 
-**Étape 13 sur 14 terminée** :
+**Étape 14 sur 14 terminée** :
 
 - **Étapes 1 à 5** : le site vitrine est entièrement repris en Flask, dans les 3 langues. Les anciens fichiers de la v1 ont été retirés de cette branche, et le référencement est en place.
 - **Étape 6** : base de données SQLite et modèle `Country` (seul l'Angola est ajouté, avec `flask --app app init-db`).
@@ -210,7 +210,9 @@ Avant l'étape 10, un audit a ajouté une configuration de production (`Producti
 
 - **Étape 13** : aide de l'IA pour rédiger une offre. Le bouton « Proposer un brouillon » remplit la description à partir du titre, du salaire et des notes. L'IA ne publie et n'enregistre rien : c'est la personne qui relit et enregistre. Sans clé d'API, l'application fonctionne en **mode démo** (brouillon construit sans IA, signalé comme tel). Les appels à l'IA sont limités à 20 par heure et par entreprise.
 
-**Prochaine étape : 14, IA : résumé du CV et comparaison avec l'offre.**
+- **Étape 14** : analyse du CV par l'IA. Sur la fiche d'un candidat, le bouton « Analyser le CV » lit le texte du PDF (avec pypdf), puis affiche un résumé, les points qui correspondent à l'offre et les points qui manquent, avec la mention « Généré par IA — à vérifier ». L'IA ne donne ni note ni classement, et ne change jamais le statut : c'est une personne qui décide. Le texte du CV est traité comme une donnée, jamais comme une instruction (protection contre la *prompt injection*), et la réponse de l'IA doit avoir un format fixe, vérifié par le serveur. Un PDF scanné, protégé ou trop long est refusé avec un message clair. Sans clé d'API, l'analyse fonctionne en **mode démo**. Après la mise à jour, relancez `flask --app app init-db` pour créer la table `cv_analyses`.
+
+Les 14 étapes du plan sont terminées. Restent notamment, avant la mise en ligne : le point d'entrée de production (`ProxyFix`, clés dans l'environnement de l'hébergeur), la durée de conservation des CV, et la validation des textes ci-dessous.
 
 Le détail des 14 étapes, avec ce que chacune construit et comment la vérifier, se trouve dans [docs/PLAN-v2.md](docs/PLAN-v2.md).
 
@@ -243,6 +245,7 @@ Rien n'est inventé, mais certains textes n'ont pas encore été relus :
 
   En portugais, « Selecionado » (*retenu*) et « Pré-selecionado » se ressemblent : la propriétaire peut préférer un autre mot, comme « Contratado ». « Recebida » et « Reçue » parlent de la candidature, les autres libellés parlent du candidat. Les autres textes du suivi (clés `candidats_*`) sont aussi à relire dans les 3 langues.
 - **Textes de l'aide de l'IA** (étape 13, clés `ia_*`, dans les 3 langues). Ils comprennent la mention « Mode démo — texte généré sans IA » et les intitulés du brouillon de démonstration (« Missions principales », « Profil recherché », « Conditions »…).
+- **Textes de l'analyse des CV** (étape 14, clés `analyse_*`, dans les 3 langues). Ils comprennent les mentions « Généré par IA — à vérifier » et « Mode démo — résumé généré sans IA », la phrase qui rappelle que l'analyse ne change pas le statut et ne classe pas les candidats, et les messages d'erreur (PDF illisible, scanné ou trop long). Le message `ia_error_too_many` a aussi changé : il parle maintenant des brouillons **et** des analyses de CV.
 
 ## Version 1
 
