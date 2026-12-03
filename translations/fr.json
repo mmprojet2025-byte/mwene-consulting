@@ -184,7 +184,6 @@
   "espace_logout_done": "Déconnexion effectuée.",
   "espace_dashboard_title": "Tableau de bord",
   "espace_connected_as": "Compte connecté :",
-  "espace_dashboard_empty": "Les fonctionnalités de l'Espace Recrutement seront bientôt disponibles.",
   "espace_too_many_title": "Trop de tentatives",
   "espace_too_many_text": "Par sécurité, patientez une minute avant de réessayer.",
   "espace_csrf_title": "Session expirée",
@@ -448,5 +447,19 @@
   "pays_error_code_taken": "Ce pays existe déjà.",
   "pays_error_language": "Choisissez une langue dans la liste.",
   "pays_error_currency": "Devise invalide : 3 lettres, par exemple AOA.",
-  "pays_error_retention": "Durée de conservation invalide : un nombre entier de mois, de {min} à {max}, ou vide."
+  "pays_error_retention": "Durée de conservation invalide : un nombre entier de mois, de {min} à {max}, ou vide.",
+  "skip_to_content": "Aller au contenu",
+  "aria_main_nav": "Navigation principale",
+  "dashboard_first_steps_title": "Premiers pas",
+  "dashboard_first_steps_text": "Créez votre première offre d'emploi. Vous recevrez une adresse publique à partager avec les candidats.",
+  "offres_create_first": "Créer ma première offre",
+  "offres_none_hint": "Après avoir créé une offre, partagez son adresse publique pour recevoir des candidatures.",
+  "dashboard_stats_label": "Chiffres clés",
+  "dashboard_open_offers": "offres ouvertes",
+  "dashboard_to_review": "candidatures reçues à examiner",
+  "dashboard_recent_title": "Candidatures récentes",
+  "dashboard_no_application": "Pas encore de candidature. Partagez l'adresse publique de vos offres ouvertes.",
+  "compte_tile_text": "Changer votre mot de passe.",
+  "candidats_none_share": "Partagez cette adresse pour recevoir des candidatures :",
+  "candidats_none_closed": "Cette offre est fermée : rouvrez-la pour recevoir de nouveau des candidatures."
 }

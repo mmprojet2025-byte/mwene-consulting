@@ -24,16 +24,16 @@
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
 <div class="form-group">
 <label class="form-label" for="mot_de_passe_actuel">{{ t('compte_current_password_label') }}</label>
-<input autocomplete="current-password" class="form-control" id="mot_de_passe_actuel" name="mot_de_passe_actuel" required="" type="password"/>
+<input{{ nav.etat_champ(erreurs, ['compte_error_current_password']) }} autocomplete="current-password" class="form-control" id="mot_de_passe_actuel" name="mot_de_passe_actuel" required="" type="password"/>
 </div>
 <div class="form-group">
 <label class="form-label" for="nouveau_mot_de_passe">{{ t('compte_new_password_label') }}</label>
-<input aria-describedby="aide-mot-de-passe" autocomplete="new-password" class="form-control" id="nouveau_mot_de_passe" minlength="{{ longueur_min }}" name="nouveau_mot_de_passe" required="" type="password"/>
+<input{{ nav.etat_champ(erreurs, ['compte_error_password_short'], 'aide-mot-de-passe') }} autocomplete="new-password" class="form-control" id="nouveau_mot_de_passe" minlength="{{ longueur_min }}" name="nouveau_mot_de_passe" required="" type="password"/>
 <p class="form-hint" id="aide-mot-de-passe">{{ t('compte_password_hint') | replace('{min}', longueur_min | string) }}</p>
 </div>
 <div class="form-group">
 <label class="form-label" for="confirmation">{{ t('compte_confirm_password_label') }}</label>
-<input autocomplete="new-password" class="form-control" id="confirmation" minlength="{{ longueur_min }}" name="confirmation" required="" type="password"/>
+<input{{ nav.etat_champ(erreurs, ['compte_error_password_mismatch']) }} autocomplete="new-password" class="form-control" id="confirmation" minlength="{{ longueur_min }}" name="confirmation" required="" type="password"/>
 </div>
 <button class="btn btn--primary" type="submit">{{ t('compte_password_submit') }}</button>
 </form>

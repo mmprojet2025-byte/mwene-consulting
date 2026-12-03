@@ -184,7 +184,6 @@
   "espace_logout_done": "Sessão terminada.",
   "espace_dashboard_title": "Painel",
   "espace_connected_as": "Sessão iniciada com a conta:",
-  "espace_dashboard_empty": "As funcionalidades da Área de Recrutamento estarão disponíveis em breve.",
   "espace_too_many_title": "Demasiadas tentativas",
   "espace_too_many_text": "Por segurança, aguarde um minuto antes de tentar novamente.",
   "espace_csrf_title": "Sessão expirada",
@@ -448,5 +447,19 @@
   "pays_error_code_taken": "Este país já existe.",
   "pays_error_language": "Escolha uma língua da lista.",
   "pays_error_currency": "Moeda inválida: 3 letras, por exemplo AOA.",
-  "pays_error_retention": "Duração de conservação inválida: um número inteiro de meses, de {min} a {max}, ou vazio."
+  "pays_error_retention": "Duração de conservação inválida: um número inteiro de meses, de {min} a {max}, ou vazio.",
+  "skip_to_content": "Ir para o conteúdo",
+  "aria_main_nav": "Navegação principal",
+  "dashboard_first_steps_title": "Primeiros passos",
+  "dashboard_first_steps_text": "Crie a sua primeira oferta de emprego. Receberá um endereço público para partilhar com os candidatos.",
+  "offres_create_first": "Criar a minha primeira oferta",
+  "offres_none_hint": "Depois de criar uma oferta, partilhe o seu endereço público para receber candidaturas.",
+  "dashboard_stats_label": "Números principais",
+  "dashboard_open_offers": "ofertas abertas",
+  "dashboard_to_review": "candidaturas recebidas por analisar",
+  "dashboard_recent_title": "Candidaturas recentes",
+  "dashboard_no_application": "Ainda não há candidaturas. Partilhe o endereço público das suas ofertas abertas.",
+  "compte_tile_text": "Alterar a palavra-passe.",
+  "candidats_none_share": "Partilhe este endereço para receber candidaturas:",
+  "candidats_none_closed": "Esta oferta está fechada: reabra-a para voltar a receber candidaturas."
 }

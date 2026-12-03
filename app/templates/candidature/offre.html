@@ -51,23 +51,23 @@
 <div class="form-row">
 <div class="form-group">
 <label class="form-label" for="apply-name">{{ t('candidature_name_label') }}</label>
-<input autocomplete="name" class="form-control" id="apply-name" maxlength="{{ longueur_max_nom }}" name="nom" required="" type="text" value="{{ saisie.get('nom', '') }}"/>
+<input{{ nav.etat_champ(erreurs, ['candidature_error_name', 'candidature_error_name_long']) }} autocomplete="name" class="form-control" id="apply-name" maxlength="{{ longueur_max_nom }}" name="nom" required="" type="text" value="{{ saisie.get('nom', '') }}"/>
 </div>
 <div class="form-group">
 <label class="form-label" for="apply-email">{{ t('candidature_email_label') }}</label>
-<input autocomplete="email" class="form-control" id="apply-email" maxlength="{{ longueur_max_email }}" name="email" required="" type="email" value="{{ saisie.get('email', '') }}"/>
+<input{{ nav.etat_champ(erreurs, ['candidature_error_email']) }} autocomplete="email" class="form-control" id="apply-email" maxlength="{{ longueur_max_email }}" name="email" required="" type="email" value="{{ saisie.get('email', '') }}"/>
 </div>
 </div>
 <div class="form-group">
 <label class="form-label" for="apply-cv">{{ t('candidature_cv_label') }}</label>
 {# accept : aide le navigateur à proposer des PDF. Ce n'est PAS un contrôle de sécurité :
    le vrai contrôle est fait par le serveur (app/cv.py). #}
-<input accept="application/pdf,.pdf" aria-describedby="apply-cv-hint" class="form-control" id="apply-cv" name="cv" required="" type="file"/>
+<input{{ nav.etat_champ(erreurs, ['candidature_error_cv_missing', 'candidature_error_cv_type', 'candidature_error_cv_size'], 'apply-cv-hint') }} accept="application/pdf,.pdf" class="form-control" id="apply-cv" name="cv" required="" type="file"/>
 <span class="form-hint" id="apply-cv-hint">{{ t('candidature_cv_hint') | replace('{max}', taille_max_mo | string) }}</span>
 </div>
 <div class="form-group form-consent">
 {# Case jamais pré-cochée : le consentement doit être un geste du candidat. #}
-<input id="apply-consent" name="consentement" required="" type="checkbox" value="oui"/>
+<input{{ nav.etat_champ(erreurs, ['candidature_error_consent']) }} id="apply-consent" name="consentement" required="" type="checkbox" value="oui"/>
 <label for="apply-consent">{{ texte_consentement }}</label>
 </div>
 <button class="btn btn--primary" type="submit">{{ t('candidature_submit') }}</button>

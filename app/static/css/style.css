@@ -867,6 +867,22 @@ select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
 .mb-0  { margin-bottom: 0; }
 .gold  { color: var(--gold-dark); }
 
+/* Lien « Aller au contenu » : invisible, il apparaît quand il reçoit le focus
+   (première touche Tab), pour sauter le menu au clavier. */
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -100px;
+  z-index: 2000;
+  padding: 10px 18px;
+  background: var(--blue-dark);
+  color: var(--white);
+  font-weight: 600;
+  border-radius: var(--radius);
+}
+.skip-link:focus { top: 12px; outline: 3px solid var(--gold); outline-offset: 2px; }
+main:focus { outline: none; }
+
 /* ── Espace Recrutement (pages privées) ─────────────────────────
    Mêmes couleurs, polices et boutons que le site vitrine.
    ──────────────────────────────────────────────────────────── */
@@ -972,6 +988,18 @@ select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
 .alert--success { background: rgba(30,132,73,0.08); border-color: rgba(30,132,73,0.25); color: var(--success); }
 .alert--error { background: rgba(192,57,43,0.06); border-color: rgba(192,57,43,0.25); color: var(--error); }
 .alert--info { background: rgba(27,79,114,0.06); border-color: rgba(27,79,114,0.25); color: var(--blue); }
+.alert:focus { outline: 3px solid var(--gold); outline-offset: 2px; }
+/* Champ en erreur : bordure rouge, en plus du message (jamais la couleur seule). */
+.espace .form-control[aria-invalid="true"] { border-color: var(--error); border-width: 2px; }
+/* Cibles tactiles d'au moins 44 px de haut sur l'espace (doigt sur téléphone). */
+.espace .btn, .espace .form-control { min-height: 44px; }
+.espace a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* Chiffres clés du tableau de bord */
+.espace-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.espace-stat { background: var(--white); border: 1px solid var(--gray-mid); border-radius: var(--radius-lg); padding: 18px 20px; }
+.espace-stat__value { display: block; font-family: var(--font-head); font-size: 1.8rem; font-weight: 700; color: var(--blue-dark); line-height: 1.2; }
+.espace-stat__label { display: block; font-size: 0.88rem; color: var(--text-light); }
 
 /* Badges de statut */
 .badge {

@@ -41,6 +41,7 @@ from app.models import (
     DUREE_CONSERVATION_MAX,
     DUREE_CONSERVATION_MIN,
     LONGUEUR_MAX_DESCRIPTION,
+    CANDIDAT_RECU,
     LONGUEUR_MAX_EMAIL,
     MOTIF_EMAIL,
     OFFRE_OUVERTE,
@@ -100,10 +101,41 @@ def connexion():
     return render_template("espace/connexion.html", email=email, echec=echec, page="espace")
 
 
+NOMBRE_CANDIDATURES_RECENTES = 5
+
+
 @espace.route("/tableau-de-bord")
 @login_required
 def tableau_de_bord():
-    return render_template("espace/tableau-de-bord.html", page="espace")
+    """Raccourcis et chiffres clés. Pour un compte d'entreprise, tout passe par
+    _offres_de_mon_entreprise() et _candidats_de_mon_entreprise() (isolation)."""
+    resume = None
+    if current_user.company_id is not None:
+        offres_ouvertes = db.session.scalar(
+            db.select(db.func.count()).select_from(
+                _offres_de_mon_entreprise().where(JobOffer.statut == OFFRE_OUVERTE).subquery()
+            )
+        )
+        nombre_offres = db.session.scalar(
+            db.select(db.func.count()).select_from(_offres_de_mon_entreprise().subquery())
+        )
+        a_traiter = db.session.scalar(
+            db.select(db.func.count()).select_from(
+                _candidats_de_mon_entreprise().where(Candidate.statut == CANDIDAT_RECU).subquery()
+            )
+        )
+        recents = db.session.execute(
+            _candidats_de_mon_entreprise()
+            .order_by(Candidate.cree_le.desc(), Candidate.id.desc())
+            .limit(NOMBRE_CANDIDATURES_RECENTES)
+        ).scalars().all()
+        resume = {
+            "offres_ouvertes": offres_ouvertes,
+            "nombre_offres": nombre_offres,
+            "a_traiter": a_traiter,
+            "recents": recents,
+        }
+    return render_template("espace/tableau-de-bord.html", resume=resume, page="espace")
 
 
 @espace.route("/deconnexion", methods=["POST"])  # POST + jeton CSRF : pas de déconnexion par simple lien

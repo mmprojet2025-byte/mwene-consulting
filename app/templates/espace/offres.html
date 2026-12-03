@@ -44,7 +44,8 @@
 {% else %}
 <div class="empty-state">
 <p>{{ t('offres_none') }}</p>
-<a class="btn btn--primary" href="{{ url_for('espace.creer_offre') }}">{{ t('offres_new') }}</a>
+<p class="form-hint">{{ t('offres_none_hint') }}</p>
+<a class="btn btn--primary" href="{{ url_for('espace.creer_offre') }}">{{ t('offres_create_first') }}</a>
 </div>
 {% endif %}
 </div>

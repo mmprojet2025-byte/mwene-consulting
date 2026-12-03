@@ -26,11 +26,25 @@
 {% endfor %}
 {% endmacro %}
 
+{# Attributs d'accessibilité d'un champ :
+   - aria-invalid="true" si une des clés d'erreur « cles » concerne ce champ ;
+   - aria-describedby : le texte d'aide du champ (aide = son id) et, en cas
+     d'erreur, le bloc des erreurs (id « form-errors »).
+   Usage : <input … {{ nav.etat_champ(erreurs, ['offres_error_title'], 'aide-titre') }}/> #}
+{% macro etat_champ(erreurs, cles, aide=None) -%}
+{%- set en_erreur = erreurs and (cles | select('in', erreurs) | list) -%}
+{%- set decrit = ([aide] if aide else []) + (['form-errors'] if en_erreur else []) -%}
+{%- if en_erreur %} aria-invalid="true"{% endif -%}
+{%- if decrit %} aria-describedby="{{ decrit | join(' ') }}"{% endif -%}
+{%- endmacro %}
+
 {# Erreurs de saisie (clés de traduction).
    remplacements : {clé: {motif: valeur}}, ex. {'admin_error_password_short': {'{min}': '12'}}. #}
 {% macro erreurs(cles, remplacements={}) %}
 {% if cles %}
-<div class="alert alert--error" role="alert">
+{# id : les champs en erreur y renvoient (macro etat_champ) ; data-focus + tabindex :
+   main.js y place le focus au chargement de la page. #}
+<div class="alert alert--error" data-focus="" id="form-errors" role="alert" tabindex="-1">
 {% for cle in cles %}
 {# namespace : une variable modifiée dans une boucle garde sa valeur après la boucle. #}
 {% set ns = namespace(message=t(cle)) %}

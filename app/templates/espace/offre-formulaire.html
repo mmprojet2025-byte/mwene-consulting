@@ -42,16 +42,16 @@
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
 <div class="form-group">
 <label class="form-label" for="offer-title-input">{{ t('offres_title_label') }}</label>
-<input class="form-control" id="offer-title-input" maxlength="{{ longueur_max_titre }}" name="titre" required="" type="text" value="{{ saisie.get('titre', '') }}"/>
+<input{{ nav.etat_champ(erreurs, ['offres_error_title', 'offres_error_title_long']) }} class="form-control" id="offer-title-input" maxlength="{{ longueur_max_titre }}" name="titre" required="" type="text" value="{{ saisie.get('titre', '') }}"/>
 </div>
 <div class="form-group">
 <label class="form-label" for="offer-description">{{ t('offres_description_label') }}</label>
-<textarea class="form-control" id="offer-description" maxlength="{{ longueur_max_description }}" name="description" required="" rows="12">{{ saisie.get('description', '') }}</textarea>
+<textarea{{ nav.etat_champ(erreurs, ['offres_error_description', 'offres_error_description_long']) }} class="form-control" id="offer-description" maxlength="{{ longueur_max_description }}" name="description" required="" rows="12">{{ saisie.get('description', '') }}</textarea>
 </div>
 <div class="form-row">
 <div class="form-group">
 <label class="form-label" for="offer-language">{{ t('offres_language_label') }}</label>
-<select class="form-control" id="offer-language" name="langue" required="">
+<select{{ nav.etat_champ(erreurs, ['offres_error_language']) }} class="form-control" id="offer-language" name="langue" required="">
 {% for code in langues %}
 <option value="{{ code }}"{% if saisie.get('langue') == code %} selected=""{% endif %}>{{ t('language_' ~ code) }}</option>
 {% endfor %}
@@ -59,7 +59,7 @@
 </div>
 <div class="form-group">
 <label class="form-label" for="offer-salary">{{ t('offres_salary_label') }} ({{ devise }})</label>
-<input aria-describedby="offer-salary-hint" class="form-control" id="offer-salary" inputmode="numeric" name="salaire" type="text" value="{{ saisie.get('salaire', '') }}"/>
+<input{{ nav.etat_champ(erreurs, ['offres_error_salary'], 'offer-salary-hint') }} class="form-control" id="offer-salary" inputmode="numeric" name="salaire" type="text" value="{{ saisie.get('salaire', '') }}"/>
 <span class="form-hint" id="offer-salary-hint">{{ t('offres_salary_hint') }}</span>
 </div>
 </div>

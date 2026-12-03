@@ -11,10 +11,62 @@
 {{ nav.fil([(t('nav_home'), accueil), (t('espace_dashboard_title'), None)], accueil, t('nav_home')) }}
 
 <div class="espace-head">
+<div>
 <h1 id="dashboard-title">{{ t('espace_dashboard_title') }}</h1>
+<p class="espace-intro">{{ t('espace_connected_as') }} <strong>{{ current_user.email }}</strong>{% if current_user.company %} — {{ current_user.company.nom }}{% endif %}</p>
+</div>
+{% if resume is not none %}
+<a class="btn btn--primary" href="{{ url_for('espace.creer_offre') }}">{{ t('offres_new') }}</a>
+{% endif %}
 </div>
 
 {{ nav.messages_flash() }}
+
+{# --- Compte d'entreprise : chiffres clés et dernières candidatures --- #}
+{% if resume is not none %}
+{% if resume.nombre_offres == 0 %}
+{# Premier pas : aucune offre encore. On guide vers la création. #}
+<div class="card empty-state">
+<h2>{{ t('dashboard_first_steps_title') }}</h2>
+<p>{{ t('dashboard_first_steps_text') }}</p>
+<a class="btn btn--primary" href="{{ url_for('espace.creer_offre') }}">{{ t('offres_create_first') }}</a>
+</div>
+{% else %}
+<div aria-label="{{ t('dashboard_stats_label') }}" class="espace-stats" role="group">
+<a class="espace-stat espace-tile" href="{{ url_for('espace.offres') }}">
+<span class="espace-stat__value">{{ resume.offres_ouvertes }}</span>
+<span class="espace-stat__label">{{ t('dashboard_open_offers') }}</span>
+</a>
+<div class="espace-stat">
+<span class="espace-stat__value">{{ resume.a_traiter }}</span>
+<span class="espace-stat__label">{{ t('dashboard_to_review') }}</span>
+</div>
+</div>
+
+<div class="card">
+<h2>{{ t('dashboard_recent_title') }}</h2>
+{% if resume.recents %}
+<table class="table table--stack">
+<thead>
+<tr><th scope="col">{{ t('candidats_col_name') }}</th><th scope="col">{{ t('candidats_offer_label') }}</th><th scope="col">{{ t('candidats_col_status') }}</th><th scope="col">{{ t('candidats_col_received') }}</th></tr>
+</thead>
+<tbody>
+{% for candidat in resume.recents %}
+<tr>
+<td data-label="{{ t('candidats_col_name') }}"><a href="{{ url_for('espace.voir_candidat', id_candidat=candidat.id) }}">{{ candidat.nom }}</a></td>
+<td data-label="{{ t('candidats_offer_label') }}">{{ candidat.offre.titre }}</td>
+<td data-label="{{ t('candidats_col_status') }}"><span class="badge badge--{{ candidat.statut }}">{{ t('candidats_status_' ~ candidat.statut) }}</span></td>
+<td data-label="{{ t('candidats_col_received') }}">{{ candidat.cree_le | heure_locale('%Y-%m-%d') }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+<p class="empty-state">{{ t('dashboard_no_application') }}</p>
+{% endif %}
+</div>
+{% endif %}
+{% endif %}
 
 <div class="espace-grid espace-grid--tiles">
 {% if current_user.company_id is not none %}
@@ -28,14 +80,19 @@
 <h2>{{ t('admin_title') }}</h2>
 <p>{{ t('admin_intro') }}</p>
 </a>
+<a class="card espace-tile" href="{{ url_for('espace.admin_pays') }}">
+<h2>{{ t('pays_title') }}</h2>
+<p>{{ t('pays_intro') }}</p>
+</a>
 {% endif %}
+<a class="card espace-tile" href="{{ url_for('espace.mon_compte') }}">
+<h2>{{ t('compte_title') }}</h2>
+<p>{{ t('compte_tile_text') }}</p>
+</a>
 </div>
-
-<p class="form-hint">{{ t('espace_dashboard_empty') }}</p>
 
 <div class="card espace-account mt-24">
 <p>{{ t('espace_connected_as') }} <strong>{{ current_user.email }}</strong></p>
-<a class="btn btn--outline btn--sm" href="{{ url_for('espace.mon_compte') }}">{{ t('compte_title') }}</a>
 {# Déconnexion par un formulaire POST avec jeton CSRF, et non par un simple lien. #}
 <form action="{{ url_for('espace.deconnexion') }}" method="post">
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>

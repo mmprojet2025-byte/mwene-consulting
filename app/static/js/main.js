@@ -224,6 +224,15 @@ function initConfirmations() {
   });
 }
 
+/* ── Erreurs de saisie : le focus va sur le message ─────────────
+   Après un envoi refusé, la page revient avec un bloc d'erreurs
+   (data-focus). On y place le focus : un lecteur d'écran le lit tout de
+   suite, et au clavier on repart de là vers les champs à corriger. */
+function initFocusErreurs() {
+  const bloc = document.querySelector('.alert--error[data-focus]');
+  if (bloc) bloc.focus();
+}
+
 /* ── Démarrage ──────────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
   initMobileNav();
@@ -231,4 +240,5 @@ document.addEventListener('DOMContentLoaded', () => {
   initFadeIn();
   initContactForm();
   initConfirmations();
+  initFocusErreurs();
 });

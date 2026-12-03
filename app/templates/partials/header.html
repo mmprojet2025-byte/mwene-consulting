@@ -17,7 +17,7 @@
           <line x1="3" y1="18" x2="21" y2="18"/>
         </svg>
       </button>
-      <nav class="main-nav" id="main-nav" role="navigation" aria-label="Navigation principale">
+      <nav class="main-nav" id="main-nav" role="navigation" aria-label="{{ t('aria_main_nav') }}">
         {% set liens = [
           ('home', url_for('vitrine.accueil'), 'nav_home'),
           ('services', url_for('vitrine.services'), 'nav_services'),

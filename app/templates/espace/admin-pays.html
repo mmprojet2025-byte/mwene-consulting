@@ -80,7 +80,7 @@
 {% if not pays_modifie %}
 <div class="form-group">
 <label class="form-label" for="country-code">{{ t('pays_code_label') }}</label>
-<input aria-describedby="country-code-hint" autocomplete="off" class="form-control" id="country-code" maxlength="2" name="code" pattern="[A-Za-z]{2}" required="" type="text" value="{{ saisie.get('code', '') }}"/>
+<input{{ nav.etat_champ(erreurs, ['pays_error_code', 'pays_error_code_taken'], 'country-code-hint') }} autocomplete="off" class="form-control" id="country-code" maxlength="2" name="code" pattern="[A-Za-z]{2}" required="" type="text" value="{{ saisie.get('code', '') }}"/>
 <span class="form-hint" id="country-code-hint">{{ t('pays_code_hint') }}</span>
 </div>
 {% endif %}
@@ -94,17 +94,17 @@
 </div>
 <div class="form-group">
 <label class="form-label" for="country-currency">{{ t('pays_currency_label') }}</label>
-<input aria-describedby="country-currency-hint" autocomplete="off" class="form-control" id="country-currency" maxlength="3" name="devise" pattern="[A-Za-z]{3}" required="" type="text" value="{{ saisie.get('devise', '') }}"/>
+<input{{ nav.etat_champ(erreurs, ['pays_error_currency'], 'country-currency-hint') }} autocomplete="off" class="form-control" id="country-currency" maxlength="3" name="devise" pattern="[A-Za-z]{3}" required="" type="text" value="{{ saisie.get('devise', '') }}"/>
 <span class="form-hint" id="country-currency-hint">{{ t('pays_currency_hint') }}</span>
 </div>
 <div class="form-group">
 <label class="form-label" for="country-timezone">{{ t('pays_timezone_label') }}</label>
-<input aria-describedby="country-timezone-hint" autocomplete="off" class="form-control" id="country-timezone" list="fuseaux" name="fuseau" required="" type="text" value="{{ saisie.get('fuseau', '') }}"/>
+<input{{ nav.etat_champ(erreurs, ['admin_error_timezone'], 'country-timezone-hint') }} autocomplete="off" class="form-control" id="country-timezone" list="fuseaux" name="fuseau" required="" type="text" value="{{ saisie.get('fuseau', '') }}"/>
 <span class="form-hint" id="country-timezone-hint">{{ t('pays_timezone_hint') }}</span>
 </div>
 <div class="form-group">
 <label class="form-label" for="country-retention">{{ t('pays_retention_label') }}</label>
-<input aria-describedby="country-retention-hint" class="form-control" id="country-retention" inputmode="numeric" max="{{ duree_max }}" min="{{ duree_min }}" name="duree" type="number" value="{{ saisie.get('duree', '') }}"/>
+<input{{ nav.etat_champ(erreurs, ['pays_error_retention'], 'country-retention-hint') }} class="form-control" id="country-retention" inputmode="numeric" max="{{ duree_max }}" min="{{ duree_min }}" name="duree" type="number" value="{{ saisie.get('duree', '') }}"/>
 <span class="form-hint" id="country-retention-hint">{{ t('pays_retention_hint') }}</span>
 </div>
 <datalist id="fuseaux">

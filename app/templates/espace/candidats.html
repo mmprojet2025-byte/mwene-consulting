@@ -46,6 +46,15 @@
 {% else %}
 <div class="empty-state">
 <p>{{ t('candidats_none') }}</p>
+{% if offre.est_ouverte %}
+{# Liste vide qui guide : le lien public à partager pour recevoir des candidatures. #}
+{% set lien_public = url_for('candidature.voir_offre', lang=offre.langue, identifiant=offre.identifiant_public, _external=True) %}
+<p class="form-hint">{{ t('candidats_none_share') }}</p>
+<p class="espace-link"><a href="{{ lien_public }}" rel="noopener" target="_blank">{{ lien_public }}</a></p>
+{% else %}
+<p class="form-hint">{{ t('candidats_none_closed') }}</p>
+<a class="btn btn--outline" href="{{ url_for('espace.voir_offre', id_offre=offre.id) }}">{{ t('offres_back_to_offer') }}</a>
+{% endif %}
 </div>
 {% endif %}
 </div>

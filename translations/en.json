@@ -184,7 +184,6 @@
   "espace_logout_done": "You have been signed out.",
   "espace_dashboard_title": "Dashboard",
   "espace_connected_as": "Signed in as:",
-  "espace_dashboard_empty": "Recruitment Area features will be available soon.",
   "espace_too_many_title": "Too many attempts",
   "espace_too_many_text": "For security reasons, please wait a minute before trying again.",
   "espace_csrf_title": "Session expired",
@@ -448,5 +447,19 @@
   "pays_error_code_taken": "This country already exists.",
   "pays_error_language": "Choose a language from the list.",
   "pays_error_currency": "Invalid currency: 3 letters, for example AOA.",
-  "pays_error_retention": "Invalid retention period: a whole number of months, from {min} to {max}, or empty."
+  "pays_error_retention": "Invalid retention period: a whole number of months, from {min} to {max}, or empty.",
+  "skip_to_content": "Skip to content",
+  "aria_main_nav": "Main navigation",
+  "dashboard_first_steps_title": "Getting started",
+  "dashboard_first_steps_text": "Create your first job offer. You will get a public address to share with candidates.",
+  "offres_create_first": "Create my first offer",
+  "offres_none_hint": "After creating an offer, share its public address to receive applications.",
+  "dashboard_stats_label": "Key figures",
+  "dashboard_open_offers": "open offers",
+  "dashboard_to_review": "received applications to review",
+  "dashboard_recent_title": "Recent applications",
+  "dashboard_no_application": "No applications yet. Share the public address of your open offers.",
+  "compte_tile_text": "Change your password.",
+  "candidats_none_share": "Share this address to receive applications:",
+  "candidats_none_closed": "This offer is closed: reopen it to receive applications again."
 }

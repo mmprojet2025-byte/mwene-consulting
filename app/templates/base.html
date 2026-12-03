@@ -30,8 +30,10 @@
 <link href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'&gt;&lt;rect width='32' height='32' rx='6' fill='%231B4F72'/&gt;&lt;text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial' font-weight='800' font-size='16' fill='%23D4AC0D'&gt;M&lt;/text&gt;&lt;/svg&gt;" rel="icon"/>
 </head>
 <body>
+{# Premier élément atteint avec la touche Tab : saute le menu (accessibilité). #}
+<a class="skip-link" href="#main-content">{{ t('skip_to_content') }}</a>
 {% include "partials/header.html" %}
-<main id="main-content">
+<main id="main-content" tabindex="-1">
 {% block content %}{% endblock %}
 </main>
 {% include "partials/footer.html" %}
