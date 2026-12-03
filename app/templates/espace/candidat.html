@@ -117,6 +117,25 @@
 </form>
 </div>
 
+<div class="card" id="courriers">
+<h2>{{ t('courrier_card_title') }}</h2>
+<p class="form-hint">{{ t('courrier_card_hint') }}</p>
+<div class="espace-actions mt-16">
+{% for type_courrier in ['convocation', 'refus'] %}
+<a class="btn btn--outline" href="{{ url_for('espace.courrier_candidat', id_candidat=candidat.id, type_courrier=type_courrier) }}">{{ t('courrier_title_' ~ type_courrier) }}</a>
+{% endfor %}
+</div>
+{% if candidat.courriers %}
+<h3>{{ t('courrier_history_title') }}</h3>
+{# Historique sans le texte : type, langue et date seulement. #}
+<ul class="espace-list">
+{% for courrier in candidat.courriers %}
+<li>{{ courrier.envoye_le | heure_locale }} ({{ fuseau_affiche() }}) — {{ t('courrier_title_' ~ courrier.type) }}, {{ t('language_' ~ courrier.langue) }}</li>
+{% endfor %}
+</ul>
+{% endif %}
+</div>
+
 <div class="card" id="analyse">
 <h2>{{ t('analyse_title') }}</h2>
 {% set analyse = candidat.analyse %}

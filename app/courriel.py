@@ -53,11 +53,14 @@ def _domaine(expediteur):
     return domaine or "localhost"
 
 
-def construire_message(destinataire, sujet, texte):
+def construire_message(destinataire, sujet, texte, repondre_a=None):
     message = EmailMessage()
     message["From"] = current_app.config.get("MAIL_EXPEDITEUR") or EXPEDITEUR_DEMO
     message["To"] = _sur_une_ligne(destinataire)
     message["Subject"] = _sur_une_ligne(sujet)
+    if repondre_a:
+        # Les réponses du destinataire vont à cette adresse (le compte qui écrit).
+        message["Reply-To"] = _sur_une_ligne(repondre_a)
     # Domaine donné explicitement : sans lui, make_msgid() interroge le DNS
     # (socket.getfqdn), ce qui peut prendre plusieurs secondes.
     message["Message-ID"] = make_msgid(domain=_domaine(message["From"]))
@@ -98,7 +101,7 @@ def lancer_en_arriere_plan(fonction, *arguments):
     threading.Thread(target=fonction, args=arguments, daemon=True).start()
 
 
-def envoyer_email(destinataire, sujet, texte, en_arriere_plan=False):
+def envoyer_email(destinataire, sujet, texte, en_arriere_plan=False, repondre_a=None):
     """Envoie un e-mail en texte brut (ou l'affiche, en mode démo).
 
     en_arriere_plan=True : l'envoi SMTP se fait dans un fil séparé, et la page
@@ -108,7 +111,7 @@ def envoyer_email(destinataire, sujet, texte, en_arriere_plan=False):
 
     Renvoie le message construit (EmailMessage). Ne lève jamais d'erreur d'envoi.
     """
-    message = construire_message(destinataire, sujet, texte)
+    message = construire_message(destinataire, sujet, texte, repondre_a)
 
     # Tests : les e-mails sont rangés dans une liste au lieu d'être envoyés
     # (fixture « courriels » de tests/conftest.py). Jamais réglé en dehors des tests.

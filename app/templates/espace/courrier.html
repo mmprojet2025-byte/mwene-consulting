@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
+{# Courrier type (convocation ou refus) à relire et modifier avant l'envoi.
+   Le texte est en texte brut : affiché échappé, envoyé tel quel. #}
+{% set robots = "noindex, nofollow" %}
+{% set offre = candidat.offre %}
+{% set fiche = url_for('espace.voir_candidat', id_candidat=candidat.id) %}
+
+{% block title %}{{ t('courrier_title_' ~ type_courrier) }} — Mwene Consulting{% endblock %}
+
+{% block content %}
+<section aria-labelledby="letter-title" class="espace">
+<div class="container">
+{{ nav.fil([
+  (t('espace_dashboard_title'), url_for('espace.tableau_de_bord')),
+  (t('offres_title'), url_for('espace.offres')),
+  (offre.titre, url_for('espace.voir_offre', id_offre=offre.id)),
+  (candidat.nom, fiche),
+  (t('courrier_title_' ~ type_courrier), None),
+], fiche, t('courrier_back_to_candidate')) }}
+
+<div class="espace-head">
+<div>
+<h1 id="letter-title">{{ t('courrier_title_' ~ type_courrier) }}</h1>
+<p class="espace-intro">{{ candidat.nom }} — {{ offre.titre }}</p>
+</div>
+</div>
+
+{{ nav.erreurs(erreurs, {
+  'courrier_error_subject_long': {'{max}': longueur_max_sujet},
+  'courrier_error_text_long': {'{max}': longueur_max_texte},
+}) }}
+
+{% if sans_entretien %}
+<div class="card">
+<div class="alert alert--info" role="status"><p>{{ t('courrier_no_interview') }}</p></div>
+<a class="btn btn--primary" href="{{ fiche }}#entretiens">{{ t('entretien_new_title') }}</a>
+</div>
+{% else %}
+<div class="card">
+{# Changer de langue recharge le modèle (GET) : le texte modifié n'est pas gardé. #}
+<form action="{{ url_for('espace.courrier_candidat', id_candidat=candidat.id, type_courrier=type_courrier) }}" class="espace-actions" method="get">
+<label class="form-label mb-0" for="letter-language">{{ t('courrier_language_label') }}</label>
+<select class="form-control espace-select" id="letter-language" name="langue">
+{% for code in langues %}
+<option value="{{ code }}"{% if code == langue_courrier %} selected=""{% endif %}>{{ t('language_' ~ code) }}</option>
+{% endfor %}
+</select>
+<button class="btn btn--outline" type="submit">{{ t('courrier_language_submit') }}</button>
+</form>
+<p class="form-hint mt-8">{{ t('courrier_language_hint') }}</p>
+</div>
+
+<div class="card">
+<div class="alert alert--info" role="note"><p>{{ t('courrier_review_hint') }}</p></div>
+<form action="{{ url_for('espace.courrier_candidat', id_candidat=candidat.id, type_courrier=type_courrier) }}" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<input name="langue" type="hidden" value="{{ langue_courrier }}"/>
+<p class="form-hint">{{ t('courrier_to') }} <strong>{{ candidat.email }}</strong></p>
+<div class="form-group">
+<label class="form-label" for="letter-subject">{{ t('courrier_subject_label') }}</label>
+<input{{ nav.etat_champ(erreurs, ['courrier_error_subject', 'courrier_error_subject_long']) }} class="form-control" id="letter-subject" lang="{{ langue_courrier }}" maxlength="{{ longueur_max_sujet }}" name="sujet" required="" type="text" value="{{ sujet }}"/>
+</div>
+<div class="form-group">
+<label class="form-label" for="letter-text">{{ t('courrier_text_label') }}</label>
+<textarea{{ nav.etat_champ(erreurs, ['courrier_error_text', 'courrier_error_text_long']) }} class="form-control" id="letter-text" lang="{{ langue_courrier }}" maxlength="{{ longueur_max_texte }}" name="texte" required="" rows="16">{{ texte }}</textarea>
+</div>
+<div class="espace-actions">
+<button class="btn btn--primary" type="submit">{{ t('courrier_send') }}</button>
+<a class="btn btn--outline" href="{{ fiche }}">{{ t('courrier_cancel') }}</a>
+</div>
+<p class="form-hint mt-16">{{ t('courrier_status_unchanged') }}</p>
+</form>
+</div>
+{% endif %}
+</div>
+</section>
+{% endblock %}

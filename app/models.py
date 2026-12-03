@@ -406,6 +406,10 @@ class Candidate(db.Model):
     entretiens: Mapped[list["Interview"]] = relationship(
         back_populates="candidat", cascade="all, delete-orphan", order_by="Interview.debut"
     )
+    # Courriers envoyés (étape 8) : seulement le type, la langue et la date.
+    courriers: Mapped[list["SentLetter"]] = relationship(
+        back_populates="candidat", cascade="all, delete-orphan", order_by="SentLetter.envoye_le"
+    )
 
     @validates("nom")
     def _verifier_nom(self, cle, valeur):
@@ -572,3 +576,39 @@ class Interview(db.Model):
 
     def __repr__(self):
         return f"<Interview {self.id} (candidat {self.candidate_id}, {self.statut})>"
+
+
+# --- Courriers envoyés (étape 8 de la v3) ---------------------------------------------------
+
+TYPES_COURRIER = ("convocation", "refus")
+
+
+class SentLetter(db.Model):
+    """Trace d'un courrier envoyé à un candidat : son type, sa langue et sa date.
+    Le texte n'est PAS gardé (il contient des données personnelles, et l'e-mail
+    envoyé en reste la seule copie). Supprimé avec le candidat."""
+
+    __tablename__ = "sent_letters"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    candidate_id: Mapped[int] = mapped_column(ForeignKey("candidates.id"), index=True)
+    type: Mapped[str] = mapped_column(String(20))
+    langue: Mapped[str] = mapped_column(String(2))
+    envoye_le: Mapped[datetime] = mapped_column(default=_maintenant)
+
+    candidat: Mapped[Candidate] = relationship(back_populates="courriers")
+
+    @validates("type")
+    def _verifier_type(self, cle, valeur):
+        if valeur not in TYPES_COURRIER:
+            raise ValueError(f"Type de courrier invalide : {valeur!r}")
+        return valeur
+
+    @validates("langue")
+    def _verifier_langue(self, cle, valeur):
+        if valeur not in LANGUES:
+            raise ValueError(f"Langue invalide : {valeur!r}")
+        return valeur
+
+    def __repr__(self):
+        return f"<SentLetter {self.id} (candidat {self.candidate_id}, {self.type})>"

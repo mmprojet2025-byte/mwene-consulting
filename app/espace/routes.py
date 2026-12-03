@@ -35,6 +35,12 @@ from app.cv import (
 )
 from app.conservation import supprimer_candidature
 from app.notifications import notifier_entretien
+from app.courriers import (
+    LONGUEUR_MAX_SUJET_COURRIER,
+    LONGUEUR_MAX_TEXTE_COURRIER,
+    SansEntretienPrevu,
+    preparer_courrier,
+)
 from app.courriel import envoyer_email
 from app.fuseaux import HeureInvalide, fuseau_valide, fuseaux_disponibles, locale_vers_utc, maintenant_utc
 from app.i18n import LANGUES, brancher_langue, t
@@ -45,6 +51,8 @@ from app.models import (
     LONGUEUR_MAX_LIEU,
     MODES_ENTRETIEN,
     Interview,
+    SentLetter,
+    TYPES_COURRIER,
     DUREE_CONSERVATION_MAX,
     DUREE_CONSERVATION_MIN,
     LONGUEUR_MAX_DESCRIPTION,
@@ -1228,3 +1236,68 @@ def annuler_entretien(id_entretien):
         notifier_entretien(entretien, annule=True)
         flash("entretien_cancelled", "succes")
     return redirect(url_for("espace.voir_candidat", id_candidat=entretien.candidate_id, _anchor="entretiens"))
+
+
+# --- Courriers types (étape 8 de la v3) ---------------------------------------------
+
+
+def _afficher_courrier(candidat, type_courrier, langue, sujet="", texte="", erreurs=(), sans_entretien=False,
+                       statut=200):
+    return render_template(
+        "espace/courrier.html",
+        candidat=candidat,
+        type_courrier=type_courrier,
+        langue_courrier=langue,
+        sujet=sujet,
+        texte=texte,
+        erreurs=erreurs,
+        sans_entretien=sans_entretien,
+        longueur_max_sujet=LONGUEUR_MAX_SUJET_COURRIER,
+        longueur_max_texte=LONGUEUR_MAX_TEXTE_COURRIER,
+        page="espace",
+    ), statut
+
+
+@espace.route("/candidats/<int:id_candidat>/courrier/<type_courrier>", methods=["GET", "POST"])
+@entreprise_requise
+def courrier_candidat(id_candidat, type_courrier):
+    """GET : courrier pré-rempli à relire et modifier (langue : ?langue=…, par
+    défaut celle du candidat). POST (+ CSRF) : envoi du texte relu. Le statut du
+    candidat ne change jamais."""
+    candidat = _mon_candidat_ou_404(id_candidat)
+    if type_courrier not in TYPES_COURRIER:
+        abort(404)
+    source = request.form if request.method == "POST" else request.args
+    langue = source.get("langue", candidat.consentement_langue)
+    if langue not in LANGUES:
+        langue = candidat.consentement_langue
+
+    try:
+        sujet_modele, texte_modele = preparer_courrier(type_courrier, candidat, langue)
+    except SansEntretienPrevu:
+        return _afficher_courrier(candidat, type_courrier, langue, sans_entretien=True,
+                                  statut=400 if request.method == "POST" else 200)
+
+    if request.method == "GET":
+        return _afficher_courrier(candidat, type_courrier, langue, sujet_modele, texte_modele)
+
+    sujet = request.form.get("sujet", "").strip()
+    texte = request.form.get("texte", "").strip()
+    erreurs = []
+    if not sujet:
+        erreurs.append("courrier_error_subject")
+    elif len(sujet) > LONGUEUR_MAX_SUJET_COURRIER:
+        erreurs.append("courrier_error_subject_long")
+    if not texte:
+        erreurs.append("courrier_error_text")
+    elif len(texte) > LONGUEUR_MAX_TEXTE_COURRIER:
+        erreurs.append("courrier_error_text_long")
+    if erreurs:
+        return _afficher_courrier(candidat, type_courrier, langue, sujet, texte, erreurs, statut=400)
+
+    # C'est le texte relu (et peut-être modifié) qui part, jamais le modèle seul.
+    envoyer_email(candidat.email, sujet, texte + "\n", repondre_a=current_user.email)
+    db.session.add(SentLetter(candidat=candidat, type=type_courrier, langue=langue))
+    db.session.commit()
+    flash("courrier_sent", "succes")
+    return redirect(url_for("espace.voir_candidat", id_candidat=candidat.id, _anchor="courriers"))
