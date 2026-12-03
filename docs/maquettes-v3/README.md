@@ -14,6 +14,7 @@ monogramme est `app/static/img/monogramme-mc.png`.
 | `Candidats.dc.html` | Candidats d'une offre, en colonnes par statut |
 | `Candidat.dc.html` | Fiche d'un candidat |
 | `Mobile.dc.html` | Tableau de bord sur téléphone (390 px) |
+| `Accueil.dc.html` | Page d'accueil du site vitrine |
 
 Les noms, offres, dates et chiffres sont **fictifs** : ils montrent la mise
 en page. Dans l'application, tout vient de la base et des traductions
@@ -36,3 +37,18 @@ en page. Dans l'application, tout vient de la base et des traductions
   facultatif : un choix de statut dans la fiche suffit au début.
 - Accord des statuts (« Présélectionnée » / « Présélectionné ») : choisir une règle.
 - Les textes nouveaux des maquettes sont à traduire et à faire valider.
+
+## Page d'accueil (`Accueil.dc.html`)
+
+- Bandeau : slogan, titre, sous-titre et deux boutons à gauche, logo complet à droite.
+  La photo de la fondatrice n'est PAS dans le bandeau : seulement en petite vignette
+  ronde à côté de « Qui est Ritatelma ? ».
+- Le slogan « Votre stratégie humaine sur mesure. » n'existe qu'en français : ne
+  l'afficher qu'en FR tant que ses traductions PT et EN ne sont pas validées.
+- Bande des pays : France, Belgique, Portugal, Angola.
+- Section Espace Recrutement avec 4 avantages réels et un aperçu décoratif
+  (aria-hidden) de la vue en colonnes ; bouton « Demander un accès » vers Contact.
+- Méthode en 4 étapes numérotées 01 à 04, mission dans un bloc bordeaux.
+- Pas de témoignages, de logos clients ni de chiffres : rien n'est inventé.
+- Le texte « [Titre de l'offre] » de l'aperçu et « [E-mail à compléter] » du pied
+  de page sont des emplacements, pas du contenu.

@@ -35,7 +35,7 @@ Rien n'a été inventé : chaque information manquante est marquée `[à complé
 14. **Durée de conservation des CV en France et en Belgique** (RGPD) : comme pour l'Angola, aucune durée n'est fixée ; rien n'est supprimé tant qu'elle ne l'est pas.
 15. **Déplacements de la fondatrice** : le site dit maintenant qu'elle « peut se déplacer selon les missions ». Dans quels pays peut-elle réellement intervenir sur place (Belgique ? Portugal ? Angola ?) ? Faut-il le préciser ?
 16. **Adresse e-mail professionnelle de contact** : toujours `[E-mail professionnel à compléter]` (page Contact, mentions légales). Elle est nécessaire avant la mise en ligne.
-17. **Traduction du slogan** « Votre stratégie humaine sur mesure. » en portugais et en anglais (voir la question 11).
+17. **Traduction du slogan** « Votre stratégie humaine sur mesure. » en portugais et en anglais (voir la question 11). Depuis la nouvelle page d'accueil, le slogan s'affiche dans le bandeau **en français seulement** (clé `home_slogan`) ; dès que les traductions sont validées, il suffit de les mettre dans `pt.json` et `en.json` et de retirer la condition du gabarit.
 
 ## Politique de confidentialité et mentions légales (avant la mise en ligne)
 
@@ -50,3 +50,4 @@ Rien n'a été inventé : chaque information manquante est marquée `[à complé
 
 19. **Colonnes ou tableau pour les candidats d'une offre ?** La page suit maintenant la maquette : une colonne par statut, sans glisser-déposer (le statut se change sur la fiche). C'est clair avec peu de candidats, mais avec beaucoup de candidatures un tableau (avec tri et recherche, pas encore faits) serait plus pratique. Faut-il garder les colonnes, revenir au tableau, ou proposer les deux (bouton pour changer de vue) ?
 20. **Accord des statuts au féminin ou au masculin.** Les titres des colonnes mélangent les deux : « Reçues » (les candidatures) mais « Présélectionnés », « Retenus », « Refusés » (les candidats), comme dans la maquette ; les badges disent « Reçue », « Présélectionné »… Faut-il tout accorder avec « candidature » (féminin : « Présélectionnées », « Retenues »…), avec « candidat » (masculin), ou utiliser une forme inclusive ? Même question en portugais (« Recebidas » / « Pré-selecionados »). L'anglais n'est pas concerné.
+21. **Phrase de la bande des pays (accueil)** : la maquette écrit « Nous accompagnons les PME en » suivi des noms des pays, ce qui donne « en Portugal » (au lieu de « au Portugal ») et ne se traduit pas bien. Le site affiche donc « Pays où nous accompagnons les PME » (PT « Países onde acompanhamos as PME », EN « Countries where we support SMEs »). Cette formulation vous convient-elle ?
