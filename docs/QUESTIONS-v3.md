@@ -12,3 +12,9 @@ Rien n'a été inventé : chaque information manquante est marquée `[à complé
 ## Mise en ligne
 
 5. **Hébergeur** : non choisi. Il faudra connaître le nombre de proxys devant l'application (`NOMBRE_DE_PROXYS`), le service Redis et le serveur WSGI (par exemple gunicorn).
+
+## E-mails et courriers
+
+6. **Textes des e-mails automatiques et des courriers types** (convocation, réponse négative), dans les 3 langues : à relire et valider. Ils ne contiennent aucune information juridique ni coordonnée.
+7. **Convocation en double ?** Planifier un entretien envoie déjà un e-mail automatique au candidat ; le courrier de convocation (étape 8) est un message personnalisé en plus. Faut-il garder les deux, ou rendre l'e-mail automatique facultatif (case à cocher) ?
+8. **Adresse d'expédition et service d'envoi** (`MAIL_SERVEUR`, `MAIL_EXPEDITEUR`) : à choisir avec l'hébergeur. Les réponses aux courriers vont au compte de l'entreprise qui les envoie (`Reply-To`).
