@@ -95,14 +95,62 @@ def run_migrations_online():
     connectable = get_engine()
 
     with connectable.connect() as connection:
+        sqlite = connection.dialect.name == "sqlite"
+        if sqlite:
+            _desactiver_cles_etrangeres(connection)
+
         context.configure(
             connection=connection,
             target_metadata=get_metadata(),
             **conf_args
         )
 
-        with context.begin_transaction():
-            context.run_migrations()
+        try:
+            with context.begin_transaction():
+                context.run_migrations()
+            if sqlite:
+                _verifier_cles_etrangeres(connection)
+        finally:
+            if sqlite:
+                _executer_hors_transaction(connection, "PRAGMA foreign_keys=ON")
+
+
+# --- SQLite : clés étrangères pendant les migrations ------------------------------------
+# app/models.py active « PRAGMA foreign_keys=ON » sur chaque connexion. Or, pour
+# modifier une table, SQLite (mode batch d'Alembic) la recrée : nouvelle table,
+# copie des lignes, DROP de l'ancienne. Avec les clés étrangères actives, ce DROP
+# est refusé dès qu'une autre table y fait référence (users -> companies) et qu'il
+# y a des données : « FOREIGN KEY constraint failed ». C'est la méthode décrite par
+# la documentation de SQLite (« Making Other Kinds Of Table Schema Changes ») :
+# désactiver les clés étrangères pendant les migrations, puis vérifier avec
+# « PRAGMA foreign_key_check » qu'aucune ligne n'est cassée, avant de les réactiver.
+
+
+def _executer_hors_transaction(connection, requete):
+    """PRAGMA foreign_keys n'a AUCUN effet à l'intérieur d'une transaction : on
+    valide d'abord la transaction éventuellement ouverte, puis celle que
+    SQLAlchemy ouvre pour la requête elle-même (sans rien écrire)."""
+    if connection.in_transaction():
+        connection.commit()
+    curseur = connection.exec_driver_sql(requete)
+    resultat = curseur.fetchall() if curseur.returns_rows else []
+    connection.commit()
+    return resultat
+
+
+def _desactiver_cles_etrangeres(connection):
+    _executer_hors_transaction(connection, "PRAGMA foreign_keys=OFF")
+    if _executer_hors_transaction(connection, "PRAGMA foreign_keys") != [(0,)]:
+        raise RuntimeError("Impossible de désactiver les clés étrangères avant les migrations.")
+
+
+def _verifier_cles_etrangeres(connection):
+    """Erreur si une ligne fait référence à une ligne qui n'existe pas.
+    Le message donne la table et le numéro de ligne, jamais son contenu."""
+    problemes = _executer_hors_transaction(connection, "PRAGMA foreign_key_check")
+    if problemes:
+        details = ", ".join(f"{table} (ligne {ligne}) -> {parent}" for table, ligne, parent, _ in problemes)
+        raise RuntimeError(f"Clés étrangères cassées après les migrations : {details}")
 
 
 if context.is_offline_mode():
