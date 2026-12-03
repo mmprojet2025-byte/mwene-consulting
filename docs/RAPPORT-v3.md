@@ -30,9 +30,30 @@ Les 9 étapes du plan sont terminées. Aucune n'a bloqué. Chacune a un commit `
 - **La page « merci » affiche le lien de suivi une seule fois** : il passe par la session, puis en est retiré.
 - **Pendant le travail,** les tests des e-mails prenaient 15 s chacun, parce que `make_msgid()` interrogeait le DNS. C'est corrigé : le domaine lui est maintenant donné explicitement.
 
+## 1 bis. Fait depuis la première version de ce rapport
+
+Après les 9 étapes du plan, cinq demandes de plus, chacune avec un commit `feat` (ou `fix`) et un commit `docs`, poussées sur `origin/v3`. **Aucune nouvelle migration** : la dernière reste `0008`.
+
+| Travail | Ce qui a changé | Commits |
+|---|---|---|
+| **Correction des migrations** | La migration `0003` échouait sur une base remplie (« FOREIGN KEY constraint failed » sur `DROP TABLE companies`). `migrations/env.py` désactive maintenant les clés étrangères pendant les migrations (hors transaction), lance `PRAGMA foreign_key_check` à la fin (erreur qui nomme la table et la ligne s'il reste une ligne cassée) et les réactive, même en cas d'erreur. | `e35bb12` |
+| **Identité visuelle** | Tout le site aux couleurs du logo : bordeaux `#5C1828` et or `#C49660`, uniquement par les variables de `style.css` (`--primaire`, `--accent`, `--accent-texte`…). L'or n'est jamais du texte sur fond blanc. Monogramme dans l'en-tête, logo complet dans le pied de page, favicon et icône pour téléphone. Le logo avec slogan n'est pas utilisé. | `a62cce7`, `2262daa` |
+| **Quatre pays, puis le Portugal** | Photo de la fondatrice. L'adresse `/` suit la langue du navigateur (français par défaut, `x-default`). Textes revus pour les pays visés. La RDC a ensuite été remplacée par le Portugal : le site vise **la France, la Belgique, le Portugal et l'Angola**. `init-db` ajoute la France, la Belgique et le Portugal (sans durée de conservation). Les devis se font en euros ou en kwanzas (AOA). | `ccf3560`, `ee6ab03`, `a444cad`, `25255ec` |
+| **Maquettes de l'Espace Recrutement** (`docs/maquettes-v3/`) | 1. Menu latéral bordeaux sur ordinateur, barre de navigation en bas sur téléphone, nouveau tableau de bord (chiffres clés cliquables, candidatures récentes, prochains entretiens à l'heure de l'entreprise, lien public à copier). 2. Fiche d'un candidat réorganisée (en-tête avec statut et CV, analyse et entretiens à gauche, statut, courriers et données personnelles à droite, suppression en bas). 3. Candidats d'une offre en colonnes par statut, sans glisser-déposer ; les colonnes défilent horizontalement sur téléphone. | `2d2a428`, `c84c652`, `e0ae0ff`, `cf7a2d8`, `6784851`, `e6df263` |
+| **Page d'accueil** (`Accueil.dc.html`) | Bandeau (texte à gauche, logo à droite), slogan en français seulement, bande des 4 pays, section Espace Recrutement avec 4 avantages et un aperçu décoratif, méthode 01 à 04, vignette ronde de la fondatrice, mission dans un bloc bordeaux. | `cfd9084`, `f130937` |
+
+### Autres choix faits en cours de route (à vérifier)
+
+- **Langue de secours** : le français remplace le portugais quand une traduction manque (sans effet aujourd'hui : les 3 fichiers ont les mêmes clés).
+- **Colonnes de candidats** : l'e-mail du candidat n'y est plus affiché (il reste sur sa fiche).
+- **Accueil** : la phrase de la bande des pays est « Pays où nous accompagnons les PME », au lieu de « Nous accompagnons les PME en … » de la maquette, qui donnerait « en Portugal » (question 21). L'aperçu décoratif de l'Espace Recrutement est masqué sur téléphone, où il était illisible.
+- **Images** : logos et photos passés en droits `644`, pour qu'un serveur web puisse les lire.
+- **Données d'exemple des maquettes** : aucune n'est dans le code (noms, chiffres, dates, textes) ; des tests le vérifient.
+- Le rendu a été vérifié dans Chrome, sur ordinateur et à 360 px, avec un serveur jetable et une base en mémoire (jamais ta base).
+
 ## 2. Les tests
 
-- **795 tests passent**, y compris avec `pytest -W error::sqlalchemy.exc.SAWarning`. La suite complète dure environ 2 min 20 s.
+- **997 tests passent** (795 à la première version de ce rapport), y compris avec `pytest -W error::sqlalchemy.exc.SAWarning`. La suite complète dure environ 2 min 50 s.
 - **Aucun appel réel** n'est possible pendant les tests :
   - **IA** : la création d'un client Anthropic fait échouer le test ;
   - **SMTP** : la fixture `aucun_envoi_reel` refuse toute connexion à un serveur d'e-mail ;
@@ -43,7 +64,8 @@ Les 9 étapes du plan sont terminées. Aucune n'a bloqué. Chacune a un commit `
   - `test_mot_de_passe.py` et `test_modifier_desactiver.py` ;
   - `test_pays.py`, `test_fuseaux.py` et `test_conservation.py` ;
   - `test_interface.py` et `test_courriels.py` ;
-  - `test_entretiens.py`, `test_courriers.py` et `test_suivi.py`.
+  - `test_entretiens.py`, `test_courriers.py` et `test_suivi.py` ;
+  - depuis : `test_identite_visuelle.py` (logo, favicon, contrastes WCAG calculés, or jamais en texte sur blanc), `test_tableau_de_bord.py`, `test_fiche_candidat.py` et `test_colonnes_candidats.py` (maquettes de l'Espace) ; `test_migrations.py` vérifie aussi la montée et la descente sur une base v2 remplie ; `test_vitrine.py` couvre les 4 pays, la langue du navigateur et la nouvelle page d'accueil.
 - **Les tests que je n'ai pas pu faire** sont dans les sections 3 et 4 : un vrai serveur SMTP, un vrai Redis, un vrai navigateur et un lecteur d'écran.
 
 Pour relancer les tests :
@@ -64,12 +86,14 @@ pip install -r requirements.txt          # nouveaux paquets : Flask-Migrate, ale
 
 **Avant tout, fais une copie de sauvegarde de ta base** (dans le Finder, copie le fichier de la base du dossier `instance/`).
 
+**Si ton premier `db upgrade` a échoué sur la migration `0003`** (erreur « FOREIGN KEY constraint failed »), repars de ta copie de sauvegarde : c'est corrigé (`e35bb12`). Pour voir où en est ta base : `flask --app app db current`.
+
 Ta base a été créée par la v2 (`create_all`), sans suivi des migrations. Il faut donc la marquer une fois comme étant au schéma de la v2, puis appliquer les migrations `0002` à `0008` :
 
 ```bash
 flask --app app db stamp 0001            # une seule fois : « cette base est au schéma de la v2 »
 flask --app app db upgrade               # applique 0002 → 0008
-flask --app app init-db                  # facultatif : vérifie les migrations et les pays (sans doublon)
+flask --app app init-db                  # ajoute la France, la Belgique et le Portugal (sans doublon)
 ```
 
 Ensuite :
@@ -127,7 +151,17 @@ Vérifie dans les 3 langues (PT, FR, EN), puis en mode téléphone (outils de d�
 9. **Suivi par le candidat** :
    - ouvre le lien de suivi : l'état est simplifié, et l'analyse de l'IA n'apparaît pas ;
    - « Retirer ma candidature » : la candidature disparaît aussi de l'espace de l'entreprise, et le lien répond 404.
-10. **Clavier seul** :
+10. **Site vitrine** :
+    - `/` mène à la langue de ton navigateur ;
+    - l'accueil suit la maquette ; le slogan n'apparaît qu'en français ; la bande cite France, Belgique, Portugal et Angola ;
+    - la RDC n'est plus citée nulle part, et les devis (page Services) sont en euros ou en kwanzas ;
+    - couleurs bordeaux et or, monogramme dans l'en-tête, favicon dans l'onglet (recharge avec ⌘⇧R).
+11. **Espace Recrutement (maquettes)** :
+    - menu bordeaux à gauche sur ordinateur, barre en bas sur téléphone ;
+    - tableau de bord : les chiffres clés mènent aux bonnes pages, le bouton « Copier le lien » fonctionne ;
+    - fiche d'un candidat : le formulaire d'entretien est replié, et s'ouvre après une erreur ;
+    - candidats d'une offre : une colonne par statut, qui défile horizontalement sur téléphone.
+12. **Clavier seul** :
     - la touche Tab fait d'abord apparaître « Aller au contenu » ;
     - après une erreur de saisie, le focus est sur le bloc d'erreurs, et les champs en erreur ont une bordure rouge.
 
@@ -145,5 +179,17 @@ Le détail est dans [QUESTIONS-v3.md](QUESTIONS-v3.md).
 8. **Adresse d'expédition et service d'envoi des e-mails.**
 9. **États montrés au candidat** sur sa page de suivi : « Reçue », « En cours d'examen », « Examen terminé ».
 10. **Retrait par le candidat** : faut-il prévenir l'entreprise ?
+
+Ajoutées depuis la première version :
+
+11. **Slogan dans les 3 langues** (et 17) : le slogan n'est affiché qu'en français tant que ses traductions ne sont pas validées.
+12. **Fichier source du logo** et valeur exacte des couleurs.
+13. **Durée de conservation des CV au Portugal**, et 14. **en France et en Belgique** (RGPD).
+15. **Déplacements de la fondatrice** : dans quels pays peut-elle intervenir sur place ?
+16. **Adresse e-mail professionnelle de contact** (nécessaire avant la mise en ligne).
+18. **Politique de confidentialité à refaire** (RGPD, loi angolaise) avant la mise en ligne : elle ne parle ni des CV, ni de Formspree, ni du service d'e-mails, ni de l'IA.
+19. **Colonnes ou tableau** pour les candidats d'une offre.
+20. **Accord des statuts** au féminin ou au masculin (« Reçues » / « Présélectionnés »).
+21. **Phrase de la bande des pays** sur l'accueil.
 
 Les nouvelles traductions (PT, FR, EN) de chaque étape sont listées dans la section « Textes de la v3 à faire valider » du README.
