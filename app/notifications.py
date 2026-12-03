@@ -20,6 +20,7 @@ import re
 from flask import url_for
 
 from app.courriel import envoyer_email
+from app.fuseaux import heure_locale
 from app.i18n import t
 
 
@@ -56,3 +57,24 @@ def notifier_candidature(candidat):
         langue = compte.langue_emails
         lien = url_for("espace.candidats", lang=langue, id_offre=offre.id, _external=True)
         _courriel(compte.email, "email_alerte", langue, {"offre": offre.titre, "lien": lien})
+
+
+def notifier_entretien(entretien, annule=False):
+    """E-mail au candidat (dans sa langue) : entretien planifié, ou annulé.
+    Date et heure dans le fuseau de l'entreprise, avec le nom du fuseau."""
+    candidat = entretien.candidat
+    offre = candidat.offre
+    entreprise = offre.company
+    langue = candidat.consentement_langue
+    local = heure_locale(entretien.debut, entreprise.fuseau_horaire)
+    valeurs = {
+        "offre": offre.titre,
+        "entreprise": entreprise.nom,
+        "date": local.strftime("%Y-%m-%d"),
+        "heure": local.strftime("%H:%M"),
+        "fuseau": entreprise.fuseau_horaire,
+        "duree": str(entretien.duree_minutes),
+        "mode": t(f"entretien_mode_{entretien.mode}", langue),
+        "lieu": entretien.lieu_ou_lien or "-",
+    }
+    _courriel(candidat.email, "email_entretien_annule" if annule else "email_entretien", langue, valeurs)

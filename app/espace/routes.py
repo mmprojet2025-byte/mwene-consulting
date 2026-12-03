@@ -34,10 +34,17 @@ from app.cv import (
     extraire_texte_cv,
 )
 from app.conservation import supprimer_candidature
+from app.notifications import notifier_entretien
 from app.courriel import envoyer_email
-from app.fuseaux import fuseau_valide, fuseaux_disponibles
+from app.fuseaux import HeureInvalide, fuseau_valide, fuseaux_disponibles, locale_vers_utc, maintenant_utc
 from app.i18n import LANGUES, brancher_langue, t
 from app.models import (
+    DUREE_ENTRETIEN_MAX,
+    DUREE_ENTRETIEN_MIN,
+    ENTRETIEN_ANNULE,
+    LONGUEUR_MAX_LIEU,
+    MODES_ENTRETIEN,
+    Interview,
     DUREE_CONSERVATION_MAX,
     DUREE_CONSERVATION_MIN,
     LONGUEUR_MAX_DESCRIPTION,
@@ -998,12 +1005,17 @@ def _mon_candidat_ou_404(id_candidat):
     return candidat
 
 
-def _afficher_candidat(candidat, erreurs=(), statut=200):
+def _afficher_candidat(candidat, erreurs=(), statut=200, saisie_entretien=None):
     return render_template(
         "espace/candidat.html",
         candidat=candidat,
         statuts=STATUTS_CANDIDAT,
         erreurs=erreurs,
+        modes_entretien=MODES_ENTRETIEN,
+        saisie_entretien=saisie_entretien or {"duree": "60", "mode": "sur_place"},
+        duree_entretien_min=DUREE_ENTRETIEN_MIN,
+        duree_entretien_max=DUREE_ENTRETIEN_MAX,
+        longueur_max_lieu=LONGUEUR_MAX_LIEU,
         ia_active=ia_disponible(),
         max_pages=MAX_PAGES_ANALYSE,
         max_caracteres=MAX_CARACTERES_ANALYSE,
@@ -1135,3 +1147,84 @@ def supprimer_candidat(id_candidat):
 
     flash("candidats_deleted", "succes")
     return redirect(url_for("espace.candidats", id_offre=id_offre))
+
+
+# --- Entretiens (étape 7 de la v3) --------------------------------------------------
+# Même isolation que les candidats : un entretien appartient à un candidat, donc à
+# une offre, donc à une entreprise. Ne faites jamais db.session.get(Interview, …) ici.
+
+
+def _mon_entretien_ou_404(id_entretien):
+    entretien = db.session.execute(
+        db.select(Interview)
+        .join(Interview.candidat)
+        .join(Candidate.offre)
+        .where(JobOffer.company_id == current_user.company_id, Interview.id == id_entretien)
+    ).scalar_one_or_none()
+    if entretien is None:
+        abort(404)
+    return entretien
+
+
+def _lire_formulaire_entretien(formulaire, fuseau):
+    """Renvoie (valeurs, erreurs). La date et l'heure sont saisies dans le fuseau
+    de l'entreprise, puis converties en UTC (heure inexistante ou ambiguë refusée)."""
+    saisie = {cle: formulaire.get(cle, "").strip() for cle in ("date", "heure", "duree", "mode", "lieu")}
+    erreurs = []
+    debut = None
+    try:
+        local = datetime.strptime(f"{saisie['date']} {saisie['heure']}", "%Y-%m-%d %H:%M")
+    except ValueError:
+        erreurs.append("entretien_error_date")
+    else:
+        try:
+            debut = locale_vers_utc(local, fuseau)
+        except HeureInvalide as erreur:
+            erreurs.append(erreur.cle)
+        else:
+            if debut <= maintenant_utc():
+                erreurs.append("entretien_error_past")
+    duree = int(saisie["duree"]) if saisie["duree"].isdigit() else None
+    if duree is None or not DUREE_ENTRETIEN_MIN <= duree <= DUREE_ENTRETIEN_MAX:
+        erreurs.append("entretien_error_duration")
+    if saisie["mode"] not in MODES_ENTRETIEN:
+        erreurs.append("entretien_error_mode")
+    if len(saisie["lieu"]) > LONGUEUR_MAX_LIEU:
+        erreurs.append("entretien_error_place_long")
+    valeurs = {
+        # Enregistré sans fuseau, en UTC, comme toutes les dates de la base.
+        "debut": debut.replace(tzinfo=None) if debut else None,
+        "duree_minutes": duree,
+        "mode": saisie["mode"],
+        "lieu_ou_lien": saisie["lieu"],
+    }
+    return saisie, valeurs, erreurs
+
+
+@espace.route("/candidats/<int:id_candidat>/entretiens", methods=["POST"])  # POST + jeton CSRF
+@entreprise_requise
+def planifier_entretien(id_candidat):
+    """Planifie un entretien et envoie un e-mail au candidat. Le statut du
+    candidat ne change pas : la personne le choisit elle-même."""
+    candidat = _mon_candidat_ou_404(id_candidat)
+    saisie, valeurs, erreurs = _lire_formulaire_entretien(request.form, current_user.company.fuseau_horaire)
+    if erreurs:
+        return _afficher_candidat(candidat, erreurs=erreurs, statut=400, saisie_entretien=saisie)
+    entretien = Interview(candidat=candidat, **valeurs)
+    db.session.add(entretien)
+    db.session.commit()
+    notifier_entretien(entretien)
+    flash("entretien_planned", "succes")
+    return redirect(url_for("espace.voir_candidat", id_candidat=candidat.id, _anchor="entretiens"))
+
+
+@espace.route("/entretiens/<int:id_entretien>/annuler", methods=["POST"])  # POST + jeton CSRF
+@entreprise_requise
+def annuler_entretien(id_entretien):
+    entretien = _mon_entretien_ou_404(id_entretien)
+    if entretien.est_prevu:
+        entretien.statut = ENTRETIEN_ANNULE
+        db.session.commit()
+        notifier_entretien(entretien, annule=True)
+        flash("entretien_cancelled", "succes")
+    return redirect(url_for("espace.voir_candidat", id_candidat=entretien.candidate_id, _anchor="entretiens"))

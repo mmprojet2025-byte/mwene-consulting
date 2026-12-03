@@ -402,6 +402,10 @@ class Candidate(db.Model):
     analyse: Mapped["CvAnalysis | None"] = relationship(
         back_populates="candidat", cascade="all, delete-orphan"
     )
+    # Entretiens planifiés (étape 7 de la v3), supprimés avec le candidat.
+    entretiens: Mapped[list["Interview"]] = relationship(
+        back_populates="candidat", cascade="all, delete-orphan", order_by="Interview.debut"
+    )
 
     @validates("nom")
     def _verifier_nom(self, cle, valeur):
@@ -506,3 +510,65 @@ def ajouter_pays_initiaux():
             ajoutes.append(donnees["code"])
     db.session.commit()
     return ajoutes
+
+
+# --- Entretiens (étape 7 de la v3) -------------------------------------------------------
+
+MODES_ENTRETIEN = ("sur_place", "visio", "telephone")
+ENTRETIEN_PREVU = "prevu"
+ENTRETIEN_ANNULE = "annule"
+STATUTS_ENTRETIEN = (ENTRETIEN_PREVU, ENTRETIEN_ANNULE)
+DUREE_ENTRETIEN_MIN = 15
+DUREE_ENTRETIEN_MAX = 480
+LONGUEUR_MAX_LIEU = 500
+
+
+class Interview(db.Model):
+    """Un entretien avec un candidat. « debut » est en UTC (sans fuseau, comme
+    toutes les dates de la base) ; il est saisi et affiché dans le fuseau de
+    l'entreprise. Planifier un entretien ne change jamais le statut du candidat."""
+
+    __tablename__ = "interviews"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    candidate_id: Mapped[int] = mapped_column(ForeignKey("candidates.id"), index=True)
+    debut: Mapped[datetime] = mapped_column()
+    duree_minutes: Mapped[int] = mapped_column()
+    mode: Mapped[str] = mapped_column(String(20))
+    # Adresse, lien de visio ou consigne. Texte libre, toujours affiché échappé.
+    lieu_ou_lien: Mapped[str] = mapped_column(String(LONGUEUR_MAX_LIEU), default="")
+    statut: Mapped[str] = mapped_column(String(10), default=ENTRETIEN_PREVU)
+    cree_le: Mapped[datetime] = mapped_column(default=_maintenant)
+
+    candidat: Mapped[Candidate] = relationship(back_populates="entretiens")
+
+    @property
+    def est_prevu(self):
+        return self.statut == ENTRETIEN_PREVU
+
+    @property
+    def lien_cliquable(self):
+        """Seul un lien https:// devient cliquable (jamais javascript:, http:…)."""
+        valeur = (self.lieu_ou_lien or "").strip()
+        return valeur.lower().startswith("https://") and " " not in valeur
+
+    @validates("mode")
+    def _verifier_mode(self, cle, valeur):
+        if valeur not in MODES_ENTRETIEN:
+            raise ValueError(f"Mode d'entretien invalide : {valeur!r}")
+        return valeur
+
+    @validates("statut")
+    def _verifier_statut(self, cle, valeur):
+        if valeur not in STATUTS_ENTRETIEN:
+            raise ValueError(f"Statut d'entretien invalide : {valeur!r}")
+        return valeur
+
+    @validates("duree_minutes")
+    def _verifier_duree(self, cle, valeur):
+        if not DUREE_ENTRETIEN_MIN <= valeur <= DUREE_ENTRETIEN_MAX:
+            raise ValueError(f"Durée d'entretien invalide : {valeur!r}")
+        return valeur
+
+    def __repr__(self):
+        return f"<Interview {self.id} (candidat {self.candidate_id}, {self.statut})>"

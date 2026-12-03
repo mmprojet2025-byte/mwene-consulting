@@ -31,6 +31,8 @@
 {{ nav.messages_flash() }}
 {{ nav.erreurs(erreurs, {
   'analyse_error_too_long': {'{pages}': max_pages, '{caracteres}': max_caracteres},
+  'entretien_error_duration': {'{min}': duree_entretien_min, '{max}': duree_entretien_max},
+  'entretien_error_place_long': {'{max}': longueur_max_lieu},
 }) }}
 
 <div class="card">
@@ -46,6 +48,73 @@
 <dt>{{ t('candidats_retention_label') }}</dt>
 <dd>{{ texte_duree(candidat.consentement_conservation_mois, lang) }}</dd>
 </dl>
+</div>
+
+<div class="card" id="entretiens">
+<h2 id="interviews-title">{{ t('entretien_title') }}</h2>
+{% if candidat.entretiens %}
+<ul class="espace-interviews">
+{% for entretien in candidat.entretiens %}
+<li class="espace-interview{% if not entretien.est_prevu %} espace-interview--annule{% endif %}">
+<div>
+<p><strong>{{ entretien.debut | heure_locale }}</strong> ({{ fuseau_affiche() }}) — {{ t('entretien_minutes') | replace('{n}', entretien.duree_minutes | string) }}
+<span class="badge badge--entretien-{{ entretien.statut }}">{{ t('entretien_status_' ~ entretien.statut) }}</span></p>
+<p>{{ t('entretien_mode_' ~ entretien.mode) }}{% if entretien.lieu_ou_lien %} :
+{# Seul un lien https:// devient cliquable ; tout le reste est affiché comme du texte. #}
+{% if entretien.lien_cliquable %}<a href="{{ entretien.lieu_ou_lien }}" rel="noopener noreferrer" target="_blank">{{ entretien.lieu_ou_lien }}</a>{% else %}<span class="espace-link">{{ entretien.lieu_ou_lien }}</span>{% endif %}
+{% endif %}</p>
+</div>
+{% if entretien.est_prevu %}
+<form action="{{ url_for('espace.annuler_entretien', id_entretien=entretien.id) }}" data-confirm="{{ t('entretien_cancel_confirm') }}" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<button class="btn btn--outline btn--sm btn--danger" type="submit">{{ t('entretien_cancel') }}</button>
+</form>
+{% endif %}
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="form-hint">{{ t('entretien_none') }}</p>
+{% endif %}
+
+<h3>{{ t('entretien_new_title') }}</h3>
+{# Date et heure saisies dans le fuseau de l'entreprise, converties en UTC par le serveur.
+   Le statut du candidat ne change pas : la personne le choisit elle-même. #}
+<form action="{{ url_for('espace.planifier_entretien', id_candidat=candidat.id) }}#entretiens" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<div class="form-row">
+<div class="form-group">
+<label class="form-label" for="interview-date">{{ t('entretien_date_label') }}</label>
+<input{{ nav.etat_champ(erreurs, ['entretien_error_date', 'entretien_error_past', 'fuseau_error_nonexistent_time', 'fuseau_error_ambiguous_time'], 'interview-timezone-hint') }} class="form-control" id="interview-date" name="date" required="" type="date" value="{{ saisie_entretien.get('date', '') }}"/>
+</div>
+<div class="form-group">
+<label class="form-label" for="interview-time">{{ t('entretien_time_label') }}</label>
+<input{{ nav.etat_champ(erreurs, ['entretien_error_date', 'entretien_error_past', 'fuseau_error_nonexistent_time', 'fuseau_error_ambiguous_time'], 'interview-timezone-hint') }} class="form-control" id="interview-time" name="heure" required="" type="time" value="{{ saisie_entretien.get('heure', '') }}"/>
+</div>
+</div>
+<p class="form-hint" id="interview-timezone-hint">{{ t('entretien_timezone_hint') | replace('{fuseau}', fuseau_affiche()) }}</p>
+<div class="form-row">
+<div class="form-group">
+<label class="form-label" for="interview-duration">{{ t('entretien_duration_label') }}</label>
+<input{{ nav.etat_champ(erreurs, ['entretien_error_duration']) }} class="form-control" id="interview-duration" inputmode="numeric" max="{{ duree_entretien_max }}" min="{{ duree_entretien_min }}" name="duree" required="" type="number" value="{{ saisie_entretien.get('duree', '') }}"/>
+</div>
+<div class="form-group">
+<label class="form-label" for="interview-mode">{{ t('entretien_mode_label') }}</label>
+<select{{ nav.etat_champ(erreurs, ['entretien_error_mode']) }} class="form-control" id="interview-mode" name="mode">
+{% for code in modes_entretien %}
+<option value="{{ code }}"{% if saisie_entretien.get('mode') == code %} selected=""{% endif %}>{{ t('entretien_mode_' ~ code) }}</option>
+{% endfor %}
+</select>
+</div>
+</div>
+<div class="form-group">
+<label class="form-label" for="interview-place">{{ t('entretien_place_label') }}</label>
+<input{{ nav.etat_champ(erreurs, ['entretien_error_place_long'], 'interview-place-hint') }} class="form-control" id="interview-place" maxlength="{{ longueur_max_lieu }}" name="lieu" type="text" value="{{ saisie_entretien.get('lieu', '') }}"/>
+<p class="form-hint" id="interview-place-hint">{{ t('entretien_place_hint') }}</p>
+</div>
+<button class="btn btn--primary" type="submit">{{ t('entretien_submit') }}</button>
+<p class="form-hint mt-8">{{ t('entretien_email_hint') }}</p>
+</form>
 </div>
 
 <div class="card" id="analyse">

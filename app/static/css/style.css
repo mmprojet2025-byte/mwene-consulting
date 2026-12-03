@@ -1023,6 +1023,15 @@ main:focus { outline: none; }
 .badge--retenu         { background: rgba(30,132,73,0.12); color: var(--success); }
 .badge--refuse         { background: rgba(192,57,43,0.10); color: var(--error); }
 
+/* Entretiens d'un candidat */
+.espace-interviews { list-style: none; padding: 0; margin: 0 0 8px; }
+.espace-interview { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--gray-mid); }
+.espace-interview p { margin: 0 0 4px; }
+.espace-interview--annule p { color: var(--text-light); text-decoration: line-through; }
+.espace-interview--annule .badge { text-decoration: none; }
+.badge--entretien-prevu  { background: rgba(30,132,73,0.12); color: var(--success); }
+.badge--entretien-annule { background: var(--gray-mid); color: var(--text-light); }
+
 /* Bouton d'une action destructive (suppression) */
 .btn--danger { color: var(--error); border-color: var(--error); }
 .btn--danger:hover { background: var(--error); border-color: var(--error); color: var(--white); }

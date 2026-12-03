@@ -1,0 +1,270 @@
+"""Tests de la planification des entretiens (étape 7 de la v3)."""
+
+import re
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from markupsafe import escape
+
+from app.i18n import LANGUES, t
+from app.models import (
+    VERSION_CONSENTEMENT,
+    Candidate,
+    Company,
+    Country,
+    Interview,
+    JobOffer,
+    User,
+    ajouter_pays_initiaux,
+    db,
+)
+
+ADMIN = "admin@mwene.test"
+RH = "rh@client.test"
+RH_AUTRE = "rh@autre.test"
+MOT_DE_PASSE = "mot-de-passe-de-test"  # valeur factice
+
+# Une date future, même dans plusieurs années.
+ANNEE = datetime.now(timezone.utc).year + 1
+
+
+@pytest.fixture
+def donnees(app):
+    with app.app_context():
+        ajouter_pays_initiaux()
+        angola = db.session.execute(db.select(Country).filter_by(code="AO")).scalar_one()
+        portugal = Country(code="PT", langue_par_defaut="pt", devise="EUR", fuseau_par_defaut="Europe/Lisbon")
+        entreprise = Company(nom="Kianda Lda", country=angola, fuseau_horaire="Africa/Luanda")
+        lisbonne = Company(nom="Lisboa Lda", country=portugal, fuseau_horaire="Europe/Lisbon")
+        admin = User(email=ADMIN, is_admin=True)
+        rh = User(email=RH, company=entreprise)
+        rh_autre = User(email=RH_AUTRE, company=lisbonne)
+        for compte in (admin, rh, rh_autre):
+            compte.set_password(MOT_DE_PASSE)
+        offre = JobOffer(company=entreprise, titre="Contabilista", description="D", langue="pt", devise="AOA")
+        offre_autre = JobOffer(company=lisbonne, titre="Contabilista PT", description="D", langue="pt", devise="EUR")
+
+        def candidat(offre, nom, langue):
+            return Candidate(offre=offre, nom=nom, email=f"{nom}@exemple.test", cv_fichier=secrets_hex(nom),
+                             consentement_le=datetime.now(timezone.utc), consentement_version=VERSION_CONSENTEMENT,
+                             consentement_langue=langue)
+
+        ana = candidat(offre, "ana", "fr")
+        bruno = candidat(offre_autre, "bruno", "en")
+        db.session.add_all([portugal, entreprise, lisbonne, admin, rh, rh_autre, offre, offre_autre, ana, bruno])
+        db.session.commit()
+        return {"ana": ana.id, "bruno": bruno.id}
+
+
+def secrets_hex(graine):
+    return (graine.encode().hex() * 32)[:32] + ".pdf"
+
+
+def jeton(client, adresse="/pt/espace/tableau-de-bord"):
+    html = client.get(adresse).get_data(as_text=True)
+    return re.search(r'name="csrf_token" type="hidden" value="([^"]+)"', html).group(1)
+
+
+def se_connecter(client, email):
+    adresse = "/pt/espace/connexion"
+    client.post(adresse, data={"email": email, "mot_de_passe": MOT_DE_PASSE, "csrf_token": jeton(client, adresse)})
+
+
+FORMULAIRE = {"date": f"{ANNEE}-03-15", "heure": "14:00", "duree": "45", "mode": "visio",
+              "lieu": "https://visio.exemple.test/salle"}
+
+
+def planifier(client, id_candidat, **champs):
+    return client.post(f"/pt/espace/candidats/{id_candidat}/entretiens",
+                       data={**FORMULAIRE, **champs, "csrf_token": jeton(client)})
+
+
+def entretiens(app):
+    with app.app_context():
+        liste = db.session.execute(db.select(Interview)).scalars().all()
+        for entretien in liste:
+            db.session.expunge(entretien)
+        return liste
+
+
+def statut_candidat(app, id_candidat):
+    with app.app_context():
+        return db.session.get(Candidate, id_candidat).statut
+
+
+# --- Planifier ---------------------------------------------------------------------------
+
+
+def test_heure_de_luanda_enregistree_en_utc(app, client, donnees, courriels):
+    se_connecter(client, RH)
+    reponse = planifier(client, donnees["ana"])
+    assert reponse.status_code == 302
+    assert reponse.headers["Location"].endswith(f"/pt/espace/candidats/{donnees['ana']}#entretiens")
+    (entretien,) = entretiens(app)
+    assert entretien.debut == datetime(ANNEE, 3, 15, 13, 0)  # 14:00 à Luanda = 13:00 UTC
+    assert (entretien.duree_minutes, entretien.mode, entretien.statut) == (45, "visio", "prevu")
+    # Le statut du candidat ne change pas.
+    assert statut_candidat(app, donnees["ana"]) == "recu"
+
+
+def test_email_au_candidat_dans_sa_langue_avec_le_fuseau(client, donnees, courriels):
+    se_connecter(client, RH)
+    planifier(client, donnees["ana"])
+    (message,) = courriels
+    assert message["To"] == "ana@exemple.test"
+    assert message["Subject"] == "Entretien : Contabilista"
+    corps = message.get_content()
+    assert f"{ANNEE}-03-15" in corps
+    assert "14:00 (heure de Africa/Luanda)" in corps
+    assert t("entretien_mode_visio", "fr") in corps
+    assert "https://visio.exemple.test/salle" in corps
+
+
+def test_heure_d_ete_lisbonne(app, client, donnees, courriels):
+    se_connecter(client, RH_AUTRE)
+    planifier(client, donnees["bruno"], date=f"{ANNEE}-07-15", heure="10:00")
+    assert entretiens(app)[0].debut == datetime(ANNEE, 7, 15, 9, 0)  # UTC+1 en été
+    assert "10:00 (Europe/Lisbon time)" in courriels[0].get_content()
+
+
+def dernier_dimanche(annee, mois):
+    jour = datetime(annee, mois + 1, 1) - timedelta(days=1)
+    return jour - timedelta(days=(jour.weekday() + 1) % 7)
+
+
+@pytest.mark.parametrize("mois,cle", [(3, "fuseau_error_nonexistent_time"), (10, "fuseau_error_ambiguous_time")])
+def test_heure_inexistante_ou_ambigue(app, client, donnees, courriels, mois, cle):
+    """À Lisbonne, le dernier dimanche de mars, 1:30 n'existe pas ; le dernier
+    dimanche d'octobre, 1:30 existe deux fois."""
+    se_connecter(client, RH_AUTRE)
+    jour = dernier_dimanche(ANNEE, mois).strftime("%Y-%m-%d")
+    reponse = planifier(client, donnees["bruno"], date=jour, heure="01:30")
+    assert reponse.status_code == 400
+    assert str(escape(t(cle, "pt"))) in reponse.get_data(as_text=True)
+    assert entretiens(app) == []
+    assert courriels == []
+
+
+@pytest.mark.parametrize("champs,cle", [
+    ({"date": "2020-01-01"}, "entretien_error_past"),
+    ({"date": ""}, "entretien_error_date"),
+    ({"date": "15/03/2027"}, "entretien_error_date"),
+    ({"heure": "25:00"}, "entretien_error_date"),
+    ({"duree": "5"}, "entretien_error_duration"),
+    ({"duree": "481"}, "entretien_error_duration"),
+    ({"duree": "-30"}, "entretien_error_duration"),
+    ({"mode": "pigeon"}, "entretien_error_mode"),
+    ({"lieu": "x" * 501}, "entretien_error_place_long"),
+])
+def test_saisie_invalide(app, client, donnees, courriels, champs, cle):
+    se_connecter(client, RH)
+    reponse = planifier(client, donnees["ana"], **champs)
+    assert reponse.status_code == 400
+    html = reponse.get_data(as_text=True)
+    assert str(escape(t(cle, "pt"))).split("{")[0] in html
+    assert 'aria-invalid="true"' in html
+    assert entretiens(app) == []
+    assert courriels == []
+
+
+def test_saisie_gardee_apres_erreur(client, donnees):
+    se_connecter(client, RH)
+    html = planifier(client, donnees["ana"], duree="5", lieu="Rua 1").get_data(as_text=True)
+    assert 'value="Rua 1"' in html
+    assert f'value="{ANNEE}-03-15"' in html
+
+
+# --- Affichage ----------------------------------------------------------------------------
+
+
+def test_fiche_affiche_l_entretien_dans_le_fuseau(client, donnees):
+    se_connecter(client, RH)
+    planifier(client, donnees["ana"])
+    html = client.get(f"/pt/espace/candidats/{donnees['ana']}").get_data(as_text=True)
+    assert f"{ANNEE}-03-15 14:00</strong> (Africa/Luanda)" in html
+    assert '<a href="https://visio.exemple.test/salle" rel="noopener noreferrer"' in html
+
+
+@pytest.mark.parametrize("lieu", ["javascript:alert(1)", "http://visio.exemple.test", "<script>x</script>"])
+def test_lien_non_https_jamais_cliquable(client, donnees, lieu):
+    se_connecter(client, RH)
+    planifier(client, donnees["ana"], lieu=lieu)
+    html = client.get(f"/pt/espace/candidats/{donnees['ana']}").get_data(as_text=True)
+    assert f'href="{escape(lieu)}"' not in html
+    assert "<script>x</script>" not in html
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_carte_traduite(client, donnees, lang):
+    se_connecter(client, RH)
+    html = client.get(f"/{lang}/espace/candidats/{donnees['ana']}").get_data(as_text=True)
+    assert str(escape(t("entretien_new_title", lang))) in html
+    assert str(escape(t("entretien_timezone_hint", lang))).replace("{fuseau}", "Africa/Luanda") in html
+
+
+# --- Annuler -------------------------------------------------------------------------------
+
+
+def test_annuler(app, client, donnees, courriels):
+    se_connecter(client, RH)
+    planifier(client, donnees["ana"])
+    id_entretien = entretiens(app)[0].id
+    reponse = client.post(f"/pt/espace/entretiens/{id_entretien}/annuler", data={"csrf_token": jeton(client)})
+    assert reponse.status_code == 302
+    assert entretiens(app)[0].statut == "annule"
+    assert courriels[-1]["Subject"] == "Entretien annulé : Contabilista"
+    assert "14:00 (heure de Africa/Luanda)" in courriels[-1].get_content()
+    # Une deuxième annulation n'envoie rien de plus.
+    client.post(f"/pt/espace/entretiens/{id_entretien}/annuler", data={"csrf_token": jeton(client)})
+    assert len(courriels) == 2
+    assert statut_candidat(app, donnees["ana"]) == "recu"
+
+
+# --- Sécurité ------------------------------------------------------------------------------
+
+
+def test_isolation_planifier(app, client, donnees, courriels):
+    se_connecter(client, RH_AUTRE)
+    assert planifier(client, donnees["ana"]).status_code == 404
+    assert entretiens(app) == [] and courriels == []
+
+
+def test_isolation_annuler(app, client, donnees, courriels):
+    se_connecter(client, RH)
+    planifier(client, donnees["ana"])
+    id_entretien = entretiens(app)[0].id
+    client.post("/pt/espace/deconnexion", data={"csrf_token": jeton(client)})
+    se_connecter(client, RH_AUTRE)
+    reponse = client.post(f"/pt/espace/entretiens/{id_entretien}/annuler", data={"csrf_token": jeton(client)})
+    assert reponse.status_code == 404
+    assert entretiens(app)[0].statut == "prevu"
+
+
+def test_admin_403(client, donnees):
+    se_connecter(client, ADMIN)
+    assert planifier(client, donnees["ana"]).status_code == 403
+
+
+def test_sans_csrf(app, client, donnees):
+    se_connecter(client, RH)
+    reponse = client.post(f"/pt/espace/candidats/{donnees['ana']}/entretiens", data=FORMULAIRE)
+    assert reponse.status_code == 400
+    assert entretiens(app) == []
+
+
+def test_get_405(client, donnees):
+    se_connecter(client, RH)
+    assert client.get(f"/pt/espace/candidats/{donnees['ana']}/entretiens").status_code == 405
+
+
+def test_supprimer_le_candidat_supprime_ses_entretiens(app, client, donnees, tmp_path):
+    from app.cv import enregistrer_cv
+
+    with app.app_context():
+        candidat = db.session.get(Candidate, donnees["ana"])
+        candidat.cv_fichier = enregistrer_cv(b"%PDF-1.4 ana")
+        db.session.commit()
+    se_connecter(client, RH)
+    planifier(client, donnees["ana"])
+    client.post(f"/pt/espace/candidats/{donnees['ana']}/supprimer", data={"csrf_token": jeton(client)})
+    assert entretiens(app) == []
