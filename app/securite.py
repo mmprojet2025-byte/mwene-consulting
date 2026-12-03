@@ -80,8 +80,10 @@ csrf = CSRFProtect()
 
 # --- Flask-Limiter : nombre de tentatives par adresse IP ------------------------
 
-# Limitation : derrière un proxy (hébergement), get_remote_address verrait
-# l'adresse du proxy. Il faudra régler ProxyFix au moment de la mise en ligne.
+# Derrière un proxy (hébergement), get_remote_address verrait l'adresse du proxy :
+# en production, ProxyFix (réglé par NOMBRE_DE_PROXYS, voir create_app) remplace
+# cette adresse par celle du visiteur. Les compteurs sont gardés là où l'indique
+# RATELIMIT_STORAGE_URI (en mémoire en développement, Redis en production).
 limiter = Limiter(key_func=get_remote_address)
 
 LIMITE_CONNEXION = "5 per minute"

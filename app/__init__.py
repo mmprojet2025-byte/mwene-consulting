@@ -13,6 +13,7 @@ from flask import Flask, g, redirect, render_template, request, url_for
 from flask_login import current_user
 from flask_migrate import Migrate, upgrade
 from flask_wtf.csrf import CSRFError
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.config import DevelopmentConfig
 from app.i18n import (
@@ -35,6 +36,60 @@ DOSSIER_MIGRATIONS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspat
 migrate = Migrate(render_as_batch=True)
 
 
+def _variable_obligatoire(nom):
+    """Valeur d'une variable d'environnement obligatoire en production.
+
+    Le message d'erreur donne le NOM de la variable, jamais une valeur.
+    """
+    valeur = os.environ.get(nom, "").strip()
+    if not valeur:
+        raise RuntimeError(f"{nom} doit être définie dans l'environnement en production.")
+    return valeur
+
+
+def _regler_production(app):
+    """Lit et vérifie les réglages du serveur en ligne (variables d'environnement).
+
+    Aucun hébergeur n'est choisi ici : tout ce qui dépend du serveur se règle par
+    des variables d'environnement (voir ProductionConfig et .env.example).
+    """
+    # Hôte de confiance : Flask répond 400 à une requête adressée à un autre nom
+    # de domaine. Sans cela, un attaquant pourrait changer l'en-tête Host, et les
+    # liens complets produits par url_for(..., _external=True) (sitemap, lien
+    # public des offres, liens envoyés par e-mail) pointeraient vers son site.
+    hotes = [hote.strip() for hote in _variable_obligatoire("HOTES_AUTORISES").split(",")]
+    app.config["TRUSTED_HOSTS"] = [hote for hote in hotes if hote]
+
+    # Compteurs de Flask-Limiter partagés entre tous les processus du serveur
+    # (par exemple redis://adresse:6379/0). En mémoire, chaque processus aurait
+    # ses propres compteurs, et la limite de 5 tentatives serait multipliée.
+    stockage = _variable_obligatoire("RATELIMIT_STORAGE_URI")
+    if stockage.startswith("memory://") and not app.config.get("AUTORISER_COMPTEURS_EN_MEMOIRE"):
+        raise RuntimeError(
+            "RATELIMIT_STORAGE_URI ne doit pas être memory:// en production "
+            "(compteurs non partagés) : utilisez par exemple redis://…"
+        )
+    app.config["RATELIMIT_STORAGE_URI"] = stockage
+
+    # Base de données : SQLite dans instance/ si DATABASE_URL n'est pas définie.
+    adresse_base = os.environ.get("DATABASE_URL", "").strip()
+    if adresse_base:
+        app.config["SQLALCHEMY_DATABASE_URI"] = adresse_base
+
+    # ProxyFix : derrière un proxy (hébergeur), l'application voit l'adresse IP du
+    # proxy, pas celle du visiteur. ProxyFix lit alors les en-têtes X-Forwarded-*
+    # ajoutés par le proxy. NOMBRE_DE_PROXYS doit être EXACTEMENT le nombre de
+    # proxys devant l'application : trop grand, un visiteur pourrait écrire lui-même
+    # un faux X-Forwarded-For et changer d'adresse IP à volonté (limites contournées).
+    texte = os.environ.get("NOMBRE_DE_PROXYS", "0").strip() or "0"
+    if not texte.isdigit():
+        raise RuntimeError("NOMBRE_DE_PROXYS doit être un nombre entier (0, 1, 2…).")
+    nombre = int(texte)
+    app.config["NOMBRE_DE_PROXYS"] = nombre
+    if nombre > 0:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=nombre, x_proto=nombre, x_host=nombre)
+
+
 def create_app(config_class=DevelopmentConfig):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_class)
@@ -48,6 +103,9 @@ def create_app(config_class=DevelopmentConfig):
                 "SECRET_KEY doit être définie dans l'environnement en production."
             )
         app.config["SECRET_KEY"] = cle
+
+    if app.config.get("PRODUCTION"):
+        _regler_production(app)
 
     # Dossier des CV envoyés : instance/uploads/ si aucun autre n'est indiqué.
     if not app.config.get("DOSSIER_CV"):
@@ -149,6 +207,9 @@ def create_app(config_class=DevelopmentConfig):
         reponse.headers.setdefault("X-Content-Type-Options", "nosniff")
         # Vers un autre site, seul le domaine est transmis, jamais le chemin ni les « ?… ».
         reponse.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        # En production : pendant un an, le navigateur n'utilise plus que HTTPS pour ce site.
+        if app.config.get("HSTS"):
+            reponse.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
         return reponse
 
     # Sécurité de l'Espace Recrutement (voir app/securite.py).

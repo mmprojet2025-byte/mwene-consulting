@@ -5,6 +5,7 @@ create_app() choisit la classe à utiliser.
 """
 
 import os
+from datetime import timedelta
 
 
 class Config:
@@ -40,6 +41,10 @@ class Config:
     # Jamais écrite dans le code.
     ANTHROPIC_API_KEY = None
 
+    # Durée de validité du cookie de session : au-delà, il faut se reconnecter.
+    # Flask vérifie l'âge de la signature du cookie à chaque requête.
+    PERMANENT_SESSION_LIFETIME = timedelta(hours=8)
+
 
 class DevelopmentConfig(Config):
     """Réglages pour travailler en local."""
@@ -51,18 +56,36 @@ class DevelopmentConfig(Config):
 
 
 class ProductionConfig(Config):
-    """Réglages pour le site en ligne.
+    """Réglages pour le site en ligne (point d'entrée : wsgi.py).
 
-    SECRET_KEY n'a pas de valeur de repli : create_app() lit la variable
-    d'environnement et refuse de démarrer si elle est absente ou vide.
+    Les secrets et les réglages propres au serveur sont lus dans les variables
+    d'environnement par create_app() (voir _regler_production dans app/__init__.py),
+    qui refuse de démarrer si une variable obligatoire manque :
+    - SECRET_KEY (obligatoire, sans valeur de repli) ;
+    - HOTES_AUTORISES (obligatoire) : noms de domaine du site, séparés par des virgules ;
+    - RATELIMIT_STORAGE_URI (obligatoire) : compteurs partagés, par exemple redis://… ;
+    - NOMBRE_DE_PROXYS (facultatif, 0 par défaut) : nombre de proxys devant l'application ;
+    - DATABASE_URL (facultative) : adresse de la base, SQLite dans instance/ par défaut ;
+    - ANTHROPIC_API_KEY (facultative) : sans elle, mode démo.
     """
 
     DEBUG = False
     SECRET_KEY = None
     SECRET_KEY_OBLIGATOIRE = True
-    # Le cookie de session n'est envoyé que par HTTPS.
+    # Active la lecture et la vérification des variables ci-dessus dans create_app().
+    PRODUCTION = True
+    # Le cookie de session n'est envoyé que par HTTPS (de même pour « se souvenir de moi »).
     SESSION_COOKIE_SECURE = True
+    REMEMBER_COOKIE_SECURE = True
+    # Les adresses complètes (url_for(..., _external=True)) commencent par https://.
+    PREFERRED_URL_SCHEME = "https"
+    # En-tête Strict-Transport-Security : le navigateur n'utilise plus que HTTPS.
+    HSTS = True
     SQLALCHEMY_DATABASE_URI = "sqlite:///mwene.db"
+    # Compteurs en mémoire refusés en production : ils ne sont pas partagés entre
+    # les processus du serveur, et la limite de tentatives serait contournable.
+    # Seuls les tests mettent cette option à True.
+    AUTORISER_COMPTEURS_EN_MEMOIRE = False
 
 
 class TestConfig(Config):

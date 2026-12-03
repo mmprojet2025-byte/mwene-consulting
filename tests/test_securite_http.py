@@ -8,6 +8,14 @@ from app.config import ProductionConfig
 # --- ProductionConfig ------------------------------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def autres_variables_de_production(monkeypatch):
+    """Variables obligatoires en production autres que SECRET_KEY (voir test_production.py)."""
+    monkeypatch.setenv("HOTES_AUTORISES", "localhost")
+    monkeypatch.setenv("RATELIMIT_STORAGE_URI", "redis://localhost:6379/0")  # jamais contacté ici
+    monkeypatch.setenv("DATABASE_URL", "sqlite://")
+
+
 def test_production_avec_secret_key(monkeypatch):
     monkeypatch.setenv("SECRET_KEY", "cle-factice-de-test")
     app = create_app(ProductionConfig)
