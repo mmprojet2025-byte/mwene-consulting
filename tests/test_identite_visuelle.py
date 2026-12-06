@@ -218,7 +218,7 @@ def test_photo_remplace_le_bloc_rfa(client, lang, chemin):
     balise = balise_img(contenu, "ritatelma-300.jpg")
     assert balise is not None
     assert alt(balise) == str(escape(t("photo_ritatelma_alt", lang)))
-    for attribut in ('width="240"', 'height="240"', 'loading="lazy"', 'class="photo-portrait"'):
+    for attribut in ('width="300"', 'height="300"', 'loading="lazy"', 'class="photo-portrait"'):
         assert attribut in balise
     # Version 600 px pour les écrans haute densité.
     assert "/static/img/ritatelma.jpg 600w" in balise

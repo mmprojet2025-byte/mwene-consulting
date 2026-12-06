@@ -385,3 +385,47 @@ def test_services_aucune_donnee_de_la_maquette():
     for phrase in ("Trois façons", "Votre besoin", "Fiche de poste", "Livret", "Périmètre", "kwanzas",
                    "Aide au recrutement", "Prestations", "LE PRIX", "#recrutement", "#organisation", "|safe"):
         assert phrase not in gabarit, phrase
+
+
+# --- Page À propos (maquette docs/maquettes-v3/APropos.dc.html) --------------------------
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_a_propos_mission_dans_le_bandeau(client, lang):
+    bandeau = section_de(page_vitrine(client, lang, "about"), 'aria-labelledby="about-page-title"')
+    assert f'<p class="page-hero__surtitre">{texte("nav_about", lang)}</p>' in bandeau
+    assert texte("about_hero_title", lang) in bandeau
+    assert f'<p class="page-hero__phrase">{texte("about_mission_quote", lang)}</p>' in bandeau
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_a_propos_fondatrice_photo_texte_et_pays(client, lang):
+    section = section_de(page_vitrine(client, lang, "about"), 'aria-labelledby="founder-title"')
+    photo = section.index("ritatelma-300.jpg")
+    assert photo < section.index('id="founder-title"')
+    assert texte("about_founder_heading", lang) in section
+    assert texte("about_founder_title", lang) in section and texte("about_founder_subtitle", lang) in section
+    for i in range(1, 4):
+        assert texte(f"about_founder_p{i}", lang) in section
+    pays = section[section.index("etiquettes--pays"):]
+    assert re.findall(r"<li>([^<]+)</li>", pays) == [t(f"country_{c}", lang) for c in ("fr", "be", "pt", "ao")]
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_a_propos_principes_01_a_03_et_appel_bordeaux(client, lang):
+    html = page_vitrine(client, lang, "about")
+    principes = section_de(html, 'aria-labelledby="principles-title"')
+    assert re.findall(r'class="principe__numero">(\d+)</span>', principes) == ["01", "02", "03"]
+    for i in range(1, 4):
+        assert texte(f"about_p{i}_title", lang) in principes and texte(f"about_p{i}_desc", lang) in principes
+    appel = section_de(html, 'aria-labelledby="about-cta-title"')
+    assert 'class="appel-bordeaux' in appel
+    assert f'class="btn btn--primary" href="/{lang}/contact"' in appel
+    assert html.index('aria-labelledby="principles-title"') < html.index('aria-labelledby="about-cta-title"')
+
+
+def test_a_propos_aucune_donnee_de_la_maquette():
+    gabarit = (RACINE / "app/templates/vitrine/about.html").read_text(encoding="utf-8")
+    for phrase in ("Ritatelma Fernandes", "La fondatrice", "Aider les entreprises", "France", "Angola",
+                   "Écouter", "Vous avez un projet", "|safe"):
+        assert phrase not in gabarit, phrase

@@ -335,7 +335,7 @@ p:last-child { margin-bottom: 0; }
 
 /* Photo de la fondatrice (page À propos) : coins arrondis. */
 .photo-portrait {
-  width: 240px;
+  width: 300px;
   max-width: 100%;
   height: auto;
   aspect-ratio: 1 / 1;
@@ -616,84 +616,57 @@ p:last-child { margin-bottom: 0; }
 .devis .devis__label { color: var(--accent); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-top: 6px; }
 .devis__action { display: flex; justify-content: center; }
 
-/* ── About page ─────────────────────────────────────────────── */
-.founder-section {
+/* ── About page (maquette APropos.dc.html) ───────────────────── */
+.page-hero--court .page-hero__phrase { font-size: 1.25rem; line-height: 1.5; color: rgba(255,255,255,0.92); }
+.fondatrice-page {
   display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 64px;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 56px;
   align-items: start;
-  padding: 64px 0;
 }
-.founder-visual {
-  background: var(--gray-light);
-  border-radius: var(--radius-lg);
-  padding: 48px 32px;
-  text-align: center;
-  border: 1px solid var(--gray-mid);
-  position: sticky;
-  top: 88px;
-}
+.fondatrice-page__photo { margin: 0; display: flex; flex-direction: column; gap: 14px; }
+.fondatrice-page__photo figcaption { display: flex; flex-direction: column; gap: 4px; }
+.fondatrice-page__photo .photo-portrait { margin: 0; }
+.fondatrice-page__texte { display: flex; flex-direction: column; gap: 18px; }
+.fondatrice-page__texte h2, .fondatrice-page__texte p { margin: 0; }
+.fondatrice-page__texte p { font-size: 1.1rem; line-height: 1.7; }
+.etiquettes--pays { margin-top: 6px; }
+.etiquettes--pays li { background: transparent; border: 1px solid var(--gray-mid); padding: 8px 16px; font-size: 1rem; }
 .founder-name {
   font-family: var(--font-head);
   font-weight: 700;
   color: var(--primaire);
   font-size: 1.1rem;
-  margin-bottom: 6px;
 }
-.founder-role {
-  color: var(--accent-texte);
-  font-size: 0.82rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+.founder-role { color: var(--text-light); font-size: 0.9rem; }
+.principes__titre { margin: 0 0 36px; }
+.principes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
 }
-.founder-content h2 { margin-bottom: 20px; }
-.founder-content p { color: var(--text-light); margin-bottom: 16px; }
-.mission-block {
+.principe { background: var(--white); border-radius: var(--radius-lg); padding: 28px; display: flex; flex-direction: column; gap: 12px; }
+.principe h3, .principe p { margin: 0; }
+.principe p { color: var(--text-light); }
+.principe__numero { font-family: var(--font-head); font-weight: 700; font-size: 1.6rem; color: var(--accent-texte); }
+/* Appel final : carte bordeaux arrondie, bouton or (texte bordeaux foncé, 5,9:1). */
+.appel-bordeaux {
   background: var(--primaire);
   color: var(--white);
-  border-radius: var(--radius-lg);
-  padding: 48px;
-  text-align: center;
-  margin: 48px 0;
-}
-.mission-block h2 { color: var(--white); margin-bottom: 20px; }
-.mission-quote {
-  font-size: 1.25rem;
-  font-style: italic;
-  color: rgba(255,255,255,0.92);
-  max-width: 600px;
-  margin: 0 auto;
-  line-height: 1.6;
-}
-.mission-quote::before { content: '\201C'; }
-.mission-quote::after  { content: '\201D'; }
-.principles-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 28px;
-  margin-top: 48px;
-}
-.principle-card {
-  background: var(--white);
-  border: 1px solid var(--gray-mid);
-  border-radius: var(--radius-lg);
-  padding: 32px 28px;
-  box-shadow: var(--shadow);
-}
-.principle-card__icon {
-  width: 48px;
-  height: 48px;
-  background: rgba(92,24,40,0.08);
-  border-radius: 10px;
+  border-radius: 24px;
+  padding: 52px 40px;
   display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
   align-items: center;
-  justify-content: center;
-  color: var(--primaire);
-  margin-bottom: 16px;
+  justify-content: space-between;
 }
-.principle-card h3 { margin-bottom: 10px; font-size: 1rem; }
-.principle-card p { color: var(--text-light); font-size: 0.92rem; margin: 0; }
+.appel-bordeaux__texte { flex: 1 1 420px; display: flex; flex-direction: column; gap: 10px; }
+.appel-bordeaux h2 { margin: 0; color: var(--white); }
+.appel-bordeaux p { margin: 0; color: rgba(255,255,255,0.88); }
 
 /* ── Contact page ───────────────────────────────────────────── */
 .contact-layout {
@@ -954,8 +927,8 @@ select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
   .service-detail__grille, .devis__grille { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .devis__action { justify-content: flex-start; }
 
-  .founder-section { grid-template-columns: 1fr; gap: 36px; }
-  .founder-visual { position: static; max-width: 280px; margin: 0 auto; }
+  .fondatrice-page { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .principes { grid-template-columns: minmax(0, 1fr); }
 
   .contact-layout { grid-template-columns: 1fr; gap: 40px; }
 
@@ -979,7 +952,8 @@ select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
   .page-hero--court { padding: 44px 20px 40px; }
   .raccourci { width: 100%; }
   .service-detail .btn, .devis .btn { width: 100%; white-space: normal; justify-content: center; text-align: center; }
-  .mission-block { padding: 36px 24px; }
+  .appel-bordeaux { padding: 32px 22px; }
+  .appel-bordeaux .btn { width: 100%; white-space: normal; justify-content: center; text-align: center; }
   .methode { grid-template-columns: 1fr; }
   .hero--accueil { padding: 48px 20px 56px; }
   .bande-pays__contenu { flex-direction: column; gap: 8px; }
@@ -1010,7 +984,7 @@ select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
 
 /* Focus sur fond foncé (bordeaux) : contour or, visible sur le bordeaux. */
 .hero :focus-visible, .page-hero :focus-visible, .section--primaire :focus-visible,
-.site-footer :focus-visible, .mission-block :focus-visible, .mission-bloc :focus-visible, .skip-link:focus,
+.site-footer :focus-visible, .appel-bordeaux :focus-visible, .mission-bloc :focus-visible, .skip-link:focus,
 .back-to-top:focus-visible {
   outline-color: var(--focus-sur-fonce);
 }
