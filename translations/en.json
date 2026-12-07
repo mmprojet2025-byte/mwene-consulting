@@ -626,5 +626,6 @@
   "contact_placeholder_email": "[Professional e-mail to be completed]",
   "contact_placeholder_whatsapp": "[Professional WhatsApp to be completed]",
   "contact_placeholder_linkedin": "[LinkedIn to be completed]",
-  "contact_zone": "remotely or on site"
+  "contact_zone": "remotely or on site",
+  "aria_back_to_top": "Back to top of page"
 }

@@ -56,6 +56,8 @@ function initBackToTop() {
 
 /* ── Fondus au défilement ───────────────────────────────────── */
 function initFadeIn() {
+  // Prévient le petit script de base.html que les fondus seront bien révélés.
+  window.fondusActifs = true;
   if (!('IntersectionObserver' in window)) {
     document.querySelectorAll('.fade-in').forEach(el => el.classList.add('visible'));
     return;

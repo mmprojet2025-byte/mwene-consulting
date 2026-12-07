@@ -626,5 +626,6 @@
   "contact_placeholder_email": "[E-mail profissional a completar]",
   "contact_placeholder_whatsapp": "[WhatsApp profissional a completar]",
   "contact_placeholder_linkedin": "[LinkedIn a completar]",
-  "contact_zone": "à distância ou no local"
+  "contact_zone": "à distância ou no local",
+  "aria_back_to_top": "Voltar ao topo da página"
 }

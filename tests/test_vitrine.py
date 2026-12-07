@@ -508,3 +508,32 @@ def test_main_js_lit_le_bouton_radio_coche():
     js = (RACINE / "app/static/js/main.js").read_text(encoding="utf-8")
     assert "input[name=\"service\"]:checked" in js
     assert "#service'" not in js
+
+
+# --- Défauts corrigés : bouton « retour en haut » et fondus sans JavaScript -------------
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_bouton_retour_en_haut_traduit(client, lang):
+    html = client.get(f"/{lang}/").get_data(as_text=True)
+    assert f'id="back-to-top" aria-label="{texte("aria_back_to_top", lang)}"' in html
+    if lang != "pt":
+        assert "Voltar ao topo" not in html
+    pied = (RACINE / "app/templates/partials/footer.html").read_text(encoding="utf-8")
+    assert "Voltar ao topo" not in pied
+
+
+def test_fondus_caches_seulement_quand_le_javascript_tourne(client):
+    css = (RACINE / "app/static/css/style.css").read_text(encoding="utf-8")
+    # Toute règle qui rend .fade-in invisible exige la classe « js » sur <html>.
+    for selecteur, corps in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        if ".fade-in" in selecteur and re.search(r"opacity:\s*0\s*;", corps):
+            assert all(s.strip().startswith(".js ") for s in selecteur.split(",")), selecteur
+    html = client.get("/fr/").get_data(as_text=True)
+    script = html[:html.index("</head>")]
+    assert "document.documentElement.classList.add('js')" in script
+    assert "classList.remove('js')" in script and "window.fondusActifs" in script
+    assert script.index("classList.add('js')") < script.index('rel="stylesheet"')
+    assert 'class="js' not in html          # jamais posée par le serveur
+    js = (RACINE / "app/static/js/main.js").read_text(encoding="utf-8")
+    assert "window.fondusActifs = true" in js
