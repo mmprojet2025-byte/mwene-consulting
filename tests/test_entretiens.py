@@ -181,7 +181,10 @@ def test_fiche_affiche_l_entretien_dans_le_fuseau(client, donnees):
     se_connecter(client, RH)
     planifier(client, donnees["ana"])
     html = client.get(f"/pt/espace/candidats/{donnees['ana']}").get_data(as_text=True)
-    assert f'<span class="espace-agenda__fuseau">{ANNEE}-03-15 14:00 (Africa/Luanda)</span>' in html
+    fuseau = re.search(r'<span class="espace-agenda__fuseau">([^<]+)</span>', html).group(1)
+    # « segunda-feira, 15 de março [de 2027], 14:00 (hora de Luanda) » : lisible, jamais le nom IANA.
+    assert "15 de março" in fuseau and fuseau.endswith(", 14:00 (hora de Luanda)")
+    assert "Africa/Luanda" not in fuseau
     assert f'<time datetime="{ANNEE}-03-15T14:00">' in html
     assert '<a href="https://visio.exemple.test/salle" rel="noopener noreferrer"' in html
 
@@ -200,7 +203,8 @@ def test_carte_traduite(client, donnees, lang):
     se_connecter(client, RH)
     html = client.get(f"/{lang}/espace/candidats/{donnees['ana']}").get_data(as_text=True)
     assert str(escape(t("entretien_new_title", lang))) in html
-    assert str(escape(t("entretien_timezone_hint", lang))).replace("{fuseau}", "Africa/Luanda") in html
+    nom = t("fuseau_heure_de", lang).replace("{ville}", "Luanda")
+    assert str(escape(t("entretien_timezone_hint", lang))).replace("{fuseau}", nom) in html
 
 
 # --- Annuler -------------------------------------------------------------------------------

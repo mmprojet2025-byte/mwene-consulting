@@ -474,7 +474,7 @@
   "entretien_new_title": "Schedule an interview",
   "entretien_date_label": "Date",
   "entretien_time_label": "Time",
-  "entretien_timezone_hint": "Company local time: {fuseau}.",
+  "entretien_timezone_hint": "Times are in the company's time zone ({fuseau}).",
   "entretien_duration_label": "Duration (minutes)",
   "entretien_mode_label": "Format",
   "entretien_mode_sur_place": "In person",
@@ -629,5 +629,13 @@
   "contact_zone": "remotely or on site",
   "aria_back_to_top": "Back to top of page",
   "erreur_500_title": "Something went wrong",
-  "erreur_500_text": "The server ran into an unexpected problem. Please try again in a few moments."
+  "erreur_500_text": "The server ran into an unexpected problem. Please try again in a few moments.",
+  "date_format_long_annee": "{jour} {numero} {mois} {annee}",
+  "date_format_short_annee": "{numero} {mois_court} {annee}",
+  "date_format_date_heure": "{date}, {heure} ({fuseau})",
+  "fuseau_heure_de": "{ville} time",
+  "fuseau_ville_africa_luanda": "Luanda",
+  "fuseau_ville_europe_paris": "Paris",
+  "fuseau_ville_europe_brussels": "Brussels",
+  "fuseau_ville_europe_lisbon": "Lisbon"
 }

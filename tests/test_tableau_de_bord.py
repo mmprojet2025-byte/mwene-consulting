@@ -222,7 +222,8 @@ def test_prochains_entretiens_dans_le_fuseau_de_l_entreprise(client, donnees, la
     agenda = bloc(tableau(client, lang), 'id="prochains-entretiens"')
     # Demain 09:00 UTC = 10:00 à Luanda, avec le nom du fuseau.
     assert "· 10:00</time>" in agenda
-    assert texte("entretien_timezone_hint", lang).replace("{fuseau}", "Africa/Luanda") in agenda
+    nom = texte("fuseau_heure_de", lang).replace("{ville}", "Luanda")
+    assert texte("entretien_timezone_hint", lang).replace("{fuseau}", nom) in agenda
     assert texte("entretien_mode_visio", lang) in agenda
     # Celui dans 10 jours est listé (il n'est pas compté « cette semaine ») ; jamais
     # l'annulé, le passé, ni celui de l'autre entreprise.

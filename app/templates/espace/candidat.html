@@ -64,7 +64,7 @@
 {% endif %}
 </div>
 {% if analyse %}
-<p class="form-hint">{{ t('analyse_generated_on') | replace('{date}', analyse.genere_le | heure_locale) }} ({{ fuseau_affiche() }})</p>
+<p class="form-hint">{{ t('analyse_generated_on') | replace('{date}', analyse.genere_le | date_heure) }}</p>
 {# Le contenu vient de l'IA (ou du CV en mode démo) : affiché comme du texte, jamais comme du HTML. #}
 <div lang="{{ analyse.langue }}">
 <h3 class="sr-only">{{ t('analyse_summary') }}</h3>
@@ -106,7 +106,7 @@
 <span aria-hidden="true" class="espace-agenda__jour"><span>{{ entretien.debut | date_texte('date_format_day') }}</span><strong>{{ entretien.debut | heure_locale('%d') | int }}</strong></span>
 <span class="fiche-entretien__texte">
 <strong><time datetime="{{ entretien.debut | heure_locale('%Y-%m-%dT%H:%M') }}">{{ entretien.debut | date_texte('date_format_short') }} · {{ entretien.debut | heure_locale('%H:%M') }}</time> · {{ t('entretien_minutes') | replace('{n}', entretien.duree_minutes | string) }} · {{ t('entretien_mode_' ~ entretien.mode) }}</strong>
-<span class="espace-agenda__fuseau">{{ entretien.debut | heure_locale }} ({{ fuseau_affiche() }})</span>
+<span class="espace-agenda__fuseau">{{ entretien.debut | date_heure }}</span>
 {% if entretien.lieu_ou_lien %}
 <span>
 {# Seul un lien https:// devient cliquable ; tout le reste est affiché comme du texte. #}
@@ -147,7 +147,7 @@
 <input{{ nav.etat_champ(erreurs, ['entretien_error_date', 'entretien_error_past', 'fuseau_error_nonexistent_time', 'fuseau_error_ambiguous_time'], 'interview-timezone-hint') }} class="form-control" id="interview-time" name="heure" required="" type="time" value="{{ saisie_entretien.get('heure', '') }}"/>
 </div>
 </div>
-<p class="form-hint" id="interview-timezone-hint">{{ t('entretien_timezone_hint') | replace('{fuseau}', fuseau_affiche()) }}</p>
+<p class="form-hint" id="interview-timezone-hint">{{ t('entretien_timezone_hint') | replace('{fuseau}', nom_fuseau(fuseau_affiche())) }}</p>
 <div class="form-row">
 <div class="form-group">
 <label class="form-label" for="interview-duration">{{ t('entretien_duration_label') }}</label>
@@ -205,7 +205,7 @@
 {# Historique sans le texte : type, langue et date seulement. #}
 <ul class="espace-list">
 {% for courrier in candidat.courriers %}
-<li>{{ courrier.envoye_le | heure_locale }} ({{ fuseau_affiche() }}) — {{ t('courrier_title_' ~ courrier.type) }}, {{ t('language_' ~ courrier.langue) }}</li>
+<li>{{ courrier.envoye_le | date_heure }} — {{ t('courrier_title_' ~ courrier.type) }}, {{ t('language_' ~ courrier.langue) }}</li>
 {% endfor %}
 </ul>
 {% else %}
@@ -220,9 +220,9 @@
 <dt>{{ t('candidats_col_email') }}</dt>
 <dd><a href="mailto:{{ candidat.email }}">{{ candidat.email }}</a></dd>
 <dt>{{ t('candidats_col_received') }}</dt>
-<dd>{{ candidat.cree_le | heure_locale }} ({{ fuseau_affiche() }})</dd>
+<dd>{{ candidat.cree_le | date_heure }}</dd>
 <dt>{{ t('candidats_consent_label') }}</dt>
-<dd>{{ candidat.consentement_le | heure_locale }} ({{ fuseau_affiche() }}) — {{ t('candidats_consent_version') | replace('{version}', candidat.consentement_version) }}, {{ t('language_' ~ candidat.consentement_langue) }}</dd>
+<dd>{{ candidat.consentement_le | date_heure }} — {{ t('candidats_consent_version') | replace('{version}', candidat.consentement_version) }}, {{ t('language_' ~ candidat.consentement_langue) }}</dd>
 <dt>{{ t('candidats_retention_label') }}</dt>
 <dd>{{ texte_duree(candidat.consentement_conservation_mois, lang) }}</dd>
 </dl>

@@ -139,7 +139,9 @@ def test_prochain_entretien_affiche(app, client, lien):
         objet.entretiens.append(Interview(debut=futur.replace(hour=9, minute=0, second=0), duree_minutes=30, mode="visio"))
         db.session.commit()
     html = client.get(lien).get_data(as_text=True)
-    assert f"{futur.strftime('%Y-%m-%d')} 10:00 (Africa/Luanda)" in html
+    mois = t("date_mois", "fr").split("|")[futur.month - 1]
+    assert f"{futur.day} {mois}" in html and ", 10:00 (heure de Luanda)" in html
+    assert "Africa/Luanda" not in html
 
 
 @pytest.mark.parametrize("lang", LANGUES)

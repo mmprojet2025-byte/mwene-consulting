@@ -91,5 +91,69 @@ def test_dates_affichees_dans_le_fuseau_de_l_entreprise(client, donnees):
     offre = client.get(f"/pt/espace/offres/{donnees['offre']}").get_data(as_text=True)
     assert "2027-03-02" in offre
     fiche = client.get(f"/pt/espace/candidats/{donnees['candidat']}").get_data(as_text=True)
-    assert "2027-03-02 00:30 (Africa/Luanda)" in fiche
-    assert "(UTC)" not in fiche
+    assert "2 de março" in fiche and ", 00:30 (hora de Luanda)" in fiche
+    assert "(UTC)" not in fiche and "(Africa/Luanda)" not in fiche
+
+
+# --- Dates lisibles : « lundi 7 décembre, 14:41 (heure de Luanda) » ----------------------
+
+
+LUNDI = datetime(2026, 12, 7, 13, 41)   # UTC : 14:41 à Luanda, un lundi
+
+
+def annee_si_autre(annee, separateur=" "):
+    return "" if datetime.now(timezone.utc).year == annee else f"{separateur}{annee}"
+
+
+@pytest.mark.parametrize("lang, attendu", [
+    ("fr", "lundi 7 décembre{a}, 14:41 (heure de Luanda)"),
+    ("pt", "segunda-feira, 7 de dezembro{a_pt}, 14:41 (hora de Luanda)"),
+    ("en", "Monday 7 December{a}, 14:41 (Luanda time)"),
+])
+def test_date_heure_lisible_dans_les_3_langues(app, lang, attendu):
+    attendu = attendu.format(a=annee_si_autre(2026), a_pt=annee_si_autre(2026, " de "))
+    with app.test_request_context(f"/{lang}/"):
+        from flask import g, render_template_string
+        g.lang = lang
+        rendu = render_template_string("{{ moment | date_heure('Africa/Luanda') }}", moment=LUNDI)
+    assert rendu == attendu
+
+
+@pytest.mark.parametrize("fuseau, lang, nom", [
+    ("Europe/Lisbon", "fr", "heure de Lisbonne"), ("Europe/Lisbon", "pt", "hora de Lisboa"),
+    ("Europe/Brussels", "fr", "heure de Bruxelles"), ("Europe/Brussels", "en", "Brussels time"),
+    ("Europe/Paris", "pt", "hora de Paris"), ("America/Sao_Paulo", "fr", "heure de Sao Paulo"),
+    ("UTC", "fr", "UTC"),
+])
+def test_nom_lisible_du_fuseau(app, fuseau, lang, nom):
+    with app.test_request_context(f"/{lang}/"):
+        from flask import g, render_template_string
+        g.lang = lang
+        assert render_template_string("{{ nom_fuseau(f) }}", f=fuseau) == nom
+
+
+def test_annee_affichee_seulement_pour_une_autre_annee(app):
+    maintenant = datetime.now(timezone.utc).replace(tzinfo=None)
+    autre = maintenant.replace(year=maintenant.year - 3, month=6, day=15)
+    with app.test_request_context("/fr/"):
+        from flask import g, render_template_string
+        g.lang = "fr"
+        rendu = render_template_string("{{ a | date_texte('date_format_long', 'UTC') }}|{{ b | date_texte('date_format_short', 'UTC') }}",
+                                       a=maintenant, b=autre)
+    cette_annee, ancienne = rendu.split("|")
+    assert str(maintenant.year) not in cette_annee
+    assert ancienne == f"15 juin {maintenant.year - 3}"
+
+
+def test_plus_de_date_brute_dans_les_pages():
+    """Les dates visibles passent par date_texte / date_heure (le format brut ne
+    reste que dans les attributs datetime=… destinés aux machines)."""
+    from pathlib import Path
+
+    racine = Path(__file__).resolve().parent.parent / "app/templates"
+    for gabarit in racine.rglob("*.html"):
+        texte = gabarit.read_text(encoding="utf-8")
+        assert "strftime" not in texte, gabarit
+        assert "({{ fuseau_affiche() }})" not in texte and "({{ fuseau }})" not in texte, gabarit
+        sans_attributs = re.sub(r'datetime="[^"]*"', "", texte)
+        assert "heure_locale(" not in sans_attributs.replace("heure_locale('%d')", "").replace("heure_locale('%H:%M')", ""), gabarit

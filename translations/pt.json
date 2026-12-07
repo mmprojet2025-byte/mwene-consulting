@@ -474,7 +474,7 @@
   "entretien_new_title": "Agendar uma entrevista",
   "entretien_date_label": "Data",
   "entretien_time_label": "Hora",
-  "entretien_timezone_hint": "Hora local da empresa: {fuseau}.",
+  "entretien_timezone_hint": "Horas no fuso horário da empresa ({fuseau}).",
   "entretien_duration_label": "Duração (minutos)",
   "entretien_mode_label": "Formato",
   "entretien_mode_sur_place": "Presencial",
@@ -629,5 +629,13 @@
   "contact_zone": "à distância ou no local",
   "aria_back_to_top": "Voltar ao topo da página",
   "erreur_500_title": "Ocorreu um erro",
-  "erreur_500_text": "O servidor encontrou um problema inesperado. Tente novamente dentro de alguns instantes."
+  "erreur_500_text": "O servidor encontrou um problema inesperado. Tente novamente dentro de alguns instantes.",
+  "date_format_long_annee": "{jour}, {numero} de {mois} de {annee}",
+  "date_format_short_annee": "{numero} {mois_court} {annee}",
+  "date_format_date_heure": "{date}, {heure} ({fuseau})",
+  "fuseau_heure_de": "hora de {ville}",
+  "fuseau_ville_africa_luanda": "Luanda",
+  "fuseau_ville_europe_paris": "Paris",
+  "fuseau_ville_europe_brussels": "Bruxelas",
+  "fuseau_ville_europe_lisbon": "Lisboa"
 }

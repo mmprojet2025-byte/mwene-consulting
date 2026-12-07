@@ -39,7 +39,7 @@
 <dt>{{ t('offres_salary_label') }}</dt>
 <dd>{% if offre.salaire is not none %}{{ '{:,}'.format(offre.salaire) | replace(',', ' ') }} {{ offre.devise }}{% else %}{{ t('offres_salary_none') }}{% endif %}</dd>
 <dt>{{ t('offres_col_created') }}</dt>
-<dd>{{ offre.cree_le | heure_locale('%Y-%m-%d') }}</dd>
+<dd><time datetime="{{ offre.cree_le | heure_locale('%Y-%m-%d') }}">{{ offre.cree_le | date_texte }}</time></dd>
 </dl>
 </div>
 

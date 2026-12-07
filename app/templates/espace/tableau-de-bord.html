@@ -91,7 +91,7 @@
 <span>
 <a href="{{ url_for('espace.voir_candidat', id_candidat=entretien.candidat.id, _anchor='entretiens') }}">{{ entretien.candidat.nom }}</a>
 <span class="espace-agenda__detail"><time datetime="{{ entretien.debut | heure_locale('%Y-%m-%dT%H:%M') }}">{{ entretien.debut | date_texte('date_format_short') }} · {{ entretien.debut | heure_locale('%H:%M') }}</time> · {{ t('entretien_mode_' ~ entretien.mode) }}</span>
-<span class="espace-agenda__fuseau">{{ t('entretien_timezone_hint') | replace('{fuseau}', fuseau_affiche()) }}</span>
+<span class="espace-agenda__fuseau">{{ t('entretien_timezone_hint') | replace('{fuseau}', nom_fuseau(fuseau_affiche())) }}</span>
 </span>
 </li>
 {% endfor %}

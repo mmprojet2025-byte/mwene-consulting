@@ -23,6 +23,7 @@ from app.fuseaux import FUSEAU_PAR_DEFAUT, heure_locale, maintenant_utc
 from app.i18n import (
     LANGUE_PAR_DEFAUT,
     LANGUES,
+    TRADUCTIONS,
     t_template,
     url_canonique,
     url_pour_langue,
@@ -285,7 +286,23 @@ def create_app(config_class=DevelopmentConfig):
         local = heure_locale(moment, fuseau_affiche())
         return local.strftime(format) if local else ""
 
-    def parties_de_date(local):
+    def nom_fuseau(fuseau):
+        """Nom lisible d'un fuseau dans la langue de la page : « heure de Luanda »,
+        « hora de Lisboa », « Brussels time ». La ville vient de la clé
+        fuseau_ville_<fuseau> si elle existe (Bruxelles, Lisbonne…), sinon du nom
+        IANA (Africa/Luanda -> Luanda). UTC reste « UTC »."""
+        from app.notifications import remplir_modele
+
+        if not fuseau or fuseau == "UTC":
+            return "UTC"
+        cle = "fuseau_ville_" + fuseau.lower().replace("/", "_").replace("-", "_")
+        if cle in TRADUCTIONS[LANGUE_PAR_DEFAUT]:
+            ville = t_template(cle)
+        else:
+            ville = fuseau.rsplit("/", 1)[-1].replace("_", " ")
+        return remplir_modele(t_template("fuseau_heure_de"), {"ville": ville})
+
+    def parties_de_date(local, aujourd_hui=None):
         """Jour et mois traduits (clés date_*, noms séparés par « | »)."""
         def nom(cle, index):
             return t_template(cle).split("|")[index]
@@ -296,17 +313,43 @@ def create_app(config_class=DevelopmentConfig):
             "numero": local.day,
             "mois": nom("date_mois", local.month - 1),
             "mois_court": nom("date_mois_courts", local.month - 1),
+            "annee": local.year,
         }
 
     @app.template_filter("date_texte")
-    def filtre_date_texte(moment, cle_format="date_format_long"):
+    def filtre_date_texte(moment, cle_format="date_format_long", fuseau=None):
         """{{ entretien.debut | date_texte }} : « jeudi 3 décembre » dans la langue de
-        la page et le fuseau de l'entreprise. cle_format : date_format_long, date_format_short
-        ou date_format_day (jour abrégé seul). Remplacement en une seule passe."""
+        la page et le fuseau de l'entreprise (ou le fuseau donné, pour une page sans
+        compte connecté). cle_format : date_format_long, date_format_short ou
+        date_format_day (jour abrégé seul). Une date d'une autre année que l'année en
+        cours porte aussi l'année (clé <cle_format>_annee). Une seule passe."""
         from app.notifications import remplir_modele
 
-        local = heure_locale(moment, fuseau_affiche())
-        return remplir_modele(t_template(cle_format), parties_de_date(local)) if local else ""
+        fuseau = fuseau or fuseau_affiche()
+        local = heure_locale(moment, fuseau)
+        if local is None:
+            return ""
+        if cle_format in ("date_format_long", "date_format_short"):
+            if local.year != heure_locale(maintenant_utc(), fuseau).year:
+                cle_format += "_annee"
+        return remplir_modele(t_template(cle_format), parties_de_date(local))
+
+    @app.template_filter("date_heure")
+    def filtre_date_heure(moment, fuseau=None):
+        """{{ entretien.debut | date_heure }} : « lundi 7 décembre, 14:41 (heure de
+        Luanda) », dans la langue de la page et le fuseau de l'entreprise (ou le
+        fuseau donné)."""
+        from app.notifications import remplir_modele
+
+        fuseau = fuseau or fuseau_affiche()
+        local = heure_locale(moment, fuseau)
+        if local is None:
+            return ""
+        return remplir_modele(t_template("date_format_date_heure"), {
+            "date": filtre_date_texte(moment, "date_format_long", fuseau),
+            "heure": local.strftime("%H:%M"),
+            "fuseau": nom_fuseau(fuseau),
+        })
 
     @app.template_filter("date_relative")
     def filtre_date_relative(moment):
@@ -322,6 +365,7 @@ def create_app(config_class=DevelopmentConfig):
         return filtre_date_texte(moment, "date_format_short")
 
     app.jinja_env.globals["fuseau_affiche"] = fuseau_affiche
+    app.jinja_env.globals["nom_fuseau"] = nom_fuseau
     app.jinja_env.globals["texte_duree"] = texte_duree
 
     @app.context_processor

@@ -18,7 +18,6 @@ from flask import Blueprint, abort, redirect, render_template, url_for
 
 from app.conservation import supprimer_candidature
 from app.courriers import prochain_entretien
-from app.fuseaux import heure_locale
 from app.i18n import brancher_langue
 from app.models import Candidate, db
 from app.securite import limiter
@@ -72,9 +71,8 @@ def voir(jeton):
         jeton=jeton,
         statut_candidat=STATUTS_POUR_LE_CANDIDAT[candidat.statut],
         entretien=entretien,
-        debut_local=heure_locale(entretien.debut, entreprise.fuseau_horaire) if entretien else None,
+        # Dates affichées dans le fuseau de l'entreprise (le candidat n'a pas de compte).
         fuseau=entreprise.fuseau_horaire,
-        envoye_le=heure_locale(candidat.cree_le, entreprise.fuseau_horaire),
     )
 
 

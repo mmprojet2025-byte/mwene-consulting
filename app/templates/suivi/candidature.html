@@ -17,12 +17,12 @@
 <dt>{{ t('suivi_company_label') }}</dt>
 <dd>{{ offre.company.nom }}</dd>
 <dt>{{ t('suivi_sent_label') }}</dt>
-<dd>{{ envoye_le.strftime('%Y-%m-%d') }}</dd>
+<dd>{{ candidat.cree_le | date_texte('date_format_long', fuseau) }}</dd>
 <dt>{{ t('suivi_status_label') }}</dt>
 <dd><span class="badge badge--suivi-{{ statut_candidat }}">{{ t('suivi_status_' ~ statut_candidat) }}</span></dd>
 {% if entretien %}
 <dt>{{ t('suivi_interview_label') }}</dt>
-<dd>{{ debut_local.strftime('%Y-%m-%d %H:%M') }} ({{ fuseau }}) — {{ t('entretien_mode_' ~ entretien.mode) }}</dd>
+<dd>{{ entretien.debut | date_heure(fuseau) }} — {{ t('entretien_mode_' ~ entretien.mode) }}</dd>
 {% endif %}
 </dl>
 <p class="form-hint mt-24">{{ t('suivi_status_hint') }}</p>
