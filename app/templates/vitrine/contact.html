@@ -1,21 +1,34 @@
 {% extends "base.html" %}
+{# Page Contact, d'après la maquette docs/maquettes-v3/Contact.dc.html.
+   Les identifiants, les états (form, success, error, not-configured), le honeypot
+   #website et les data-msg-* sont ceux qu'utilise initContactForm() (main.js). #}
 {% set description = t('meta_desc_contact') %}
 
 {% block title %}{{ t('meta_title_contact') }}{% endblock %}
 
+{# (valeur, clé du libellé) : les valeurs doivent correspondre aux liens
+   ?service=… de la page Services. #}
+{% set services = [
+  ('recrutamento', 'contact_service_rec'),
+  ('organizacao-rh', 'contact_service_hr'),
+  ('formacao', 'contact_service_train'),
+  ('outro', 'contact_service_other'),
+] %}
+{# ?service= présélectionne un bouton : seulement une des valeurs ci-dessus. #}
+{% set service_choisi = request.args.get('service', '') %}
+
 {% block content %}
-<!-- Hero -->
-<section aria-labelledby="contact-page-title" class="page-hero">
+<!-- Bandeau -->
+<section aria-labelledby="contact-page-title" class="page-hero page-hero--court">
 <div class="container">
+<p class="page-hero__surtitre">{{ t('nav_contact') }}</p>
 <h1 id="contact-page-title">{{ t('contact_hero_title') }}</h1>
 <p>{{ t('contact_hero_subtitle') }}</p>
 </div>
 </section>
-<!-- Contact layout -->
-<section class="section">
-<div class="container">
-<div class="contact-layout">
-<!-- Form column -->
+<!-- Formulaire et colonne de droite -->
+<section class="section contact-section">
+<div class="container contact-layout">
 <div class="contact-form-wrap">
 <h2>{{ t('contact_form_title') }}</h2>
 <!-- Not-configured notice (shown by JS if Formspree not set) -->
@@ -25,7 +38,7 @@
 <!-- State: form -->
 <div class="form-state active" id="state-form">
 {# Les data-msg-* donnent à main.js les messages traduits (avant : t() en JavaScript). #}
-<form aria-label="Formulário de contacto" data-formspree-id="YOUR_FORMSPREE_ID" id="contact-form" novalidate=""
+<form aria-label="{{ t('contact_form_title') }}" data-formspree-id="YOUR_FORMSPREE_ID" id="contact-form" novalidate=""
       data-msg-required="{{ t('contact_field_required') }}"
       data-msg-email="{{ t('contact_invalid_email') }}"
       data-msg-sending="{{ t('contact_sending') }}"
@@ -69,29 +82,28 @@
 <input autocomplete="tel" class="form-control" id="phone" name="phone" placeholder="{{ t('contact_phone_placeholder') }}" type="tel"/>
 </div>
 </div>
-<div class="form-group">
-<label class="form-label" for="service">
-<span>{{ t('contact_service') }}</span>
+<fieldset class="form-group choix-service">
+<legend class="form-label">{{ t('contact_service') }}</legend>
+<div class="choix-service__options">
+{% for valeur, cle in services %}
+<label class="choix-service__option" for="service-{{ valeur }}">
+<input id="service-{{ valeur }}" name="service" type="radio" value="{{ valeur }}"{% if service_choisi == valeur %} checked{% endif %}/>
+<span>{{ t(cle) }}</span>
 </label>
-{# Les valeurs doivent correspondre aux liens ?service=… de la page Services. #}
-<select class="form-control" id="service" name="service">
-<option value="">{{ t('contact_service_default') }}</option>
-<option value="recrutamento">{{ t('contact_service_rec') }}</option>
-<option value="organizacao-rh">{{ t('contact_service_hr') }}</option>
-<option value="formacao">{{ t('contact_service_train') }}</option>
-<option value="outro">{{ t('contact_service_other') }}</option>
-</select>
+{% endfor %}
 </div>
+</fieldset>
 <div class="form-group">
 <label class="form-label" for="message">
 <span>{{ t('contact_message') }}</span>
 <span aria-hidden="true" class="required">*</span>
 </label>
-<textarea aria-describedby="error-message message-hint" aria-required="true" class="form-control" id="message" name="message" placeholder="{{ t('contact_message_placeholder') }}" required="" rows="6"></textarea>
+<textarea aria-describedby="message-hint error-message" aria-required="true" class="form-control" id="message" name="message" placeholder="{{ t('contact_message_placeholder') }}" required="" rows="6"></textarea>
 <span class="form-hint" id="message-hint">{{ t('contact_message_hint') }}</span>
 <span aria-live="polite" class="form-error" id="error-message" role="alert"></span>
 </div>
-<button class="btn btn--primary" type="submit">{{ t('contact_submit') }}</button>
+<p class="contact-donnees">{{ t('contact_privacy_note') }} <a href="{{ url_for('vitrine.confidentialite') }}">{{ t('footer_privacy') }}</a></p>
+<button class="btn btn--bordeaux" type="submit">{{ t('contact_submit') }}</button>
 </form>
 </div>
 <!-- State: not configured -->
@@ -137,40 +149,42 @@
 </div>
 </div>
 </div>
-<!-- Sidebar -->
-<aside aria-label="Coordonnées directes" class="contact-sidebar">
-<h3>{{ t('contact_direct_title') }}</h3>
-<!-- Email — à compléter -->
+<!-- Colonne de droite -->
+<aside aria-label="{{ t('contact_direct_title') }}" class="contact-sidebar">
+<section aria-labelledby="after-title" class="contact-carte contact-carte--creme">
+<h2 id="after-title">{{ t('contact_after_title') }}</h2>
+<ol class="etapes-envoi">
+{% for i in range(1, 4) %}
+<li><span aria-hidden="true" class="etapes-envoi__numero">{{ i }}</span><span>{{ t('contact_after_step%d' % i) }}</span></li>
+{% endfor %}
+</ol>
+</section>
+<section aria-labelledby="direct-title" class="contact-carte">
+<h2 id="direct-title">{{ t('contact_direct_title') }}</h2>
+{# Coordonnées pas encore fournies : emplacements entre crochets (traductions), jamais inventés. #}
 <div class="contact-info-item">
-<svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="18">
-<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-<polyline points="22,6 12,13 2,6"></polyline>
+<svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="20">
+<rect height="14" rx="2" width="18" x="3" y="5"></rect>
+<path d="m3 7 9 6 9-6"></path>
 </svg>
-<span class="contact-placeholder">[E-mail profissional a completar]</span>
+<span class="contact-placeholder">{{ t('contact_placeholder_email') }}</span>
 </div>
-<!-- WhatsApp — à compléter -->
 <div class="contact-info-item">
-<svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="18">
-<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+<svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="20">
+<path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z"></path>
 </svg>
-<span class="contact-placeholder">[WhatsApp profissional a completar]</span>
+<span class="contact-placeholder">{{ t('contact_placeholder_whatsapp') }}</span>
 </div>
-<!-- LinkedIn — à compléter -->
 <div class="contact-info-item">
-<svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="18">
-<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
-<rect height="12" width="4" x="2" y="9"></rect>
-<circle cx="4" cy="4" r="2"></circle>
+<svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="20">
+<rect height="18" rx="3" width="18" x="3" y="3"></rect>
+<path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"></path>
 </svg>
-<span class="contact-placeholder">[LinkedIn à compléter]</span>
+<span class="contact-placeholder">{{ t('contact_placeholder_linkedin') }}</span>
 </div>
-<div style="margin-top:32px; padding:20px; background:var(--gray-light); border-radius:var(--radius); border:1px solid var(--gray-mid);">
-<p style="font-size:0.85rem; color:var(--text-light); margin:0; font-style:italic;">
-                Les coordonnées directes seront affichées ici une fois renseignées. Elles ne sont pas inventées.
-              </p>
-</div>
+<p class="contact-zone">{% for code in ['fr', 'be', 'pt', 'ao'] %}{{ t('country_' ~ code) }}{% if not loop.last %} · {% endif %}{% endfor %} — {{ t('contact_zone') }}</p>
+</section>
 </aside>
-</div>
 </div>
 </section>
 {% endblock %}

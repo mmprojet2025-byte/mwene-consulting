@@ -80,13 +80,8 @@ function initContactForm() {
     submit:   form.dataset.msgSubmit,
   };
 
-  // Présélection du service depuis l'URL (?service=recrutamento)
-  const params = new URLSearchParams(window.location.search);
-  const serviceParam = params.get('service');
-  if (serviceParam) {
-    const sel = form.querySelector('#service');
-    if (sel) sel.value = serviceParam;
-  }
+  // La présélection du service (?service=recrutamento) est faite par le serveur
+  // (contact.html coche le bouton radio correspondant) : elle marche sans JavaScript.
 
   // Aides à la validation
   function getVal(id) { return (form.querySelector('#' + id) || {}).value || ''; }
@@ -172,7 +167,7 @@ function initContactForm() {
       company: getVal('company'),
       email: getVal('email'),
       phone: getVal('phone'),
-      service: getVal('service'),
+      service: (form.querySelector('input[name="service"]:checked') || {}).value || '',
       message: getVal('message'),
     };
 

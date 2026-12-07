@@ -108,9 +108,8 @@
   "contact_email": "Endereço de e-mail",
   "contact_email_placeholder": "o.seu@email.com",
   "contact_phone": "Telefone (facultativo)",
-  "contact_phone_placeholder": "+244 ...",
+  "contact_phone_placeholder": "Indicativo do país + número",
   "contact_service": "Serviço pretendido",
-  "contact_service_default": "Selecione um serviço",
   "contact_service_rec": "Apoio ao recrutamento",
   "contact_service_hr": "Organização de RH",
   "contact_service_train": "Formação",
@@ -618,5 +617,14 @@
   "services_quote_factor2": "Entregáveis acordados",
   "services_quote_factor3": "Tempo necessário",
   "services_quote_factor4": "Eventuais deslocações",
-  "about_founder_heading": "A fundadora"
+  "about_founder_heading": "A fundadora",
+  "contact_privacy_note": "Os seus dados servem apenas para responder ao seu pedido.",
+  "contact_after_title": "Depois do seu envio",
+  "contact_after_step1": "Analisamos o seu pedido.",
+  "contact_after_step2": "Voltamos a contactá-lo para falarmos sobre ele.",
+  "contact_after_step3": "Transmitimos-lhe uma proposta antes de qualquer compromisso.",
+  "contact_placeholder_email": "[E-mail profissional a completar]",
+  "contact_placeholder_whatsapp": "[WhatsApp profissional a completar]",
+  "contact_placeholder_linkedin": "[LinkedIn a completar]",
+  "contact_zone": "à distância ou no local"
 }

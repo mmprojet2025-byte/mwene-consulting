@@ -108,9 +108,8 @@
   "contact_email": "Email address",
   "contact_email_placeholder": "your@email.com",
   "contact_phone": "Phone (optional)",
-  "contact_phone_placeholder": "+1 ...",
+  "contact_phone_placeholder": "Country code + number",
   "contact_service": "Service required",
-  "contact_service_default": "Select a service",
   "contact_service_rec": "Recruitment support",
   "contact_service_hr": "HR organisation",
   "contact_service_train": "Training",
@@ -618,5 +617,14 @@
   "services_quote_factor2": "Agreed deliverables",
   "services_quote_factor3": "Time required",
   "services_quote_factor4": "Any travel",
-  "about_founder_heading": "The founder"
+  "about_founder_heading": "The founder",
+  "contact_privacy_note": "Your data is used only to answer your request.",
+  "contact_after_title": "After you send your request",
+  "contact_after_step1": "We review your request.",
+  "contact_after_step2": "We get back to you to discuss it.",
+  "contact_after_step3": "We send you a proposal before any commitment.",
+  "contact_placeholder_email": "[Professional e-mail to be completed]",
+  "contact_placeholder_whatsapp": "[Professional WhatsApp to be completed]",
+  "contact_placeholder_linkedin": "[LinkedIn to be completed]",
+  "contact_zone": "remotely or on site"
 }

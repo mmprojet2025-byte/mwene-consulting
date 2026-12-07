@@ -121,12 +121,12 @@ def test_ancres_des_services(client):
 
 
 def test_liens_services_vers_contact_correspondent_au_select(client):
-    """Les liens ?service=… de la page Services existent dans le <select> du contact."""
+    """Les liens ?service=… de la page Services existent parmi les boutons radio du contact."""
     services = client.get("/pt/services").get_data(as_text=True)
     contact = client.get("/pt/contact").get_data(as_text=True)
     for valeur in ("recrutamento", "organizacao-rh", "formacao"):
         assert f'href="/pt/contact?service={valeur}"' in services
-        assert f'<option value="{valeur}">' in contact
+        assert f'name="service" type="radio" value="{valeur}"' in contact
 
 
 def test_formulaire_contact(client):
@@ -429,3 +429,82 @@ def test_a_propos_aucune_donnee_de_la_maquette():
     for phrase in ("Ritatelma Fernandes", "La fondatrice", "Aider les entreprises", "France", "Angola",
                    "Écouter", "Vous avez un projet", "|safe"):
         assert phrase not in gabarit, phrase
+
+
+# --- Page Contact (maquette docs/maquettes-v3/Contact.dc.html) ---------------------------
+
+SERVICES_CONTACT = [("recrutamento", "contact_service_rec"), ("organizacao-rh", "contact_service_hr"),
+                    ("formacao", "contact_service_train"), ("outro", "contact_service_other")]
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_contact_quatre_boutons_radio_meme_name_memes_valeurs(client, lang):
+    html = page_vitrine(client, lang, "contact")
+    choix = html[html.index('<fieldset class="form-group choix-service">'):html.index("</fieldset>")]
+    assert f'<legend class="form-label">{texte("contact_service", lang)}</legend>' in choix
+    radios = re.findall(r'<input id="service-([^"]+)" name="service" type="radio" value="([^"]+)"', choix)
+    assert [valeur for _, valeur in radios] == [valeur for valeur, _ in SERVICES_CONTACT]
+    assert all(ident == valeur for ident, valeur in radios)
+    for valeur, cle in SERVICES_CONTACT:
+        assert f'<label class="choix-service__option" for="service-{valeur}">' in choix
+        assert texte(cle, lang) in choix
+    assert "checked" not in choix          # aucun service imposé par défaut
+    assert "<select" not in html
+
+
+@pytest.mark.parametrize("valeur", [valeur for valeur, _ in SERVICES_CONTACT])
+def test_contact_parametre_service_preselectionne(client, valeur):
+    html = page_vitrine(client, "fr", f"contact?service={valeur}")
+    assert html.count(" checked") == 1
+    assert f'type="radio" value="{valeur}" checked/>' in html
+
+
+@pytest.mark.parametrize("valeur", ["inconnu", '"><script>x</script>', ""])
+def test_contact_parametre_service_inconnu_ne_coche_rien(client, valeur):
+    html = page_vitrine(client, "fr", f"contact?service={valeur}")
+    assert " checked" not in html
+    assert "<script>x</script>" not in html
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_contact_formulaire_etats_honeypot_et_aides(client, lang):
+    html = page_vitrine(client, lang, "contact")
+    assert 'id="website" name="website" tabindex="-1"' in html   # honeypot inchangé
+    for etat in ("form", "success", "error", "not-configured"):
+        assert f'id="state-{etat}"' in html
+    for champ in ("name", "company", "email", "phone", "message"):
+        assert f'id="{champ}" name="{champ}"' in html
+    assert 'aria-describedby="message-hint error-message"' in html
+    assert f'placeholder="{texte("contact_phone_placeholder", lang)}"' in html
+    assert "+33" not in html
+    donnees = html[html.index('class="contact-donnees"'):]
+    assert texte("contact_privacy_note", lang) in donnees[:400]
+    assert f'href="/{lang}/confidentialite"' in donnees[:400]
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_contact_colonne_de_droite(client, lang):
+    html = page_vitrine(client, lang, "contact")
+    apres = section_de(html, 'aria-labelledby="after-title"')
+    assert texte("contact_after_title", lang) in apres
+    for i in range(1, 4):
+        assert texte(f"contact_after_step{i}", lang) in apres
+    direct = section_de(html, 'aria-labelledby="direct-title"')
+    for cle in ("contact_placeholder_email", "contact_placeholder_whatsapp", "contact_placeholder_linkedin"):
+        assert f'<span class="contact-placeholder">{texte(cle, lang)}</span>' in direct
+    noms = " · ".join(t(f"country_{c}", lang) for c in ("fr", "be", "pt", "ao"))
+    assert f"{noms} — {texte('contact_zone', lang)}" in direct
+    assert "mailto:" not in direct and "wa.me" not in direct and "linkedin.com" not in direct
+
+
+def test_contact_aucune_donnee_de_la_maquette():
+    gabarit = (RACINE / "app/templates/vitrine/contact.html").read_text(encoding="utf-8")
+    for phrase in ("Votre demande", "Après votre envoi", "Indicatif", "à compléter", "a completar",
+                   "Vos données", "France", "Angola", "Formulário", "Coordonnées directes", "|safe"):
+        assert phrase not in gabarit, phrase
+
+
+def test_main_js_lit_le_bouton_radio_coche():
+    js = (RACINE / "app/static/js/main.js").read_text(encoding="utf-8")
+    assert "input[name=\"service\"]:checked" in js
+    assert "#service'" not in js

@@ -108,9 +108,8 @@
   "contact_email": "Adresse e-mail",
   "contact_email_placeholder": "votre@email.com",
   "contact_phone": "Téléphone (facultatif)",
-  "contact_phone_placeholder": "+33 ...",
+  "contact_phone_placeholder": "Indicatif du pays + numéro",
   "contact_service": "Service souhaité",
-  "contact_service_default": "Sélectionnez un service",
   "contact_service_rec": "Aide au recrutement",
   "contact_service_hr": "Organisation RH",
   "contact_service_train": "Formation",
@@ -618,5 +617,14 @@
   "services_quote_factor2": "Livrables convenus",
   "services_quote_factor3": "Temps nécessaire",
   "services_quote_factor4": "Éventuels déplacements",
-  "about_founder_heading": "La fondatrice"
+  "about_founder_heading": "La fondatrice",
+  "contact_privacy_note": "Vos données servent uniquement à répondre à votre demande.",
+  "contact_after_title": "Après votre envoi",
+  "contact_after_step1": "Nous étudions votre demande.",
+  "contact_after_step2": "Nous revenons vers vous pour en discuter.",
+  "contact_after_step3": "Nous vous transmettons une proposition avant tout engagement.",
+  "contact_placeholder_email": "[E-mail professionnel à compléter]",
+  "contact_placeholder_whatsapp": "[WhatsApp professionnel à compléter]",
+  "contact_placeholder_linkedin": "[LinkedIn à compléter]",
+  "contact_zone": "à distance ou sur place"
 }
