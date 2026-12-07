@@ -311,13 +311,15 @@ def _mots(texte):
 def _analyse_demo(offre, texte_cv, nombre_pages, langue):
     """Mode démo : une comparaison très simple, sans IA.
 
-    Les mots (5 lettres ou plus) de l'offre sont cherchés dans le CV. Ce n'est
-    pas une évaluation du candidat : seulement une aide pour voir le principe.
+    Les mots (5 lettres ou plus) de l'offre sont cherchés dans le CV : les mots
+    trouvés sont enregistrés tels quels (affichés en étiquettes). Ce n'est pas une
+    évaluation du candidat : seulement une aide pour voir le principe. Les points
+    manquants ne sont pas calculés : un mot absent du CV ne dit pas ce qui manque
+    au candidat. La fiche affiche « non disponible en mode démo ».
     """
     mots_cv = set(_mots(texte_cv))
     mots_offre = _mots(f"{offre['titre']} {offre['description']}")[:40]
     presents = [mot for mot in mots_offre if mot in mots_cv][:MAX_POINTS_ANALYSE]
-    absents = [mot for mot in mots_offre if mot not in mots_cv][:MAX_POINTS_ANALYSE]
 
     texte_suivi = " ".join(texte_cv.split())
     extrait = texte_suivi[:300] + ("…" if len(texte_suivi) > 300 else "")
@@ -328,8 +330,8 @@ def _analyse_demo(offre, texte_cv, nombre_pages, langue):
     )
     return Analyse(
         resume=f"{entete}\n{extrait}",
-        points_correspondants=[t("analyse_demo_found", langue).replace("{mot}", mot) for mot in presents],
-        points_manquants=[t("analyse_demo_absent", langue).replace("{mot}", mot) for mot in absents],
+        points_correspondants=presents,
+        points_manquants=[],
         mode=MODE_DEMO,
     )
 

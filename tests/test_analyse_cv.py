@@ -394,8 +394,10 @@ def test_mode_demo_compare_les_mots(app, client, donnees):
     assert analyse.mode == "demo"
     assert analyse.langue == "fr"
     # « comptable » est dans l'offre et dans le CV ; « anglais » seulement dans l'offre.
-    assert t("analyse_demo_found", "fr").replace("{mot}", "comptable") in analyse.points_correspondants
-    assert t("analyse_demo_absent", "fr").replace("{mot}", "anglais") in analyse.points_manquants
+    assert "comptable" in analyse.points_correspondants
+    assert "anglais" not in analyse.points_correspondants
+    # Les points manquants ne sont pas calculés en mode démo.
+    assert analyse.points_manquants == []
     assert analyse.resume.startswith(
         # « Ana Candidata Comptable, 5 ans d'experience. Logiciel SAGE, fiscalite. » = 9 mots
         t("analyse_demo_summary", "fr").replace("{pages}", "1").replace("{mots}", "9")

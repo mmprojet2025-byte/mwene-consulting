@@ -72,13 +72,21 @@
 <div class="analyse-points">
 <div class="analyse-points__bloc analyse-points__bloc--oui">
 <h3>{{ t('analyse_matching') }}</h3>
+{% if analyse.mode == 'demo' %}
+{# Mode démo : seulement les mots de l'offre trouvés dans le CV, en étiquettes. #}
 {% if analyse.points_correspondants %}
+<p class="form-hint" id="analysis-words">{{ t('analyse_demo_found') }}</p>
+<ul aria-labelledby="analysis-words" class="etiquettes" role="list">{% for mot in analyse.points_correspondants %}<li>{{ mot }}</li>{% endfor %}</ul>
+{% else %}<p>{{ t('analyse_demo_none_found') }}</p>{% endif %}
+{% elif analyse.points_correspondants %}
 <ul>{% for point in analyse.points_correspondants %}<li>{{ point }}</li>{% endfor %}</ul>
 {% else %}<p>{{ t('analyse_none') }}</p>{% endif %}
 </div>
 <div class="analyse-points__bloc analyse-points__bloc--verifier">
 <h3>{{ t('analyse_missing') }}</h3>
-{% if analyse.points_manquants %}
+{% if analyse.mode == 'demo' %}
+<p>{{ t('analyse_demo_missing_unavailable') }}</p>
+{% elif analyse.points_manquants %}
 <ul>{% for point in analyse.points_manquants %}<li>{{ point }}</li>{% endfor %}</ul>
 {% else %}<p>{{ t('analyse_none') }}</p>{% endif %}
 </div>

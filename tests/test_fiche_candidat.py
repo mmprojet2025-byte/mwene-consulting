@@ -159,11 +159,11 @@ def test_analyse_avec_mention_et_deux_blocs(app, client, donnees):
     with app.app_context():
         candidat = db.session.get(Candidate, donnees["candidat"])
         candidat.analyse = CvAnalysis(resume="Resumo <b>gerado</b>", points_correspondants=["Excel"],
-                                      points_manquants=["Inglês"], mode="demo", langue="pt")
+                                      points_manquants=["Inglês"], mode="ia", langue="pt")
         db.session.commit()
     se_connecter(client)
     analyse = section(fiche(client, donnees), 'id="analyse"')
-    assert f'<span class="etiquette">{texte("analyse_label_demo")}</span>' in analyse
+    assert f'<span class="etiquette">{texte("analyse_label_ia")}</span>' in analyse
     assert "Resumo &lt;b&gt;gerado&lt;/b&gt;" in analyse          # jamais du HTML
     assert "analyse-points__bloc--oui" in analyse and "<li>Excel</li>" in analyse
     assert "analyse-points__bloc--verifier" in analyse and "<li>Inglês</li>" in analyse
@@ -207,3 +207,33 @@ def test_suppression_en_bas_avec_confirmation(client, donnees):
 def test_isolation(client, donnees):
     se_connecter(client, RH_AUTRE)
     assert client.get(f"/pt/espace/candidats/{donnees['candidat']}").status_code == 404
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_analyse_demo_mots_en_etiquettes_et_manquants_non_disponibles(app, client, donnees, lang):
+    with app.app_context():
+        candidat = db.session.get(Candidate, donnees["candidat"])
+        candidat.analyse = CvAnalysis(resume="Resumo", points_correspondants=["comptable", "<b>excel</b>"],
+                                      points_manquants=[], mode="demo", langue="fr")
+        db.session.commit()
+    se_connecter(client, lang=lang)
+    analyse = section(fiche(client, donnees, lang), 'id="analyse"')
+    oui = analyse[analyse.index("analyse-points__bloc--oui"):analyse.index("analyse-points__bloc--verifier")]
+    assert texte("analyse_demo_found", lang) in oui
+    assert '<ul aria-labelledby="analysis-words" class="etiquettes" role="list"><li>comptable</li><li>&lt;b&gt;excel&lt;/b&gt;</li></ul>' in oui
+    verifier = analyse[analyse.index("analyse-points__bloc--verifier"):]
+    assert texte("analyse_demo_missing_unavailable", lang) in verifier
+    assert texte("analyse_none", lang) not in verifier
+
+
+def test_analyse_demo_sans_mot_trouve(app, client, donnees):
+    with app.app_context():
+        candidat = db.session.get(Candidate, donnees["candidat"])
+        candidat.analyse = CvAnalysis(resume="Resumo", points_correspondants=[], points_manquants=[],
+                                      mode="demo", langue="pt")
+        db.session.commit()
+    se_connecter(client)
+    analyse = section(fiche(client, donnees), 'id="analyse"')
+    assert texte("analyse_demo_none_found") in analyse
+    assert texte("analyse_demo_missing_unavailable") in analyse
+    assert 'class="etiquettes"' not in analyse

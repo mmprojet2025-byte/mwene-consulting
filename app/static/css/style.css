@@ -1559,6 +1559,8 @@ body.espace-app > main { grid-column: 2; min-width: 0; }
 .analyse-points__bloc h3 { margin: 0 0 8px; font-size: 0.92rem; }
 .analyse-points__bloc ul { margin: 0; padding-left: 18px; line-height: 1.7; }
 .analyse-points__bloc p { margin: 0; }
+.analyse-points__bloc ul.etiquettes { padding-left: 0; margin-top: 8px; line-height: 1.4; }
+.analyse-points__bloc .etiquettes li { background: var(--white); }
 .analyse-points__bloc--oui { background: rgba(30,132,73,0.07); }
 .analyse-points__bloc--oui h3 { color: var(--success); }
 .analyse-points__bloc--verifier { background: rgba(196,150,96,0.14); }

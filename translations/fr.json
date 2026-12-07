@@ -338,8 +338,7 @@
   "analyse_error_no_text": "Ce PDF ne contient pas de texte lisible (c'est peut-être un document scanné).",
   "analyse_error_too_long": "CV trop long pour l'analyse ({pages} pages et {caracteres} caractères au maximum).",
   "analyse_demo_summary": "CV de {pages} page(s) et {mots} mots. Début du texte :",
-  "analyse_demo_found": "Mot de l'offre présent dans le CV : {mot}",
-  "analyse_demo_absent": "Mot de l'offre absent du CV : {mot}",
+  "analyse_demo_found": "Mots de l'offre trouvés dans le CV :",
   "meta_title_account": "Mon compte — Mwene Consulting",
   "meta_title_forgot": "Mot de passe oublié — Mwene Consulting",
   "meta_title_reset": "Nouveau mot de passe — Mwene Consulting",
@@ -637,5 +636,7 @@
   "fuseau_ville_africa_luanda": "Luanda",
   "fuseau_ville_europe_paris": "Paris",
   "fuseau_ville_europe_brussels": "Bruxelles",
-  "fuseau_ville_europe_lisbon": "Lisbonne"
+  "fuseau_ville_europe_lisbon": "Lisbonne",
+  "analyse_demo_none_found": "Aucun mot de l'offre n'a été trouvé dans le CV.",
+  "analyse_demo_missing_unavailable": "Non disponible en mode démo."
 }
