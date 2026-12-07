@@ -32,7 +32,7 @@ Les 9 étapes du plan sont terminées. Aucune n'a bloqué. Chacune a un commit `
 
 ## 1 bis. Fait depuis la première version de ce rapport
 
-Après les 9 étapes du plan, cinq demandes de plus, chacune avec un commit `feat` (ou `fix`) et un commit `docs`, poussées sur `origin/v3`. **Aucune nouvelle migration** : la dernière reste `0008`.
+Après les 9 étapes du plan, six demandes de plus, chacune avec ses commits `feat` (ou `fix`) et `docs`, poussées sur `origin/v3`. **Aucune nouvelle migration** : la dernière reste `0008`.
 
 | Travail | Ce qui a changé | Commits |
 |---|---|---|
@@ -41,19 +41,22 @@ Après les 9 étapes du plan, cinq demandes de plus, chacune avec un commit `fea
 | **Quatre pays, puis le Portugal** | Photo de la fondatrice. L'adresse `/` suit la langue du navigateur (français par défaut, `x-default`). Textes revus pour les pays visés. La RDC a ensuite été remplacée par le Portugal : le site vise **la France, la Belgique, le Portugal et l'Angola**. `init-db` ajoute la France, la Belgique et le Portugal (sans durée de conservation). Les devis se font en euros ou en kwanzas (AOA). | `ccf3560`, `ee6ab03`, `a444cad`, `25255ec` |
 | **Maquettes de l'Espace Recrutement** (`docs/maquettes-v3/`) | 1. Menu latéral bordeaux sur ordinateur, barre de navigation en bas sur téléphone, nouveau tableau de bord (chiffres clés cliquables, candidatures récentes, prochains entretiens à l'heure de l'entreprise, lien public à copier). 2. Fiche d'un candidat réorganisée (en-tête avec statut et CV, analyse et entretiens à gauche, statut, courriers et données personnelles à droite, suppression en bas). 3. Candidats d'une offre en colonnes par statut, sans glisser-déposer ; les colonnes défilent horizontalement sur téléphone. | `2d2a428`, `c84c652`, `e0ae0ff`, `cf7a2d8`, `6784851`, `e6df263` |
 | **Page d'accueil** (`Accueil.dc.html`) | Bandeau (texte à gauche, logo à droite), slogan en français seulement, bande des 4 pays, section Espace Recrutement avec 4 avantages et un aperçu décoratif, méthode 01 à 04, vignette ronde de la fondatrice, mission dans un bloc bordeaux. | `cfd9084`, `f130937` |
+| **Pages Services, À propos et Contact** (`Services.dc.html`, `APropos.dc.html`, `Contact.dc.html`) | Un commit par page. Bandeau court bordeaux sur les trois. **Services** : raccourcis 01 à 03 vers les ancres (inchangées), chaque service sur deux colonnes avec des fonds alternés, livrables en étiquettes, devis dans un bloc bordeaux avec les facteurs du prix. **À propos** : la mission devient la phrase du bandeau, photo carrée de 300 px, les 4 pays en étiquettes, principes 01 à 03, appel final bordeaux. **Contact** : formulaire dans une carte, service choisi par 4 boutons radio (même `name`, mêmes valeurs ; `?service=` coche le bouton côté serveur, donc sans JavaScript), téléphone « Indicatif du pays + numéro », phrase sur les données avec lien vers la politique, colonne « Après votre envoi » et « Contact direct ». États du formulaire et honeypot inchangés. | `19efb21`, `db29162`, `0544625`, `aae7fb7` |
 
 ### Autres choix faits en cours de route (à vérifier)
 
 - **Langue de secours** : le français remplace le portugais quand une traduction manque (sans effet aujourd'hui : les 3 fichiers ont les mêmes clés).
 - **Colonnes de candidats** : l'e-mail du candidat n'y est plus affiché (il reste sur sa fiche).
 - **Accueil** : la phrase de la bande des pays est « Pays où nous accompagnons les PME », au lieu de « Nous accompagnons les PME en … » de la maquette, qui donnerait « en Portugal » (question 21). L'aperçu décoratif de l'Espace Recrutement est masqué sur téléphone, où il était illisible.
+- **Services** : les livrables et les facteurs du prix, qui étaient des phrases, sont découpés en étiquettes (même sens, dans les 3 langues) ; `services_quote_text` a perdu sa phrase sur le prix mais garde « selon les modalités convenues ».
+- **Contact** : aucun service n'est coché par défaut (la maquette en coche un, à titre d'exemple). Les emplacements des coordonnées, écrits en dur en portugais, sont maintenant traduits ; la phrase fixe en français « Les coordonnées directes seront affichées ici… » est retirée. La phrase « Vos données servent uniquement à répondre à votre demande. » devra rester exacte avec la nouvelle politique de confidentialité (question 18).
 - **Images** : logos et photos passés en droits `644`, pour qu'un serveur web puisse les lire.
 - **Données d'exemple des maquettes** : aucune n'est dans le code (noms, chiffres, dates, textes) ; des tests le vérifient.
 - Le rendu a été vérifié dans Chrome, sur ordinateur et à 360 px, avec un serveur jetable et une base en mémoire (jamais ta base).
 
 ## 2. Les tests
 
-- **997 tests passent** (795 à la première version de ce rapport), y compris avec `pytest -W error::sqlalchemy.exc.SAWarning`. La suite complète dure environ 2 min 50 s.
+- **1038 tests passent** (795 à la première version de ce rapport), y compris avec `pytest -W error::sqlalchemy.exc.SAWarning`. La suite complète dure environ 2 min 50 s.
 - **Aucun appel réel** n'est possible pendant les tests :
   - **IA** : la création d'un client Anthropic fait échouer le test ;
   - **SMTP** : la fixture `aucun_envoi_reel` refuse toute connexion à un serveur d'e-mail ;
@@ -65,7 +68,7 @@ Après les 9 étapes du plan, cinq demandes de plus, chacune avec un commit `fea
   - `test_pays.py`, `test_fuseaux.py` et `test_conservation.py` ;
   - `test_interface.py` et `test_courriels.py` ;
   - `test_entretiens.py`, `test_courriers.py` et `test_suivi.py` ;
-  - depuis : `test_identite_visuelle.py` (logo, favicon, contrastes WCAG calculés, or jamais en texte sur blanc), `test_tableau_de_bord.py`, `test_fiche_candidat.py` et `test_colonnes_candidats.py` (maquettes de l'Espace) ; `test_migrations.py` vérifie aussi la montée et la descente sur une base v2 remplie ; `test_vitrine.py` couvre les 4 pays, la langue du navigateur et la nouvelle page d'accueil.
+  - depuis : `test_identite_visuelle.py` (logo, favicon, contrastes WCAG calculés, or jamais en texte sur blanc), `test_tableau_de_bord.py`, `test_fiche_candidat.py` et `test_colonnes_candidats.py` (maquettes de l'Espace) ; `test_migrations.py` vérifie aussi la montée et la descente sur une base v2 remplie ; `test_vitrine.py` couvre les 4 pays, la langue du navigateur, la nouvelle page d'accueil et les pages Services, À propos et Contact (ancres, étiquettes, devis, boutons radio, `?service=` inconnu ou piégé qui ne coche rien, états du formulaire, honeypot, aucune donnée de la maquette dans les gabarits).
 - **Les tests que je n'ai pas pu faire** sont dans les sections 3 et 4 : un vrai serveur SMTP, un vrai Redis, un vrai navigateur et un lecteur d'écran.
 
 Pour relancer les tests :
@@ -155,7 +158,10 @@ Vérifie dans les 3 langues (PT, FR, EN), puis en mode téléphone (outils de d�
     - `/` mène à la langue de ton navigateur ;
     - l'accueil suit la maquette ; le slogan n'apparaît qu'en français ; la bande cite France, Belgique, Portugal et Angola ;
     - la RDC n'est plus citée nulle part, et les devis (page Services) sont en euros ou en kwanzas ;
-    - couleurs bordeaux et or, monogramme dans l'en-tête, favicon dans l'onglet (recharge avec ⌘⇧R).
+    - couleurs bordeaux et or, monogramme dans l'en-tête, favicon dans l'onglet (recharge avec ⌘⇧R) ;
+    - Services : les raccourcis 01 à 03 et les liens du pied de page mènent au bon service ;
+    - À propos : la mission dans le bandeau, la photo de 300 px, les principes 01 à 03 ;
+    - Contact : depuis un bouton de la page Services, le bon service est déjà coché ; sans formulaire configuré (Formspree), l'envoi affiche « non configuré » ; sur téléphone, les boutons radio sont l'un sous l'autre.
 11. **Espace Recrutement (maquettes)** :
     - menu bordeaux à gauche sur ordinateur, barre en bas sur téléphone ;
     - tableau de bord : les chiffres clés mènent aux bonnes pages, le bouton « Copier le lien » fonctionne ;
