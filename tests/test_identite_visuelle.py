@@ -81,12 +81,41 @@ def test_logo_avec_slogan_pas_utilise(client):
             assert "logo-mwene-slogan" not in client.get(f"/{lang}{chemin}").get_data(as_text=True)
 
 
-def test_pas_de_nouvelle_ressource_externe(client):
-    """Seule ressource externe : les polices déjà utilisées avant (Google Fonts)."""
-    html = client.get("/pt/").get_data(as_text=True)
-    # http://localhost : les liens canonical et hreflang vers le site lui-même.
-    externes = set(re.findall(r'(?:href|src)="(https?://[^"/]+)', html)) - {"http://localhost"}
-    assert externes <= {"https://fonts.googleapis.com", "https://fonts.gstatic.com"}
+def test_aucune_ressource_externe(client):
+    """Les polices sont hébergées par le site : plus aucun appel à Google Fonts."""
+    for lang in LANGUES:
+        for chemin in PAGES:
+            html = client.get(f"/{lang}{chemin}").get_data(as_text=True)
+            # http://localhost : les liens canonical et hreflang vers le site lui-même.
+            externes = set(re.findall(r'(?:href|src)="(https?://[^"/]+)', html)) - {"http://localhost"}
+            assert externes == set(), (chemin, externes)
+            assert "googleapis" not in html and "gstatic" not in html
+    for fichier in ("app/templates", "app/static/css", "app/static/js"):
+        for chemin in (RACINE / fichier).rglob("*.*"):
+            texte = chemin.read_text(encoding="utf-8")
+            assert "fonts.googleapis.com" not in texte and "fonts.gstatic.com" not in texte, chemin
+
+
+POLICES = {"poppins": (400, 600, 700, 800), "inter": (400, 500, 600)}
+
+
+def test_polices_hebergees_en_woff2_avec_leur_licence(client):
+    css = (RACINE / "app/static/css/style.css").read_text(encoding="utf-8")
+    assert "@import" not in css
+    urls = set(re.findall(r"url\('\.\./fonts/([^']+)'\)", css))
+    attendus = {f"{nom}-{sous}-{poids}.woff2" for nom, tous in POLICES.items()
+                for poids in tous for sous in ("latin", "latin-ext")}
+    assert urls == attendus
+    for nom in attendus:
+        fichier = RACINE / "app/static/fonts" / nom
+        assert fichier.read_bytes()[:4] == b"wOF2", nom
+        reponse = client.get(f"/static/fonts/{nom}")
+        assert reponse.status_code == 200
+        reponse.close()
+    for famille in ("Poppins", "Inter"):
+        licence = (RACINE / f"app/static/fonts/OFL-{famille}.txt").read_text(encoding="utf-8")
+        assert "SIL OPEN FONT LICENSE Version 1.1" in licence
+        assert f"font-family: '{famille}'" in css
 
 
 # --- Couleurs (style.css) ---------------------------------------------------------------

@@ -1,0 +1,9 @@
+Polices hébergées par le site (aucun appel à Google Fonts).
+
+- Poppins (titres) : 400, 600, 700, 800. Licence : OFL-Poppins.txt (SIL Open Font License 1.1).
+- Inter (texte) : 400, 500, 600. Licence : OFL-Inter.txt (SIL Open Font License 1.1).
+
+Fichiers woff2 des sous-ensembles « latin » et « latin-ext » (mêmes découpages que
+Google Fonts), tirés du projet Fontsource. Les règles @font-face sont au début de
+app/static/css/style.css (unicode-range : le navigateur ne télécharge le fichier
+latin-ext que si la page contient un de ces caractères).
