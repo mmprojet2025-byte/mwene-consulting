@@ -32,7 +32,7 @@
 <div class="contact-form-wrap">
 <h2>{{ t('contact_form_title') }}</h2>
 <!-- Not-configured notice (shown by JS if Formspree not set) -->
-<div class="not-configured-notice" id="not-configured-notice" role="alert" style="display:none;">
+<div class="not-configured-notice" hidden id="not-configured-notice" role="alert">
 <strong>⚠ </strong><span>{{ t('contact_not_configured') }}</span>
 </div>
 <!-- State: form -->
@@ -44,7 +44,7 @@
       data-msg-sending="{{ t('contact_sending') }}"
       data-msg-submit="{{ t('contact_submit') }}">
 <!-- Honeypot anti-spam -->
-<div aria-hidden="true" style="display:none;">
+<div aria-hidden="true" class="honeypot">
 <label for="website">Ne pas remplir</label>
 <input autocomplete="off" id="website" name="website" tabindex="-1" type="text"/>
 </div>

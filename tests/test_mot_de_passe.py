@@ -191,8 +191,8 @@ def test_meme_reponse_compte_connu_ou_inconnu(client, compte, courriels):
     html_connu = connu.get_data(as_text=True)
     html_inconnu = inconnu.get_data(as_text=True)
     assert texte("oubli_sent_text") in html_connu
-    # Même page, au jeton CSRF près.
-    retirer_jeton = lambda html: re.sub(r'value="[^"]{20,}"', "", html)  # noqa: E731
+    # Même page, au jeton CSRF et au nonce de la CSP près (aléatoires à chaque réponse).
+    retirer_jeton = lambda html: re.sub(r'(value|nonce)="[^"]{20,}"', "", html)  # noqa: E731
     assert retirer_jeton(html_connu) == retirer_jeton(html_inconnu)
     # Un seul e-mail : pour le compte qui existe.
     assert len(courriels) == 1

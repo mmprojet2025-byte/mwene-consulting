@@ -44,7 +44,7 @@
 <form action="{{ url_for('candidature.voir_offre', identifiant=offre.identifiant_public) }}#candidature" aria-labelledby="apply-title" enctype="multipart/form-data" method="post">
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
 <!-- Honeypot anti-spam -->
-<div aria-hidden="true" style="display:none;">
+<div aria-hidden="true" class="honeypot">
 <label for="website">Ne pas remplir</label>
 <input autocomplete="off" id="website" name="website" tabindex="-1" type="text"/>
 </div>

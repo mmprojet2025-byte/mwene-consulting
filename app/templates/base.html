@@ -6,7 +6,7 @@
 {# Fondus .fade-in : cachés seulement si le JavaScript tourne (classe « js »).
    Si main.js ne se charge pas ou échoue avant initFadeIn(), la classe est retirée
    au chargement de la page : le contenu n'est jamais laissé invisible. #}
-<script>document.documentElement.classList.add('js');window.addEventListener('load',function(){if(!window.fondusActifs){document.documentElement.classList.remove('js');}});</script>
+<script nonce="{{ nonce_csp() }}">document.documentElement.classList.add('js');window.addEventListener('load',function(){if(!window.fondusActifs){document.documentElement.classList.remove('js');}});</script>
 {# Chaque page définit son titre traduit dans {% block title %} et peut définir,
    en haut de son fichier :
    {% set description = t('meta_desc_…') %}  (facultatif, comme dans la v1)

@@ -5,6 +5,7 @@ Les tests peuvent ainsi en créer une avec leurs propres réglages.
 """
 
 import os
+import secrets
 import traceback
 from datetime import date
 
@@ -129,6 +130,26 @@ def _regler_courriel(app):
         MAIL_UTILISATEUR=os.environ.get("MAIL_UTILISATEUR", "").strip(),
         MAIL_MOT_DE_PASSE=os.environ.get("MAIL_MOT_DE_PASSE", ""),
     )
+
+
+# Seule adresse extérieure autorisée : l'envoi du formulaire de contact (main.js).
+ORIGINE_FORMULAIRE_CONTACT = "https://formspree.io"
+
+
+def politique_csp(nonce):
+    """Valeur de l'en-tête Content-Security-Policy, avec le nonce de la réponse."""
+    return "; ".join([
+        "default-src 'self'",
+        f"script-src 'self' 'nonce-{nonce}'",
+        "style-src 'self'",
+        "img-src 'self'",
+        "font-src 'self'",
+        f"connect-src 'self' {ORIGINE_FORMULAIRE_CONTACT}",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+        "base-uri 'self'",
+        "object-src 'none'",
+    ])
 
 
 def create_app(config_class=DevelopmentConfig):
@@ -311,7 +332,19 @@ def create_app(config_class=DevelopmentConfig):
             "langues": LANGUES,
             "langue_par_defaut": LANGUE_PAR_DEFAUT,
             "annee": date.today().year,
+            "nonce_csp": nonce_csp,
         }
+
+    def nonce_csp():
+        """Nonce de la Content-Security-Policy : aléatoire, un par réponse.
+
+        Seuls les <script> en ligne qui portent ce nonce s'exécutent (le petit
+        script de la classe « js » dans base.html). Un script injecté par un
+        attaquant ne peut pas le connaître.
+        """
+        if "nonce_csp" not in g:
+            g.nonce_csp = secrets.token_urlsafe(18)
+        return g.nonce_csp
 
     @app.after_request
     def entetes_de_securite(reponse):
@@ -322,6 +355,12 @@ def create_app(config_class=DevelopmentConfig):
         reponse.headers.setdefault("X-Content-Type-Options", "nosniff")
         # Vers un autre site, seul le domaine est transmis, jamais le chemin ni les « ?… ».
         reponse.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        # Content-Security-Policy : le navigateur ne charge que des ressources du site
+        # lui-même (scripts, styles, images, polices), plus l'envoi du formulaire de
+        # contact à Formspree. Aucun script en ligne sans le nonce, aucun attribut
+        # style, aucune page dans une <iframe>. setdefault : le téléchargement d'un CV
+        # garde sa propre politique, plus stricte (default-src 'none'; sandbox).
+        reponse.headers.setdefault("Content-Security-Policy", politique_csp(nonce_csp()))
         # En production : pendant un an, le navigateur n'utilise plus que HTTPS pour ce site.
         if app.config.get("HSTS"):
             reponse.headers.setdefault("Strict-Transport-Security", "max-age=31536000")

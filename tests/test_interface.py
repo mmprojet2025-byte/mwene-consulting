@@ -79,7 +79,7 @@ class Analyse(HTMLParser):
 
     def handle_starttag(self, balise, attributs):
         attributs = dict(attributs)
-        cache = "display:none" in (attributs.get("style") or "").replace(" ", "")
+        cache = "honeypot" in (attributs.get("class") or "").split()
         self.pile.append(cache)
         if cache:
             self.dans_cache += 1

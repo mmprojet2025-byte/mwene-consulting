@@ -132,7 +132,7 @@ function initContactForm() {
 
   // Avertissement si ce n'est pas le cas
   const notice = document.getElementById('not-configured-notice');
-  if (notice && !isConfigured) notice.style.display = 'block';
+  if (notice && !isConfigured) notice.hidden = false;
 
   function showState(name) {
     document.querySelectorAll('.form-state').forEach(s => s.classList.remove('active'));
