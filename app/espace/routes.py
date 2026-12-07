@@ -5,6 +5,7 @@ Toutes les adresses commencent par /<lang>/espace/.
 """
 
 import os
+import secrets
 import re
 from datetime import datetime, timedelta, timezone
 
@@ -74,6 +75,7 @@ from app.models import (
     db,
 )
 from app.securite import (
+    DUREE_INVITATION,
     DUREE_LIEN_REINITIALISATION,
     LIMITE_CHANGEMENT_MOT_DE_PASSE,
     LIMITE_CONNEXION,
@@ -81,7 +83,9 @@ from app.securite import (
     LIMITE_MOT_DE_PASSE_OUBLIE_PAR_EMAIL,
     LIMITE_REINITIALISATION,
     admin_requis,
+    compte_de_l_invitation,
     compte_du_jeton,
+    creer_jeton_invitation,
     creer_jeton_reinitialisation,
     entreprise_requise,
     limiter,
@@ -328,13 +332,23 @@ def mot_de_passe_oublie():
     return render_template("espace/mot-de-passe-oublie.html", envoye=True, page="espace")
 
 
-@espace.route("/reinitialiser/<jeton>", methods=["GET", "POST"])
-@limiter.limit(LIMITE_REINITIALISATION, methods=["POST"])
-def reinitialiser(jeton):
-    compte = compte_du_jeton(jeton)
+def _choisir_mot_de_passe(compte, jeton, mode):
+    """Page « choisir un mot de passe » : réinitialisation ou invitation.
+
+    mode : "reinitialisation" ou "invitation" (titres, textes et adresse du
+    formulaire). Compte None = lien faux, expiré ou déjà utilisé : même message.
+    """
+    textes = {
+        "cle_titre": "invitation_title" if mode == "invitation" else "reset_title",
+        "cle_meta": "meta_title_invitation" if mode == "invitation" else "meta_title_reset",
+        "cle_intro": "invitation_intro" if mode == "invitation" else "reset_intro",
+        "cle_invalide": "invitation_invalid_text" if mode == "invitation" else "reset_invalid_text",
+        "cle_succes": "invitation_done" if mode == "invitation" else "compte_password_reset_done",
+        "endpoint": "espace.accepter_invitation" if mode == "invitation" else "espace.reinitialiser",
+    }
     if compte is None:
         reponse = make_response(
-            render_template("espace/reinitialiser.html", invalide=True, erreurs=[], page="espace"), 400
+            render_template("espace/reinitialiser.html", invalide=True, erreurs=[], page="espace", **textes), 400
         )
         return _sans_cache_ni_referer(reponse)
 
@@ -346,7 +360,7 @@ def reinitialiser(jeton):
             db.session.commit()
             session.clear()
             login_user(compte)
-            flash("compte_password_reset_done", "succes")
+            flash(textes["cle_succes"], "succes")
             return _sans_cache_ni_referer(redirect(url_for("espace.tableau_de_bord")))
 
     reponse = make_response(
@@ -357,10 +371,24 @@ def reinitialiser(jeton):
             erreurs=erreurs,
             longueur_min=LONGUEUR_MIN_MOT_DE_PASSE,
             page="espace",
+            **textes,
         ),
         400 if erreurs else 200,
     )
     return _sans_cache_ni_referer(reponse)
+
+
+@espace.route("/invitation/<jeton>", methods=["GET", "POST"])
+@limiter.limit(LIMITE_REINITIALISATION, methods=["POST"])
+def accepter_invitation(jeton):
+    """Lien reçu par un nouveau compte client : il choisit lui-même son mot de passe."""
+    return _choisir_mot_de_passe(compte_de_l_invitation(jeton), jeton, "invitation")
+
+
+@espace.route("/reinitialiser/<jeton>", methods=["GET", "POST"])
+@limiter.limit(LIMITE_REINITIALISATION, methods=["POST"])
+def reinitialiser(jeton):
+    return _choisir_mot_de_passe(compte_du_jeton(jeton), jeton, "reinitialisation")
 
 
 # --- Administration Mwene (comptes is_admin uniquement) --------------------------
@@ -426,8 +454,13 @@ def creer_entreprise():
 @espace.route("/admin/utilisateurs", methods=["POST"])
 @admin_requis
 def creer_compte():
+    """Crée un compte client et envoie une invitation au titulaire.
+
+    L'administrateur ne choisit jamais le mot de passe : le compte reçoit un mot
+    de passe aléatoire que personne ne connaît, et le titulaire choisit le sien
+    avec le lien de l'invitation (72 heures, une seule fois).
+    """
     entreprise = _trouver(Company, request.form.get("entreprise"))
-    mot_de_passe = request.form.get("mot_de_passe", "")
 
     erreurs = []
     if entreprise is None:
@@ -450,14 +483,13 @@ def creer_compte():
         if deja_pris is not None:
             erreurs.append("admin_error_email_taken")
 
-    if len(mot_de_passe) < LONGUEUR_MIN_MOT_DE_PASSE:
-        erreurs.append("admin_error_password_short")
-
     if erreurs:
-        # On garde l'e-mail et l'entreprise choisie, jamais le mot de passe.
+        # On garde l'e-mail et l'entreprise choisie.
         return _afficher_admin(erreurs_compte=erreurs, saisie=request.form, statut=400)
 
-    compte.set_password(mot_de_passe)
+    # Mot de passe aléatoire, jamais affiché ni enregistré : le compte ne peut pas
+    # servir avant que son titulaire ait choisi le sien.
+    compte.set_password(secrets.token_urlsafe(32))
     compte.company = entreprise
     db.session.add(compte)
     try:
@@ -468,8 +500,28 @@ def creer_compte():
         return _afficher_admin(
             erreurs_compte=["admin_error_email_taken"], saisie=request.form, statut=400
         )
-    flash("admin_user_created", "succes")
+    _envoyer_invitation(compte)
+    flash("admin_user_invited", "succes")
     return redirect(url_for("espace.admin"))
+
+
+def _envoyer_invitation(compte):
+    """E-mail d'invitation dans la langue du compte (celle du pays de l'entreprise).
+
+    Le lien n'est jamais montré à l'administrateur. Aucun texte saisi par un
+    visiteur : seulement le nom de l'entreprise (saisi par Mwene) et le lien.
+    """
+    from app.notifications import remplir_modele
+
+    langue = compte.langue_emails
+    lien = url_for("espace.accepter_invitation", lang=langue, jeton=creer_jeton_invitation(compte), _external=True)
+    valeurs = {"lien": lien, "heures": str(DUREE_INVITATION // 3600), "entreprise": compte.company.nom}
+    envoyer_email(
+        compte.email,
+        remplir_modele(t("email_invitation_subject", langue), valeurs),
+        remplir_modele(t("email_invitation_body", langue), valeurs),
+        en_arriere_plan=True,
+    )
 
 
 # --- Administration : modifier, désactiver, réactiver ------------------------------

@@ -158,8 +158,16 @@ LIMITE_REINITIALISATION = "10 per hour"
 LIMITE_CHANGEMENT_MOT_DE_PASSE = "5 per minute"
 
 
-def _signataire():
-    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt=SEL_REINITIALISATION)
+# Invitation d'un nouveau compte client : même principe, autre sel (un lien de
+# réinitialisation ne sert pas d'invitation, et inversement), valable 72 heures.
+# Le compte est créé avec un mot de passe aléatoire que personne ne connaît : dès
+# que le titulaire choisit le sien, l'empreinte change et l'invitation ne sert plus.
+SEL_INVITATION = "invitation-compte-client"
+DUREE_INVITATION = 72 * 60 * 60  # secondes : 72 heures
+
+
+def _signataire(sel=SEL_REINITIALISATION):
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt=sel)
 
 
 def _empreinte_du_mot_de_passe(compte):
@@ -167,14 +175,23 @@ def _empreinte_du_mot_de_passe(compte):
     return hashlib.sha256((compte.password_hash or "").encode()).hexdigest()[:24]
 
 
-def creer_jeton_reinitialisation(compte):
-    return _signataire().dumps({"id": compte.id, "e": _empreinte_du_mot_de_passe(compte)})
+def creer_jeton_reinitialisation(compte, sel=SEL_REINITIALISATION):
+    return _signataire(sel).dumps({"id": compte.id, "e": _empreinte_du_mot_de_passe(compte)})
 
 
-def compte_du_jeton(jeton):
+def creer_jeton_invitation(compte):
+    return creer_jeton_reinitialisation(compte, SEL_INVITATION)
+
+
+def compte_de_l_invitation(jeton):
+    """Le compte d'une invitation valide (signée, de moins de 72 h, pas encore utilisée)."""
+    return compte_du_jeton(jeton, SEL_INVITATION, DUREE_INVITATION)
+
+
+def compte_du_jeton(jeton, sel=SEL_REINITIALISATION, duree=DUREE_LIEN_REINITIALISATION):
     """Le compte d'un jeton valide (signé, de moins d'une heure, jamais utilisé), sinon None."""
     try:
-        donnees = _signataire().loads(jeton, max_age=DUREE_LIEN_REINITIALISATION)
+        donnees = _signataire(sel).loads(jeton, max_age=duree)
     except BadSignature:  # signature fausse, jeton abîmé ou expiré (SignatureExpired)
         return None
     if not isinstance(donnees, dict) or not isinstance(donnees.get("id"), int):

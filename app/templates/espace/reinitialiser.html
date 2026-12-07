@@ -2,26 +2,27 @@
 {% import "espace/_navigation.html" as nav with context %}
 {% set robots = "noindex, nofollow" %}
 
-{% block title %}{{ t('meta_title_reset') }}{% endblock %}
+{# Sert aussi à l'invitation d'un nouveau compte (clés données par la route). #}
+{% block title %}{{ t(cle_meta) }}{% endblock %}
 
 {% block content %}
 <section aria-labelledby="reset-title" class="espace espace--narrow">
 <div class="container">
 {% set connexion = url_for('espace.connexion') %}
-{{ nav.fil([(t('espace_login_title'), connexion), (t('reset_title'), None)], connexion, t('espace_back_to_login')) }}
+{{ nav.fil([(t('espace_login_title'), connexion), (t(cle_titre), None)], connexion, t('espace_back_to_login')) }}
 
 <div class="card">
-<h1 id="reset-title" class="mb-0">{{ t('reset_title') }}</h1>
+<h1 id="reset-title" class="mb-0">{{ t(cle_titre) }}</h1>
 {% if invalide %}
 {# Jeton faux, expiré ou déjà utilisé : même message dans tous les cas. #}
-<div class="alert alert--error mt-24" role="alert"><p>{{ t('reset_invalid_text') }}</p></div>
+<div class="alert alert--error mt-24" role="alert"><p>{{ t(cle_invalide) }}</p></div>
 <a class="btn btn--primary" href="{{ url_for('espace.mot_de_passe_oublie') }}">{{ t('reset_new_link') }}</a>
 {% else %}
-<p class="espace-intro">{{ t('reset_intro') }}</p>
+<p class="espace-intro">{{ t(cle_intro) }}</p>
 <div class="mt-24">
 {{ nav.erreurs(erreurs, {'compte_error_password_short': {'{min}': longueur_min}}) }}
 </div>
-<form action="{{ url_for('espace.reinitialiser', jeton=jeton) }}" method="post">
+<form action="{{ url_for(endpoint, jeton=jeton) }}" method="post">
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
 <div class="form-group">
 <label class="form-label" for="nouveau_mot_de_passe">{{ t('compte_new_password_label') }}</label>

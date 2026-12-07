@@ -123,7 +123,7 @@ def test_lien_administration_seulement_pour_les_admins(client, comptes):
 # --- Parcours complet (la vérification « navigateur » du plan) ------------------
 
 
-def test_creer_entreprise_puis_compte_puis_se_connecter(app, client, comptes):
+def test_creer_entreprise_puis_compte_puis_se_connecter(app, client, comptes, courriels):
     se_connecter(client, ADMIN)
 
     reponse = poster(client, "entreprises", {"nom": "  Nova Empresa  ", "pays": comptes["angola"]})
@@ -141,18 +141,28 @@ def test_creer_entreprise_puis_compte_puis_se_connecter(app, client, comptes):
     reponse = poster(
         client,
         "utilisateurs",
-        {"entreprise": id_nova, "email": "Ana@Nova.test", "mot_de_passe": "palavra-passe-da-ana"},
+        {"entreprise": id_nova, "email": "Ana@Nova.test"},
     )
     assert reponse.status_code == 302
-    assert texte("admin_user_created") in client.get("/pt/espace/admin").get_data(as_text=True)
+    page = client.get("/pt/espace/admin").get_data(as_text=True)
+    assert texte("admin_user_invited") in page
+    # L'administrateur ne voit jamais le lien de l'invitation.
+    assert "/invitation/" not in page
 
     with app.app_context():
         ana = db.session.execute(db.select(User).filter_by(email="ana@nova.test")).scalar_one()
         assert ana.company_id == id_nova
         assert ana.is_admin is False
 
-    # Le nouveau compte peut se connecter (dans un autre « navigateur »).
+    # La titulaire choisit son mot de passe avec l'invitation, puis peut se connecter
+    # (dans un autre « navigateur »).
+    invitation = re.search(r"http://localhost(/pt/espace/invitation/\S+)", courriels[-1].get_content()).group(1)
     autre_navigateur = app.test_client()
+    autre_navigateur.post(invitation, data={
+        "nouveau_mot_de_passe": "palavra-passe-da-ana", "confirmation": "palavra-passe-da-ana",
+        "csrf_token": jeton(autre_navigateur, invitation),
+    })
+    autre_navigateur.post("/pt/espace/deconnexion", data={"csrf_token": jeton(autre_navigateur, "/pt/espace/tableau-de-bord")})
     reponse = se_connecter(autre_navigateur, "ana@nova.test", "palavra-passe-da-ana")
     assert reponse.headers["Location"] == "/pt/espace/tableau-de-bord"
     assert "ana@nova.test" in autre_navigateur.get("/pt/espace/tableau-de-bord").get_data(as_text=True)
@@ -163,8 +173,7 @@ def test_impossible_de_creer_un_admin_par_le_formulaire(app, client, comptes):
     poster(
         client,
         "utilisateurs",
-        {"entreprise": comptes["entreprise"], "email": "faux-admin@client.test",
-         "mot_de_passe": MOT_DE_PASSE, "is_admin": "1"},
+        {"entreprise": comptes["entreprise"], "email": "faux-admin@client.test", "is_admin": "1"},
     )
     with app.app_context():
         compte = db.session.execute(db.select(User).filter_by(email="faux-admin@client.test")).scalar_one()
@@ -201,34 +210,31 @@ def test_entreprise_invalide_refusee(app, client, comptes, donnees, cle_erreur):
         ({"email": CLIENT}, "admin_error_email_taken"),
         ({"email": "RH@Client.TEST"}, "admin_error_email_taken"),
         ({"email": ADMIN}, "admin_error_email_taken"),
-        # Valeur distinctive : « court » se trouve aussi dans le HTML (classe espace-menu__court).
-        ({"mot_de_passe": "Xy7-pass"}, "admin_error_password_short"),
     ],
 )
 def test_compte_invalide_refuse(app, client, comptes, modifs, cle_erreur):
     se_connecter(client, ADMIN)
-    donnees = {"entreprise": comptes["entreprise"], "email": "nouveau@client.test",
-               "mot_de_passe": "mot-de-passe-secret-42", **modifs}
+    donnees = {"entreprise": comptes["entreprise"], "email": "nouveau@client.test", **modifs}
     avant = nombre(app, User)
 
     reponse = poster(client, "utilisateurs", donnees)
     html = reponse.get_data(as_text=True)
     assert reponse.status_code == 400
-    assert texte(cle_erreur).replace("{min}", "12") in html
-    assert donnees["mot_de_passe"] not in html  # jamais renvoyé dans la page
+    assert texte(cle_erreur) in html
     assert nombre(app, User) == avant
     # La page reste utilisable : aucune donnée invalide n'est restée dans la session.
     assert client.get("/pt/espace/admin").status_code == 200
     assert nombre(app, User) == avant
 
 
-def test_message_mot_de_passe_court_indique_le_minimum(client, comptes):
-    se_connecter(client, ADMIN, lang="fr")
-    reponse = poster(
-        client, "utilisateurs",
-        {"entreprise": comptes["entreprise"], "email": "x@client.test", "mot_de_passe": "court"}, lang="fr",
-    )
-    assert "Le mot de passe doit contenir au moins 12 caractères." in reponse.get_data(as_text=True)
+def test_formulaire_sans_mot_de_passe(client, comptes):
+    """L'administrateur ne choisit plus le mot de passe : une invitation est envoyée."""
+    se_connecter(client, ADMIN)
+    html = client.get("/pt/espace/admin").get_data(as_text=True)
+    formulaire = html[html.index('action="/pt/espace/admin/utilisateurs"'):]
+    formulaire = formulaire[:formulaire.index("</form>")]
+    assert 'type="password"' not in formulaire and 'name="mot_de_passe"' not in formulaire
+    assert texte("admin_invitation_hint") in formulaire
 
 
 # --- CSRF -------------------------------------------------------------------------

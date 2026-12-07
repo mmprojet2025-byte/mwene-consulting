@@ -87,7 +87,7 @@
 <div class="card">
 <h2 id="new-user-title">{{ t('admin_new_user_title') }}</h2>
 {% if entreprises %}
-{{ nav.erreurs(erreurs_compte, {'admin_error_password_short': {'{min}': longueur_min}}) }}
+{{ nav.erreurs(erreurs_compte) }}
 <form action="{{ url_for('espace.creer_compte') }}" aria-labelledby="new-user-title" method="post">
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
 <div class="form-group">
@@ -100,13 +100,9 @@
 </div>
 <div class="form-group">
 <label class="form-label" for="user-email">{{ t('espace_email_label') }}</label>
-<input autocomplete="off" class="form-control" id="user-email" name="email" required="" type="email" value="{{ saisie.get('email', '') if erreurs_compte else '' }}"/>
-</div>
-<div class="form-group">
-<label class="form-label" for="user-password">{{ t('espace_password_label') }}</label>
-{# new-password : le navigateur ne propose pas le mot de passe de l'administrateur. #}
-<input aria-describedby="user-password-hint" autocomplete="new-password" class="form-control" id="user-password" minlength="{{ longueur_min }}" name="mot_de_passe" required="" type="password"/>
-<span class="form-hint" id="user-password-hint">{{ t('admin_password_hint') | replace('{min}', longueur_min | string) }}</span>
+{# Pas de mot de passe : le titulaire le choisit avec le lien de l'invitation. #}
+<input aria-describedby="user-invitation-hint" autocomplete="off" class="form-control" id="user-email" name="email" required="" type="email" value="{{ saisie.get('email', '') if erreurs_compte else '' }}"/>
+<span class="form-hint" id="user-invitation-hint">{{ t('admin_invitation_hint') }}</span>
 </div>
 <button class="btn btn--primary" type="submit">{{ t('admin_create_user_submit') }}</button>
 </form>
