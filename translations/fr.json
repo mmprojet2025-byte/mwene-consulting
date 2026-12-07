@@ -638,5 +638,8 @@
   "fuseau_ville_europe_brussels": "Bruxelles",
   "fuseau_ville_europe_lisbon": "Lisbonne",
   "analyse_demo_none_found": "Aucun mot de l'offre n'a été trouvé dans le CV.",
-  "analyse_demo_missing_unavailable": "Non disponible en mode démo."
+  "analyse_demo_missing_unavailable": "Non disponible en mode démo.",
+  "candidature_privacy_intro": "Pour en savoir plus sur l'utilisation de vos données :",
+  "new_tab": "(nouvel onglet)",
+  "suivi_link_label": "Votre lien de suivi"
 }

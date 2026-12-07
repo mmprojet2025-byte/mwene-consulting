@@ -1378,6 +1378,8 @@ main:focus { outline: none; }
 .form-consent { display: flex; align-items: flex-start; gap: 12px; }
 .form-consent input { flex-shrink: 0; width: 18px; height: 18px; margin-top: 3px; accent-color: var(--primaire); }
 .form-consent label { font-size: 0.9rem; line-height: 1.5; color: var(--text); }
+.form-consent__politique { margin: -8px 0 20px 30px; }
+.form-consent__politique a { color: var(--primaire); text-decoration: underline; }
 
 @media (max-width: 640px) {
   .hero-logo { width: 160px; margin-bottom: 20px; }

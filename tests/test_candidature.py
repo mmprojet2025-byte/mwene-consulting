@@ -407,3 +407,15 @@ def test_lien_public_affiche_a_l_entreprise(client, offres):
     client.post(page, data={"email": RH_A, "mot_de_passe": MOT_DE_PASSE, "csrf_token": jeton(client, page)})
     html = client.get(f"/pt/espace/offres/{offres['ouverte_id']}").get_data(as_text=True)
     assert f"http://localhost/pt/offres/{offres['ouverte']}" in html
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_lien_vers_la_politique_sous_le_consentement(client, offres, lang):
+    html = client.get(adresse(offres["ouverte"], lang)).get_data(as_text=True)
+    apres = html[html.index('id="apply-consent"'):]
+    politique = apres[:apres.index("</form>")]
+    assert str(escape(t("candidature_privacy_intro", lang))) in politique
+    assert (f'<a href="/{lang}/confidentialite" rel="noopener" target="_blank">'
+            f'{escape(t("footer_privacy", lang))}<span class="sr-only"> {escape(t("new_tab", lang))}</span></a>') in politique
+    # Sous la case, avant le bouton d'envoi.
+    assert politique.index("confidentialite") < politique.index('type="submit"')

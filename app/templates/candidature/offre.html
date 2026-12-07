@@ -70,6 +70,9 @@
 <input{{ nav.etat_champ(erreurs, ['candidature_error_consent']) }} id="apply-consent" name="consentement" required="" type="checkbox" value="oui"/>
 <label for="apply-consent">{{ texte_consentement }}</label>
 </div>
+{# Lien vers la politique de confidentialité, dans un nouvel onglet : le candidat
+   ne perd pas sa saisie (ni le fichier choisi). #}
+<p class="form-hint form-consent__politique">{{ t('candidature_privacy_intro') }} <a href="{{ url_for('vitrine.confidentialite') }}" rel="noopener" target="_blank">{{ t('footer_privacy') }}<span class="sr-only"> {{ t('new_tab') }}</span></a></p>
 <button class="btn btn--primary" type="submit">{{ t('candidature_submit') }}</button>
 </form>
 {% else %}

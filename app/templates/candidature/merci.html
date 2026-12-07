@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "espace/_navigation.html" as nav with context %}
 {# Confirmation après l'envoi d'une candidature (redirection après POST). #}
 {% set robots = "noindex, nofollow" %}
 
@@ -14,7 +15,8 @@
 {# Lien secret de suivi : affiché une seule fois, et aussi envoyé par e-mail. #}
 <div class="alert alert--info mt-24" role="note">
 <p>{{ t('suivi_link_intro') }}</p>
-<p class="espace-link"><a href="{{ lien_suivi }}" rel="noreferrer">{{ lien_suivi }}</a></p>
+{# Champ en lecture seule (copiable à la main sans JavaScript) et bouton « Copier ». #}
+{{ nav.lien_a_copier(lien_suivi, 'tracking-link', t('suivi_link_label')) }}
 <p>{{ t('suivi_keep_secret') }}</p>
 </div>
 {% endif %}

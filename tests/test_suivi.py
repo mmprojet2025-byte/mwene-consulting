@@ -219,3 +219,16 @@ def test_ancienne_candidature_sans_lien(app, client, donnees):
                                  consentement_langue="pt"))
         db.session.commit()
     assert client.get("/fr/suivi/None").status_code == 404
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_page_merci_bouton_copier_le_lien(client, donnees, courriels, lang):
+    reponse = postuler(client, donnees["public"], lang=lang)
+    html = client.get(reponse.headers["Location"]).get_data(as_text=True)
+    confirmation = next(m for m in courriels if m["To"] == "ana@exemple.test").get_content()
+    lien = re.search(rf"https?://\S+/{lang}/suivi/\S+", confirmation).group(0)
+    # Champ en lecture seule (sans JavaScript) + bouton « Copier » (affiché par main.js).
+    assert f'<label class="form-label" for="tracking-link">{escape(t("suivi_link_label", lang))}</label>' in html
+    assert f'id="tracking-link" readonly="" type="url" value="{lien}"' in html
+    assert 'data-copier="tracking-link"' in html and str(escape(t("dashboard_copy_link", lang))) in html
+    assert html.count(lien) == 1
