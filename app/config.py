@@ -26,6 +26,10 @@ class Config:
     # suffisant en développement et en test. Remis à zéro au redémarrage.
     RATELIMIT_STORAGE_URI = "memory://"
 
+    # Méthode de hachage des mots de passe (werkzeug) : scrypt partout, sauf dans
+    # TestConfig. En production, create_app() refuse toute autre valeur.
+    METHODE_HACHAGE_MOT_DE_PASSE = "scrypt"
+
     # Taille maximale d'une requête entière : un CV de 5 Mo (limite vérifiée dans
     # app/cv.py) + les autres champs, avec une marge. Au-delà, Flask arrête la
     # lecture et répond 413 avant même d'avoir tout reçu.
@@ -109,3 +113,7 @@ class TestConfig(Config):
     ANTHROPIC_API_KEY = ""
     # De même, pas de serveur d'e-mail : mode démo (les tests capturent les e-mails).
     MAIL_SERVEUR = ""
+    # Hachage rapide (une seule itération) : scrypt est volontairement lent, et les
+    # tests créent des centaines de comptes. UNIQUEMENT pour les tests : ces
+    # empreintes ne protégeraient rien. La production refuse cette valeur.
+    METHODE_HACHAGE_MOT_DE_PASSE = "pbkdf2:sha256:1"

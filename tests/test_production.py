@@ -194,3 +194,40 @@ def test_connexion_fonctionne_en_production(env):
     )
     assert reponse.status_code == 302
     assert reponse.headers["Location"] == "/pt/espace/tableau-de-bord"
+
+
+# --- Hachage des mots de passe : scrypt en production, rapide seulement en test --------
+
+
+def test_production_garde_scrypt(env):
+    from app.config import Config, DevelopmentConfig, TestConfig
+    from app.models import User
+
+    assert ProductionConfig.METHODE_HACHAGE_MOT_DE_PASSE == "scrypt"
+    assert Config.METHODE_HACHAGE_MOT_DE_PASSE == DevelopmentConfig.METHODE_HACHAGE_MOT_DE_PASSE == "scrypt"
+    assert TestConfig.METHODE_HACHAGE_MOT_DE_PASSE != "scrypt"
+    app = nouvelle_app()
+    with app.app_context():
+        compte = User(email="ana@exemple.com", is_admin=True)
+        compte.set_password("mot-de-passe-factice-123")
+        assert compte.password_hash.startswith("scrypt:")
+        assert compte.check_password("mot-de-passe-factice-123")
+
+
+def test_production_refuse_un_hachage_rapide(env):
+    class ProductionHachageRapide(ProductionDeTest):
+        METHODE_HACHAGE_MOT_DE_PASSE = "pbkdf2:sha256:1"
+
+    with pytest.raises(RuntimeError, match="METHODE_HACHAGE_MOT_DE_PASSE"):
+        nouvelle_app(ProductionHachageRapide)
+
+
+def test_les_tests_utilisent_le_hachage_rapide(app):
+    from app.models import User
+
+    with app.app_context():
+        compte = User(email="ana@exemple.com", is_admin=True)
+        compte.set_password("mot-de-passe-factice-123")
+        assert compte.password_hash.startswith("pbkdf2:sha256:1$")
+        assert compte.check_password("mot-de-passe-factice-123")
+        assert not compte.check_password("autre-mot-de-passe-1")

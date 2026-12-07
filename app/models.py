@@ -9,6 +9,7 @@ import secrets
 import sqlite3
 from datetime import datetime, timezone
 
+from flask import current_app, has_app_context
 from flask_login import UserMixin
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import JSON, CheckConstraint, ForeignKey, String, Text, event, true
@@ -155,6 +156,17 @@ class Company(db.Model):
         return f"<Company {self.id} {self.nom!r}>"
 
 
+METHODE_HACHAGE_PAR_DEFAUT = "scrypt"
+
+
+def methode_hachage():
+    """Méthode de hachage des mots de passe : celle de la configuration (scrypt,
+    sauf dans TestConfig), ou scrypt hors de toute application."""
+    if has_app_context():
+        return current_app.config.get("METHODE_HACHAGE_MOT_DE_PASSE", METHODE_HACHAGE_PAR_DEFAUT)
+    return METHODE_HACHAGE_PAR_DEFAUT
+
+
 class User(UserMixin, db.Model):
     """Un compte : un administrateur Mwene, ou une personne d'une entreprise cliente.
 
@@ -246,7 +258,7 @@ class User(UserMixin, db.Model):
             raise ValueError(
                 f"Le mot de passe doit contenir au moins {LONGUEUR_MIN_MOT_DE_PASSE} caractères."
             )
-        self.password_hash = generate_password_hash(mot_de_passe)
+        self.password_hash = generate_password_hash(mot_de_passe, method=methode_hachage())
 
     def check_password(self, mot_de_passe):
         """Vrai si « mot_de_passe » correspond à l'empreinte enregistrée."""

@@ -73,6 +73,11 @@ def _regler_production(app):
         )
     app.config["RATELIMIT_STORAGE_URI"] = stockage
 
+    # Mots de passe : scrypt obligatoire en ligne. Le hachage rapide de TestConfig
+    # ne doit jamais protéger de vrais comptes.
+    if app.config.get("METHODE_HACHAGE_MOT_DE_PASSE") != "scrypt":
+        raise RuntimeError("METHODE_HACHAGE_MOT_DE_PASSE doit valoir scrypt en production.")
+
     # Base de données : SQLite dans instance/ si DATABASE_URL n'est pas définie.
     adresse_base = os.environ.get("DATABASE_URL", "").strip()
     if adresse_base:

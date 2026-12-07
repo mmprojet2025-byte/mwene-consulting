@@ -38,7 +38,7 @@ def test_l_empreinte_est_differente_du_mot_de_passe():
     compte = nouveau_compte("ana@exemple.com", is_admin=True)
     assert compte.password_hash != MOT_DE_PASSE
     assert MOT_DE_PASSE not in compte.password_hash
-    assert compte.password_hash.startswith("scrypt:")
+    assert compte.password_hash.startswith(("scrypt:", "pbkdf2:"))
 
 
 def test_check_password_accepte_le_bon_et_refuse_le_mauvais():

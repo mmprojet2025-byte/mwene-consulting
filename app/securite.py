@@ -15,7 +15,7 @@ from flask_login import LoginManager, current_user, login_required
 from flask_wtf.csrf import CSRFProtect
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from app.models import User, db
+from app.models import User, db, methode_hachage
 
 # --- Flask-Login : qui est connecté ? ------------------------------------------
 
@@ -108,7 +108,18 @@ LIMITE_CONNEXION = "5 per minute"
 
 # Empreinte d'un mot de passe que personne ne connaît. Elle sert à prendre
 # le même temps de calcul quand l'e-mail n'existe pas (voir ci-dessous).
-_EMPREINTE_FACTICE = generate_password_hash("compte-inexistant-pour-egaliser-le-temps")
+# Elle est calculée une fois par méthode de hachage (scrypt, ou la méthode rapide
+# de TestConfig), pour coûter autant qu'une vraie vérification.
+_EMPREINTES_FACTICES = {}
+
+
+def _empreinte_factice():
+    methode = methode_hachage()
+    if methode not in _EMPREINTES_FACTICES:
+        _EMPREINTES_FACTICES[methode] = generate_password_hash(
+            "compte-inexistant-pour-egaliser-le-temps", method=methode
+        )
+    return _EMPREINTES_FACTICES[methode]
 
 
 def verifier_identifiants(email, mot_de_passe):
@@ -123,7 +134,7 @@ def verifier_identifiants(email, mot_de_passe):
     mot_de_passe = mot_de_passe or ""
     compte = db.session.execute(db.select(User).filter_by(email=email)).scalar_one_or_none()
     if compte is None:
-        check_password_hash(_EMPREINTE_FACTICE, mot_de_passe)
+        check_password_hash(_empreinte_factice(), mot_de_passe)
         return None
     if not compte.check_password(mot_de_passe):
         return None
