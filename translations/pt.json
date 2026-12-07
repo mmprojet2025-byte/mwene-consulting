@@ -627,5 +627,7 @@
   "contact_placeholder_whatsapp": "[WhatsApp profissional a completar]",
   "contact_placeholder_linkedin": "[LinkedIn a completar]",
   "contact_zone": "à distância ou no local",
-  "aria_back_to_top": "Voltar ao topo da página"
+  "aria_back_to_top": "Voltar ao topo da página",
+  "erreur_500_title": "Ocorreu um erro",
+  "erreur_500_text": "O servidor encontrou um problema inesperado. Tente novamente dentro de alguns instantes."
 }

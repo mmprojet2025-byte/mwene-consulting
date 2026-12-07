@@ -5,6 +5,7 @@ Les tests peuvent ainsi en créer une avec leurs propres réglages.
 """
 
 import os
+import traceback
 from datetime import date
 
 import click
@@ -427,6 +428,44 @@ def create_app(config_class=DevelopmentConfig):
             cle_texte="erreur_too_large_text",
             **retour_vers_l_offre(),
         ), 413
+
+    def journaliser_erreur(exc_info):
+        """Remplace Flask.log_exception : journal d'une erreur 500 sans donnée personnelle.
+
+        Le message d'une exception peut contenir des données saisies (par exemple
+        une erreur SQLAlchemy cite les valeurs : e-mail, nom), et l'adresse complète
+        peut contenir un jeton secret (lien de suivi, de réinitialisation). On garde
+        donc seulement : le type de l'erreur, la méthode, le modèle de l'adresse
+        (/<lang>/suivi/<jeton>, jamais la vraie valeur) et la pile des appels
+        (fichiers, lignes, code), sans le message de l'exception.
+        """
+        type_erreur, _, pile = exc_info
+        modele = request.url_rule.rule if request.url_rule else "(adresse inconnue)"
+        app.logger.error(
+            "Erreur interne (500) : %s.%s sur %s %s\n%s",
+            type_erreur.__module__,
+            type_erreur.__qualname__,
+            request.method,
+            modele,
+            "".join(traceback.format_tb(pile)),
+        )
+
+    app.log_exception = journaliser_erreur
+
+    @app.errorhandler(500)
+    def erreur_interne(erreur):
+        """Erreur imprévue : page traduite, sans aucun détail technique."""
+        # La session de la base peut être dans un état invalide après l'erreur :
+        # on l'annule pour pouvoir afficher la page (l'en-tête lit le compte connecté).
+        db.session.rollback()
+        langue_de_la_page_d_erreur()
+        return render_template(
+            "espace/erreur.html",
+            cle_titre="erreur_500_title",
+            cle_texte="erreur_500_text",
+            endpoint_retour="vitrine.accueil",
+            cle_retour="notfound_btn",
+        ), 500
 
     @app.errorhandler(CSRFError)
     def jeton_csrf_invalide(erreur):
