@@ -15,6 +15,9 @@ monogramme est `app/static/img/monogramme-mc.png`.
 | `Candidat.dc.html` | Fiche d'un candidat |
 | `Mobile.dc.html` | Tableau de bord sur téléphone (390 px) |
 | `Accueil.dc.html` | Page d'accueil du site vitrine |
+| `Services.dc.html` | Page Nos services |
+| `APropos.dc.html` | Page À propos |
+| `Contact.dc.html` | Page Contact |
 
 Les noms, offres, dates et chiffres sont **fictifs** : ils montrent la mise
 en page. Dans l'application, tout vient de la base et des traductions
@@ -52,3 +55,37 @@ en page. Dans l'application, tout vient de la base et des traductions
 - Pas de témoignages, de logos clients ni de chiffres : rien n'est inventé.
 - Le texte « [Titre de l'offre] » de l'aperçu et « [E-mail à compléter] » du pied
   de page sont des emplacements, pas du contenu.
+
+## Services, À propos, Contact
+
+Communs : bandeau bordeaux court (petit sur-titre doré, titre, phrase), en-tête et
+pied de page du site actuel (garder le pied de page complet du site, la maquette
+l'a simplifié).
+
+**Services (`Services.dc.html`)**
+- Dans le bandeau, trois raccourcis vers les ancres existantes (#recrutamento,
+  #organizacao-rh, #formacoes : garder ces ancres, le pied de page y renvoie).
+- Chaque service en deux colonnes : numéro 01-03, titre, « Votre besoin » en grand,
+  note de périmètre, bouton ; à droite les prestations, puis les livrables en
+  étiquettes. Fonds alternés blanc / crème.
+- Bloc « Des prestations sur devis » bordeaux : les facteurs du prix en étiquettes
+  (découpés depuis le texte existant), devises euros et kwanzas, bouton or.
+- Titre du bandeau « Trois façons de vous accompagner » : texte nouveau, à valider.
+
+**À propos (`APropos.dc.html`)**
+- La mission (about_mission_quote) devient la phrase du bandeau.
+- Photo carrée de 300 px à côté de « La fondatrice » et des trois paragraphes,
+  puis les 4 pays en étiquettes.
+- Trois principes numérotés 01 à 03, puis appel final bordeaux.
+
+**Contact (`Contact.dc.html`)**
+- Formulaire : champs sur deux colonnes, service choisi par 4 boutons radio
+  (même name et mêmes valeurs que le select actuel, ?service= doit toujours
+  présélectionner), aide du message reliée par aria-describedby.
+- Téléphone : « Indicatif du pays + numéro » au lieu de « +33 ... ».
+- Phrase sur les données sous le formulaire, avec lien vers la politique de
+  confidentialité : texte nouveau, à valider.
+- Colonne de droite : « Après votre envoi » (3 étapes reprises de textes
+  existants) et « Contact direct » avec les emplacements [à compléter].
+- Les états du formulaire (envoi, succès, erreur, non configuré) et le champ
+  honeypot #website restent tels quels.

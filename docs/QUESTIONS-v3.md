@@ -44,7 +44,7 @@ Rien n'a été inventé : chaque information manquante est marquée `[à complé
     - les messages du formulaire de contact passent par **Formspree** (un service tiers) ;
     - les e-mails passeront par un service d'envoi, et l'analyse des CV par l'API d'Anthropic quand la clé est définie.
 
-    Elle doit être réécrite selon le **RGPD** (France, Belgique, Portugal) et la **loi angolaise** sur la protection des données, puis validée, avant la mise en ligne. Les mentions légales (éditeur, hébergeur, contact) restent aussi `[à compléter]`. Elles n'ont pas été modifiées.
+    Elle doit être réécrite selon le **RGPD** (France, Belgique, Portugal) et la **loi angolaise** sur la protection des données, puis validée, avant la mise en ligne. Les mentions légales (éditeur, hébergeur, contact) restent aussi `[à compléter]`. Elles n'ont pas été modifiées. La page Contact affiche maintenant sous le formulaire « Vos données servent uniquement à répondre à votre demande. » (clé `contact_privacy_note`), avec un lien vers la politique : cette phrase devra rester exacte une fois la politique réécrite.
 
 ## Espace Recrutement (maquettes)
 
