@@ -59,3 +59,15 @@ def test_entetes_de_securite_sur_toutes_les_reponses(client, adresse):
     response = client.get(adresse)
     for nom, valeur in ENTETES.items():
         assert response.headers.get(nom) == valeur
+
+
+def test_action_github_lance_pytest():
+    """.github/workflows/tests.yml : pytest à chaque push et pull request, sans secret."""
+    from pathlib import Path
+
+    action = (Path(__file__).resolve().parent.parent / ".github/workflows/tests.yml").read_text(encoding="utf-8")
+    assert "\n  push:" in action and "\n  pull_request:" in action
+    assert "pip install -r requirements.txt" in action
+    assert "pytest -q -W error::sqlalchemy.exc.SAWarning" in action
+    assert "contents: read" in action
+    assert "secrets." not in action
