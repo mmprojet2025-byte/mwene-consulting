@@ -493,9 +493,9 @@
   "entretien_error_mode": "Choose a format from the list.",
   "entretien_error_place_long": "The place or link cannot exceed {max} characters.",
   "email_entretien_subject": "Interview: {offre}",
-  "email_entretien_body": "Hello,\n\n{entreprise} invites you to an interview for the offer \"{offre}\".\n\nDate: {date}\nTime: {heure} ({fuseau} time)\nDuration: {duree} minutes\nFormat: {mode}\nPlace or link: {lieu}\n\nMwene Consulting\n",
+  "email_entretien_body": "Hello,\n\n{entreprise} invites you to an interview for the offer \"{offre}\".\n\nDate: {date}\nTime: {heure} ({fuseau})\nDuration: {duree} minutes\nFormat: {mode}\nPlace or link: {lieu}\n\nMwene Consulting\n",
   "email_entretien_annule_subject": "Interview cancelled: {offre}",
-  "email_entretien_annule_body": "Hello,\n\nThe interview on {date} at {heure} ({fuseau} time) for the offer \"{offre}\" ({entreprise}) has been cancelled.\n\nMwene Consulting\n",
+  "email_entretien_annule_body": "Hello,\n\nThe interview on {date} at {heure} ({fuseau}) for the offer \"{offre}\" ({entreprise}) has been cancelled.\n\nMwene Consulting\n",
   "courrier_card_title": "Letters",
   "courrier_card_hint": "Pre-filled template letter, to review and edit before sending it to the candidate by e-mail.",
   "courrier_title_convocation": "Interview invitation",
@@ -519,7 +519,7 @@
   "courrier_error_text": "The text is required.",
   "courrier_error_text_long": "The text cannot exceed {max} characters.",
   "courrier_convocation_subject": "Interview invitation: {offre}",
-  "courrier_convocation_body": "Dear {nom},\n\nThank you for your application for the offer \"{offre}\". We are pleased to invite you to an interview:\n\nDate: {date}\nTime: {heure} ({fuseau} time)\nDuration: {duree} minutes\nFormat: {mode}\nPlace or link: {lieu}\n\nPlease confirm your attendance by replying to this e-mail.\n\nKind regards,\n{entreprise}",
+  "courrier_convocation_body": "Dear {nom},\n\nThank you for your application for the offer \"{offre}\". We are pleased to invite you to an interview:\n\nDate: {date}\nTime: {heure} ({fuseau})\nDuration: {duree} minutes\nFormat: {mode}\nPlace or link: {lieu}\n\nPlease confirm your attendance by replying to this e-mail.\n\nKind regards,\n{entreprise}",
   "courrier_refus_subject": "Your application: {offre}",
   "courrier_refus_body": "Dear {nom},\n\nThank you for your interest in the offer \"{offre}\" and for the time you spent on your application.\n\nAfter review, we regret to inform you that we will not be moving forward with your application for this position.\n\nWe wish you every success in your search.\n\nKind regards,\n{entreprise}",
   "suivi_title": "My application",
@@ -647,5 +647,7 @@
   "invitation_invalid_text": "This invitation is invalid, has expired or has already been used. You can request a link to choose your password.",
   "invitation_done": "Password saved. Welcome to the Recruitment Area.",
   "email_invitation_subject": "Your access to the Mwene Consulting Recruitment Area",
-  "email_invitation_body": "Hello,\n\nA Mwene Consulting Recruitment Area account has been created for you ({entreprise}).\n\nTo choose your password, open this link (valid for {heures} hours, once only):\n{lien}\n\nIf you were not expecting this message, ignore it.\n"
+  "email_invitation_body": "Hello,\n\nA Mwene Consulting Recruitment Area account has been created for you ({entreprise}).\n\nTo choose your password, open this link (valid for {heures} hours, once only):\n{lien}\n\nIf you were not expecting this message, ignore it.\n",
+  "legal_page_pending_note": "This page will be completed with the real legal information before the site is published. No information has been invented.",
+  "privacy_pending_note": "This policy will be completed and validated before the site is published, depending on the form service chosen and any audience measurement tools used."
 }

@@ -72,3 +72,23 @@ def locale_vers_utc(moment_local, fuseau):
 
 def maintenant_utc():
     return datetime.now(timezone.utc)
+
+
+def nom_lisible_du_fuseau(fuseau, langue):
+    """« heure de Luanda », « hora de Lisboa », « Brussels time » : nom d'un fuseau
+    dans une langue donnée (pages de l'Espace, e-mails et courriers).
+
+    La ville vient de la clé fuseau_ville_<fuseau> si elle existe (Bruxelles,
+    Lisbonne…), sinon du nom IANA (Africa/Luanda -> Luanda). UTC reste « UTC ».
+    """
+    from app.i18n import LANGUE_PAR_DEFAUT, TRADUCTIONS, t
+
+    if not fuseau or fuseau == "UTC":
+        return "UTC"
+    cle = "fuseau_ville_" + fuseau.lower().replace("/", "_").replace("-", "_")
+    if cle in TRADUCTIONS[LANGUE_PAR_DEFAUT]:
+        ville = t(cle, langue)
+    else:
+        ville = fuseau.rsplit("/", 1)[-1].replace("_", " ")
+    # Une seule clé à remplacer, et la ville ne vient jamais d'une saisie.
+    return t("fuseau_heure_de", langue).replace("{ville}", ville)

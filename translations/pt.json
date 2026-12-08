@@ -493,9 +493,9 @@
   "entretien_error_mode": "Escolha um formato da lista.",
   "entretien_error_place_long": "O local ou a ligação não pode ter mais de {max} caracteres.",
   "email_entretien_subject": "Entrevista: {offre}",
-  "email_entretien_body": "Olá,\n\n{entreprise} convida-o(a) para uma entrevista para a oferta «{offre}».\n\nData: {date}\nHora: {heure} (hora de {fuseau})\nDuração: {duree} minutos\nFormato: {mode}\nLocal ou ligação: {lieu}\n\nMwene Consulting\n",
+  "email_entretien_body": "Olá,\n\n{entreprise} convida-o(a) para uma entrevista para a oferta «{offre}».\n\nData: {date}\nHora: {heure} ({fuseau})\nDuração: {duree} minutos\nFormato: {mode}\nLocal ou ligação: {lieu}\n\nMwene Consulting\n",
   "email_entretien_annule_subject": "Entrevista cancelada: {offre}",
-  "email_entretien_annule_body": "Olá,\n\nA entrevista de {date} às {heure} (hora de {fuseau}) para a oferta «{offre}» ({entreprise}) foi cancelada.\n\nMwene Consulting\n",
+  "email_entretien_annule_body": "Olá,\n\nA entrevista de {date} às {heure} ({fuseau}) para a oferta «{offre}» ({entreprise}) foi cancelada.\n\nMwene Consulting\n",
   "courrier_card_title": "Cartas",
   "courrier_card_hint": "Carta-modelo pré-preenchida, para reler e alterar antes de enviar por e-mail ao candidato.",
   "courrier_title_convocation": "Convocatória para entrevista",
@@ -519,7 +519,7 @@
   "courrier_error_text": "O texto é obrigatório.",
   "courrier_error_text_long": "O texto não pode ter mais de {max} caracteres.",
   "courrier_convocation_subject": "Convocatória para entrevista: {offre}",
-  "courrier_convocation_body": "Caro(a) {nom},\n\nAgradecemos a sua candidatura à oferta «{offre}». Temos o prazer de o(a) convidar para uma entrevista:\n\nData: {date}\nHora: {heure} (hora de {fuseau})\nDuração: {duree} minutos\nFormato: {mode}\nLocal ou ligação: {lieu}\n\nAgradecemos que confirme a sua presença respondendo a este e-mail.\n\nCom os melhores cumprimentos,\n{entreprise}",
+  "courrier_convocation_body": "Caro(a) {nom},\n\nAgradecemos a sua candidatura à oferta «{offre}». Temos o prazer de o(a) convidar para uma entrevista:\n\nData: {date}\nHora: {heure} ({fuseau})\nDuração: {duree} minutos\nFormato: {mode}\nLocal ou ligação: {lieu}\n\nAgradecemos que confirme a sua presença respondendo a este e-mail.\n\nCom os melhores cumprimentos,\n{entreprise}",
   "courrier_refus_subject": "A sua candidatura: {offre}",
   "courrier_refus_body": "Caro(a) {nom},\n\nAgradecemos o interesse demonstrado pela oferta «{offre}» e o tempo dedicado à sua candidatura.\n\nApós análise, lamentamos informar que não daremos seguimento à sua candidatura para este cargo.\n\nDesejamos-lhe muito sucesso na sua procura.\n\nCom os melhores cumprimentos,\n{entreprise}",
   "suivi_title": "A minha candidatura",
@@ -647,5 +647,7 @@
   "invitation_invalid_text": "Este convite é inválido, expirou ou já foi utilizado. Pode pedir uma ligação para escolher a sua palavra-passe.",
   "invitation_done": "Palavra-passe guardada. Bem-vindo à Área de Recrutamento.",
   "email_invitation_subject": "O seu acesso à Área de Recrutamento da Mwene Consulting",
-  "email_invitation_body": "Olá,\n\nFoi criada para si uma conta da Área de Recrutamento da Mwene Consulting ({entreprise}).\n\nPara escolher a sua palavra-passe, abra esta ligação (válida durante {heures} horas, uma única vez):\n{lien}\n\nSe não esperava esta mensagem, ignore-a.\n"
+  "email_invitation_body": "Olá,\n\nFoi criada para si uma conta da Área de Recrutamento da Mwene Consulting ({entreprise}).\n\nPara escolher a sua palavra-passe, abra esta ligação (válida durante {heures} horas, uma única vez):\n{lien}\n\nSe não esperava esta mensagem, ignore-a.\n",
+  "legal_page_pending_note": "Esta página será completada com as informações legais reais antes da publicação do site. Nenhuma informação foi inventada.",
+  "privacy_pending_note": "Esta política será completada e validada antes da publicação do site, em função do serviço de formulário retido e das ferramentas de medição de audiência eventualmente utilizadas."
 }

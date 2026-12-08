@@ -20,7 +20,7 @@ import re
 from flask import url_for
 
 from app.courriel import envoyer_email
-from app.fuseaux import heure_locale
+from app.fuseaux import heure_locale, nom_lisible_du_fuseau
 from app.i18n import t
 
 
@@ -73,7 +73,7 @@ def notifier_entretien(entretien, annule=False):
         "entreprise": entreprise.nom,
         "date": local.strftime("%Y-%m-%d"),
         "heure": local.strftime("%H:%M"),
-        "fuseau": entreprise.fuseau_horaire,
+        "fuseau": nom_lisible_du_fuseau(entreprise.fuseau_horaire, langue),
         "duree": str(entretien.duree_minutes),
         "mode": t(f"entretien_mode_{entretien.mode}", langue),
         "lieu": entretien.lieu_ou_lien or "-",

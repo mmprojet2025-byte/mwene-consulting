@@ -96,7 +96,9 @@ def test_modeles_remplis(app, donnees, lang, type_courrier):
     assert "Ana {entreprise} {0.__class__}" in texte
     assert texte.rstrip().endswith("Kianda Lda")
     if type_courrier == "convocation":
-        assert "14:00" in texte and "Africa/Luanda" in texte and "Rua 1, Luanda" in texte
+        nom = t("fuseau_heure_de", lang).replace("{ville}", "Luanda")
+        assert f"14:00 ({nom})" in texte and "Rua 1, Luanda" in texte
+        assert "Africa/Luanda" not in texte
         assert t("entretien_mode_sur_place", lang) in texte
     # Plus aucun marqueur du modèle.
     assert not re.search(r"\{(offre|date|heure|fuseau|duree|mode|lieu)\}", texte)

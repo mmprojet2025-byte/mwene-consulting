@@ -115,7 +115,9 @@ def test_email_au_candidat_dans_sa_langue_avec_le_fuseau(client, donnees, courri
     assert message["Subject"] == "Entretien : Contabilista"
     corps = message.get_content()
     assert f"{ANNEE}-03-15" in corps
-    assert "14:00 (heure de Africa/Luanda)" in corps
+    # Nom lisible du fuseau, comme dans l'Espace (jamais le nom IANA).
+    assert "14:00 (heure de Luanda)" in corps
+    assert "Africa/Luanda" not in corps
     assert t("entretien_mode_visio", "fr") in corps
     assert "https://visio.exemple.test/salle" in corps
 
@@ -124,7 +126,7 @@ def test_heure_d_ete_lisbonne(app, client, donnees, courriels):
     se_connecter(client, RH_AUTRE)
     planifier(client, donnees["bruno"], date=f"{ANNEE}-07-15", heure="10:00")
     assert entretiens(app)[0].debut == datetime(ANNEE, 7, 15, 9, 0)  # UTC+1 en été
-    assert "10:00 (Europe/Lisbon time)" in courriels[0].get_content()
+    assert "10:00 (Lisbon time)" in courriels[0].get_content()
 
 
 def dernier_dimanche(annee, mois):
@@ -218,7 +220,8 @@ def test_annuler(app, client, donnees, courriels):
     assert reponse.status_code == 302
     assert entretiens(app)[0].statut == "annule"
     assert courriels[-1]["Subject"] == "Entretien annulé : Contabilista"
-    assert "14:00 (heure de Africa/Luanda)" in courriels[-1].get_content()
+    assert "14:00 (heure de Luanda)" in courriels[-1].get_content()
+    assert "Africa/Luanda" not in courriels[-1].get_content()
     # Une deuxième annulation n'envoie rien de plus.
     client.post(f"/pt/espace/entretiens/{id_entretien}/annuler", data={"csrf_token": jeton(client)})
     assert len(courriels) == 2
@@ -273,3 +276,27 @@ def test_supprimer_le_candidat_supprime_ses_entretiens(app, client, donnees, tmp
     planifier(client, donnees["ana"])
     client.post(f"/pt/espace/candidats/{donnees['ana']}/supprimer", data={"csrf_token": jeton(client)})
     assert entretiens(app) == []
+
+
+@pytest.mark.parametrize("lang, attendu", [("pt", "10:30 (hora de Lisboa)"), ("fr", "10:30 (heure de Lisbonne)"),
+                                           ("en", "10:30 (Lisbon time)")])
+def test_email_fuseau_lisible_dans_la_langue_du_candidat(app, lang, attendu, courriels):
+    """Le nom du fuseau suit la langue du candidat (ville traduite : Lisbonne, Lisboa)."""
+    from app.notifications import notifier_entretien
+
+    with app.app_context():
+        ajouter_pays_initiaux()
+        portugal = db.session.execute(db.select(Country).filter_by(code="PT")).scalar_one()
+        entreprise = Company(nom="Empresa Lisboa", country=portugal, fuseau_horaire="Europe/Lisbon")
+        offre = JobOffer(company=entreprise, titre="Contabilista", description="D", langue="pt", devise="EUR")
+        candidat = Candidate(offre=offre, nom="Ana", email="ana@exemple.test", cv_fichier="a" * 32 + ".pdf",
+                             consentement_le=datetime(2026, 1, 1), consentement_version="2", consentement_langue=lang)
+        # 10:30 UTC en janvier = 10:30 à Lisbonne (pas d'heure d'été).
+        entretien = Interview(candidat=candidat, debut=datetime(ANNEE + 1, 1, 12, 10, 30), duree_minutes=30, mode="visio")
+        db.session.add_all([entreprise, offre, candidat, entretien])
+        db.session.commit()
+        for annule in (False, True):
+            notifier_entretien(entretien, annule=annule)
+    for message in courriels[-2:]:
+        assert attendu in message.get_content()
+        assert "Europe/Lisbon" not in message.get_content()

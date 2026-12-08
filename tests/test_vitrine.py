@@ -537,3 +537,15 @@ def test_fondus_caches_seulement_quand_le_javascript_tourne(client):
     assert 'class="js' not in html          # jamais posée par le serveur
     js = (RACINE / "app/static/js/main.js").read_text(encoding="utf-8")
     assert "window.fondusActifs = true" in js
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+@pytest.mark.parametrize("chemin, cle", [("confidentialite", "privacy_pending_note"),
+                                         ("mentions-legales", "legal_page_pending_note")])
+def test_note_provisoire_des_pages_legales_traduite(client, lang, chemin, cle):
+    html = client.get(f"/{lang}/{chemin}").get_data(as_text=True)
+    assert f'<p class="note-provisoire">{texte(cle, lang)}</p>' in html
+    if lang != "pt":
+        assert "Esta política será completada" not in html and "Esta página será completada" not in html
+    gabarit = (RACINE / f"app/templates/vitrine/{chemin}.html").read_text(encoding="utf-8")
+    assert "será completada" not in gabarit

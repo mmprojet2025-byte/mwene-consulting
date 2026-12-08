@@ -19,11 +19,10 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.config import DevelopmentConfig
 from app.conservation import purger, texte_duree
-from app.fuseaux import FUSEAU_PAR_DEFAUT, heure_locale, maintenant_utc
+from app.fuseaux import FUSEAU_PAR_DEFAUT, heure_locale, maintenant_utc, nom_lisible_du_fuseau
 from app.i18n import (
     LANGUE_PAR_DEFAUT,
     LANGUES,
-    TRADUCTIONS,
     t_template,
     url_canonique,
     url_pour_langue,
@@ -287,20 +286,8 @@ def create_app(config_class=DevelopmentConfig):
         return local.strftime(format) if local else ""
 
     def nom_fuseau(fuseau):
-        """Nom lisible d'un fuseau dans la langue de la page : « heure de Luanda »,
-        « hora de Lisboa », « Brussels time ». La ville vient de la clé
-        fuseau_ville_<fuseau> si elle existe (Bruxelles, Lisbonne…), sinon du nom
-        IANA (Africa/Luanda -> Luanda). UTC reste « UTC »."""
-        from app.notifications import remplir_modele
-
-        if not fuseau or fuseau == "UTC":
-            return "UTC"
-        cle = "fuseau_ville_" + fuseau.lower().replace("/", "_").replace("-", "_")
-        if cle in TRADUCTIONS[LANGUE_PAR_DEFAUT]:
-            ville = t_template(cle)
-        else:
-            ville = fuseau.rsplit("/", 1)[-1].replace("_", " ")
-        return remplir_modele(t_template("fuseau_heure_de"), {"ville": ville})
+        """Nom lisible d'un fuseau dans la langue de la page (voir nom_lisible_du_fuseau)."""
+        return nom_lisible_du_fuseau(fuseau, g.get("lang", LANGUE_PAR_DEFAUT))
 
     def parties_de_date(local, aujourd_hui=None):
         """Jour et mois traduits (clés date_*, noms séparés par « | »)."""
