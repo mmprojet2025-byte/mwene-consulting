@@ -7,7 +7,7 @@ chaque attribut est une colonne, chaque objet est une ligne.
 import re
 import secrets
 import sqlite3
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from flask import current_app, has_app_context
 from flask_login import UserMixin
@@ -279,6 +279,12 @@ STATUTS_OFFRE = (OFFRE_OUVERTE, OFFRE_FERMEE)
 # Longueurs maximales des champs d'une offre (aussi vérifiées dans le formulaire).
 LONGUEUR_MAX_TITRE = 200
 LONGUEUR_MAX_DESCRIPTION = 20000
+LONGUEUR_MAX_LIEU_OFFRE = 200
+
+# Finalisation de la v3, point 4. Libellés : « offres_contract_<type> » et
+# « offres_time_<temps> » (choix provisoires, à valider par la propriétaire).
+TYPES_CONTRAT = ("cdi", "cdd", "stage", "alternance", "independant", "autre")
+TEMPS_TRAVAIL = ("plein", "partiel")
 
 
 def _nouvel_identifiant_public():
@@ -319,6 +325,14 @@ class JobOffer(db.Model):
     devise: Mapped[str] = mapped_column(String(3))
     statut: Mapped[str] = mapped_column(String(10), default=OFFRE_OUVERTE)
     cree_le: Mapped[datetime] = mapped_column(default=_maintenant)
+    # Point 4 de la finalisation. Vides pour les offres créées avant : le
+    # formulaire les demande à la prochaine modification.
+    lieu: Mapped[str | None] = mapped_column(String(LONGUEUR_MAX_LIEU_OFFRE))
+    type_contrat: Mapped[str | None] = mapped_column(String(20))
+    temps_travail: Mapped[str | None] = mapped_column(String(10))
+    # Dernier jour (inclus) pour postuler, dans le fuseau de l'entreprise. Le
+    # lendemain, l'offre est fermée automatiquement (app/offres.py).
+    date_limite: Mapped[date | None] = mapped_column()
 
     company: Mapped[Company] = relationship(back_populates="offres")
     candidats: Mapped[list["Candidate"]] = relationship(back_populates="offre")
@@ -346,6 +360,18 @@ class JobOffer(db.Model):
     def _verifier_devise(self, cle, valeur):
         if not re.fullmatch(r"[A-Z]{3}", valeur or ""):
             raise ValueError(f"Devise invalide : {valeur!r} (3 lettres majuscules, ex. AOA)")
+        return valeur
+
+    @validates("type_contrat")
+    def _verifier_type_contrat(self, cle, valeur):
+        if valeur is not None and valeur not in TYPES_CONTRAT:
+            raise ValueError(f"Type de contrat invalide : {valeur!r}")
+        return valeur
+
+    @validates("temps_travail")
+    def _verifier_temps_travail(self, cle, valeur):
+        if valeur is not None and valeur not in TEMPS_TRAVAIL:
+            raise ValueError(f"Temps de travail invalide : {valeur!r}")
         return valeur
 
     @validates("statut")
@@ -646,6 +672,8 @@ ACTIONS_HISTORIQUE = {
     "offre_fermee": (None,),
     "offre_rouverte": (None,),
     "offre_supprimee": (None,),
+    # Point 4 : date limite dépassée (auteur : le système).
+    "offre_fermee_auto": (None,),
     "candidature_recue": (None,),
     "statut_change": STATUTS_CANDIDAT,
     "cv_telecharge": (None,),

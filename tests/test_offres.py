@@ -18,6 +18,10 @@ OFFRE_VALIDE = {
     "description": "Gestão da contabilidade.\nExperiência de 3 anos.",
     "langue": "pt",
     "salaire": "",
+    # Point 4 de la finalisation : champs obligatoires.
+    "lieu": "Luanda",
+    "type_contrat": "cdi",
+    "temps_travail": "plein",
 }
 
 
@@ -228,7 +232,7 @@ def test_modifier_une_offre(app, client, donnees):
     reponse = poster(
         client, f"/{id_offre}/modifier",
         {"titre": "Nouveau titre", "description": "Nouveau texte", "langue": "fr", "salaire": "",
-         "devise": "EUR", "statut": "fermee"},  # ces deux champs doivent être ignorés
+         "lieu": "Luanda", "type_contrat": "cdi", "temps_travail": "plein", "devise": "EUR", "statut": "fermee"},  # ces deux champs doivent être ignorés
     )
     assert reponse.status_code == 302
     assert reponse.headers["Location"] == f"/pt/espace/offres/{id_offre}"

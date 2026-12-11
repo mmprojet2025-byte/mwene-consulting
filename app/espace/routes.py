@@ -7,7 +7,7 @@ Toutes les adresses commencent par /<lang>/espace/.
 import os
 import secrets
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from flask import (
     Blueprint,
@@ -37,6 +37,7 @@ from app.cv import (
 )
 from app.conservation import supprimer_candidature
 from app.historique import noter_action
+from app.offres import aujourd_hui, date_limite_depassee, fermer_offres_expirees
 from app.notifications import notifier_entretien
 from app.courriers import (
     LONGUEUR_MAX_SUJET_COURRIER,
@@ -66,6 +67,9 @@ from app.models import (
     MOTIF_EMAIL,
     OFFRE_OUVERTE,
     LONGUEUR_MAX_TITRE,
+    LONGUEUR_MAX_LIEU_OFFRE,
+    TEMPS_TRAVAIL,
+    TYPES_CONTRAT,
     LONGUEUR_MIN_MOT_DE_PASSE,
     OFFRE_FERMEE,
     STATUTS_CANDIDAT,
@@ -113,6 +117,15 @@ RUBRIQUES_ESPACE = {
     "admin_pays": "pays",
     "modifier_pays": "pays",
 }
+
+
+@espace.before_request
+def fermer_les_offres_expirees():
+    """Avant chaque page de l'Espace d'une entreprise : ses offres dont la date
+    limite est passée sont fermées (voir app/offres.py)."""
+    entreprise = entreprise_courante()
+    if entreprise is not None:
+        fermer_offres_expirees(entreprise_id=entreprise.id)
 
 
 @espace.context_processor
@@ -947,8 +960,43 @@ def _lire_formulaire_offre(formulaire):
         else:
             erreurs.append("offres_error_salary")
 
-    valeurs = {"titre": titre, "description": description, "langue": langue, "salaire": salaire}
+    # Point 4 : lieu, type de contrat et temps de travail obligatoires (choix
+    # provisoire), date limite facultative (pas dans le passé).
+    lieu = formulaire.get("lieu", "").strip()
+    type_contrat = formulaire.get("type_contrat", "")
+    temps_travail = formulaire.get("temps_travail", "")
+    date_saisie = formulaire.get("date_limite", "").strip()
+    if not lieu:
+        erreurs.append("offres_error_place")
+    elif len(lieu) > LONGUEUR_MAX_LIEU_OFFRE:
+        erreurs.append("offres_error_place_long")
+    if type_contrat not in TYPES_CONTRAT:
+        erreurs.append("offres_error_contract")
+    if temps_travail not in TEMPS_TRAVAIL:
+        erreurs.append("offres_error_working_time")
+    date_limite = None
+    if date_saisie:
+        try:
+            date_limite = date.fromisoformat(date_saisie)
+        except ValueError:
+            erreurs.append("offres_error_deadline")
+        else:
+            if date_limite < aujourd_hui(entreprise_courante().fuseau_horaire):
+                erreurs.append("offres_error_deadline_past")
+
+    valeurs = {
+        "titre": titre, "description": description, "langue": langue, "salaire": salaire,
+        "lieu": lieu, "type_contrat": type_contrat or None, "temps_travail": temps_travail or None,
+        "date_limite": date_limite,
+    }
     return valeurs, erreurs
+
+
+# Erreurs des champs du point 4 : sans effet sur un brouillon de l'IA, qui ne les utilise pas.
+ERREURS_IGNOREES_POUR_UN_BROUILLON = (
+    "offres_error_description", "offres_error_place", "offres_error_place_long", "offres_error_contract",
+    "offres_error_working_time", "offres_error_deadline", "offres_error_deadline_past",
+)
 
 
 def _afficher_formulaire_offre(offre=None, saisie=None, erreurs=(), statut=200, mode_brouillon=None):
@@ -966,6 +1014,10 @@ def _afficher_formulaire_offre(offre=None, saisie=None, erreurs=(), statut=200, 
         devise=offre.devise if offre else entreprise_courante().country.devise,
         longueur_max_titre=LONGUEUR_MAX_TITRE,
         longueur_max_description=LONGUEUR_MAX_DESCRIPTION,
+        longueur_max_lieu=LONGUEUR_MAX_LIEU_OFFRE,
+        types_contrat=TYPES_CONTRAT,
+        temps_travail=TEMPS_TRAVAIL,
+        aujourd_hui=aujourd_hui(entreprise_courante().fuseau_horaire),
         ia_active=ia_disponible(),
         mode_brouillon=mode_brouillon,
         page="espace",
@@ -1036,6 +1088,10 @@ def modifier_offre(id_offre):
             "description": offre.description,
             "langue": offre.langue,
             "salaire": "" if offre.salaire is None else str(offre.salaire),
+            "lieu": offre.lieu or "",
+            "type_contrat": offre.type_contrat or "",
+            "temps_travail": offre.temps_travail or "",
+            "date_limite": offre.date_limite.isoformat() if offre.date_limite else "",
         }
         return _afficher_formulaire_offre(offre=offre, saisie=saisie)
 
@@ -1098,7 +1154,7 @@ def _proposer_brouillon(offre):
     """Lit le formulaire, demande un brouillon, et réaffiche le formulaire rempli."""
     valeurs, erreurs = _lire_formulaire_offre(request.form)
     # Pour un brouillon, la description est facultative : ce sont les notes de la personne.
-    erreurs = [cle for cle in erreurs if cle != "offres_error_description"]
+    erreurs = [cle for cle in erreurs if cle not in ERREURS_IGNOREES_POUR_UN_BROUILLON]
     if erreurs:
         return _afficher_formulaire_offre(offre=offre, saisie=request.form, erreurs=erreurs, statut=400)
 
@@ -1175,6 +1231,9 @@ def fermer_offre(id_offre):
 def rouvrir_offre(id_offre):
     """Une offre fermée accepte de nouveau les candidatures, à la même adresse publique."""
     offre = _mon_offre_ou_404(id_offre)
+    if not offre.est_ouverte and date_limite_depassee(offre):
+        # Elle serait refermée tout de suite : il faut d'abord changer la date limite.
+        return _afficher_offre(offre, erreurs=["offres_error_reopen_deadline"], statut=400)
     if not offre.est_ouverte:
         offre.statut = OFFRE_OUVERTE
         noter_action("offre_rouverte", offre=offre)

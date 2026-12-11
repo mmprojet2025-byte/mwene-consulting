@@ -13,6 +13,7 @@ from flask import Blueprint, abort, g, redirect, make_response, render_template,
 from app.conservation import texte_consentement
 from app.cv import TAILLE_MAX_CV_MO, enregistrer_cv, lire_cv, supprimer_cv
 from app.historique import noter_action
+from app.offres import fermer_si_expiree
 from app.i18n import brancher_langue
 from app.notifications import notifier_candidature
 from app.suivi.jeton import nouveau_jeton_suivi
@@ -42,6 +43,8 @@ def _offre_publique_ou_404(identifiant):
     # Entreprise désactivée par Mwene : ses offres n'existent plus pour le public.
     if offre is None or not offre.company.active:
         abort(404)
+    # Date limite passée : l'offre est fermée maintenant (plus de candidature).
+    fermer_si_expiree(offre)
     return offre
 
 

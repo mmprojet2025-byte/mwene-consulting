@@ -16,6 +16,7 @@ Application web Flask de Mwene Consulting, cabinet de conseil en RH pour les PME
 - Lister les routes : `flask --app app routes`
 - Créer une migration après un changement de modèle : `flask --app app db migrate -m "…"` (à relire avant de commiter). Appliquer les migrations : `flask --app app db upgrade` (ou `init-db`). Claude ne lance **jamais** ces commandes sur la base de développement : il génère les migrations contre une base temporaire et laisse l'utilisateur les appliquer.
 - Purge des candidatures trop anciennes : `flask --app app purger-cv --simulation` (compte seulement), puis `flask --app app purger-cv`. Claude ne la lance jamais sur la base de développement.
+- Fermeture des offres dont la date limite est passée : `flask --app app fermer-offres-expirees`. Claude ne la lance jamais sur la base de développement.
 - Production : `wsgi.py` (`app = create_app(ProductionConfig)`), chargé par le serveur WSGI choisi avec l'hébergeur (non choisi).
 
 ## Architecture (résumé)
@@ -24,7 +25,7 @@ Application web Flask de Mwene Consulting, cabinet de conseil en RH pour les PME
 
 | Fichier | Rôle |
 |---|---|
-| `app/__init__.py` | `create_app()` : extensions, blueprints, redirection de `/` vers la langue, pages d'erreur traduites, en-têtes de sécurité et CSP, commandes `init-db`, `create-admin`, `purger-cv` |
+| `app/__init__.py` | `create_app()` : extensions, blueprints, redirection de `/` vers la langue, pages d'erreur traduites, en-têtes de sécurité et CSP, commandes `init-db`, `create-admin`, `purger-cv`, `fermer-offres-expirees` |
 | `app/config.py` | `DevelopmentConfig`, `TestConfig`, `ProductionConfig` (variables d'environnement lues dans `create_app()`) |
 | `app/models.py` | `Country`, `Company`, `User`, `JobOffer`, `Candidate`, `CvAnalysis`, `Interview`, `SentLetter`, `ActionLog` |
 | `app/historique.py` | `noter_action()`, la seule façon d'écrire dans l'historique des actions |
@@ -34,6 +35,7 @@ Application web Flask de Mwene Consulting, cabinet de conseil en RH pour les PME
 | `app/espace/routes.py` | Espace Recrutement : connexion, administration, offres, candidats, entretiens, courriers, IA |
 | `app/candidature/` | Page publique d'une offre et envoi du CV |
 | `app/suivi/` | Suivi de sa candidature par le candidat (lien secret) |
+| `app/offres.py` | Date limite des offres et fermeture automatique |
 | `app/cv.py`, `app/conservation.py` | Stockage des CV, suppression et purge des candidatures |
 | `app/courriel.py`, `app/notifications.py`, `app/courriers.py` | Envoi des e-mails, e-mails automatiques, courriers types |
 | `app/ai.py` | Brouillon d'offre et analyse de CV (mode démo sans clé) |

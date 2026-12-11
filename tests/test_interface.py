@@ -239,8 +239,8 @@ def test_liste_de_candidats_vide_offre_fermee(client, donnees):
 
 
 ACTIONS = [
-    ("/espace/offres/nouvelle", {"titre": "Nova", "description": "Texto", "langue": "pt", "salaire": ""}, "offres_created"),
-    ("/espace/offres/{offre}/modifier", {"titre": "Contabilista", "description": "Novo", "langue": "pt", "salaire": ""}, "offres_updated"),
+    ("/espace/offres/nouvelle", {"titre": "Nova", "description": "Texto", "langue": "pt", "salaire": "", "lieu": "Luanda", "type_contrat": "cdi", "temps_travail": "plein"}, "offres_created"),
+    ("/espace/offres/{offre}/modifier", {"titre": "Contabilista", "description": "Novo", "langue": "pt", "salaire": "", "lieu": "Luanda", "type_contrat": "cdi", "temps_travail": "plein"}, "offres_updated"),
     ("/espace/offres/{offre}/fermer", {}, "offres_closed"),
     ("/espace/candidats/{candidat}/statut", {"statut": "entretien"}, "candidats_status_updated"),
     ("/espace/offres/{offre_vide}/supprimer", {}, "offres_deleted"),

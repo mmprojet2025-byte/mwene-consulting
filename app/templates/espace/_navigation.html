@@ -115,3 +115,18 @@
 {% endif %}
 </section>
 {%- endmacro %}
+
+{# Lieu, contrat, temps de travail et date limite d'une offre (à placer dans un <dl>) :
+   page de l'offre dans l'Espace et page publique. Une offre créée avant ces champs
+   affiche « Non précisé ». La date limite est le dernier jour inclus, dans le fuseau
+   de l'entreprise (rappelé). #}
+{% macro details_offre(offre) -%}
+<dt>{{ t('offres_place_label') }}</dt>
+<dd>{{ offre.lieu or t('offres_not_specified') }}</dd>
+<dt>{{ t('offres_contract_label') }}</dt>
+<dd>{{ t('offres_contract_' ~ offre.type_contrat) if offre.type_contrat else t('offres_not_specified') }}</dd>
+<dt>{{ t('offres_working_time_label') }}</dt>
+<dd>{{ t('offres_time_' ~ offre.temps_travail) if offre.temps_travail else t('offres_not_specified') }}</dd>
+<dt>{{ t('offres_deadline_label') }}</dt>
+<dd>{% if offre.date_limite %}<time datetime="{{ offre.date_limite.isoformat() }}">{{ t('offres_deadline_value') | replace('{date}', offre.date_limite | jour_texte) | replace('{fuseau}', nom_fuseau(offre.company.fuseau_horaire)) }}</time>{% else %}{{ t('offres_deadline_none') }}{% endif %}</dd>
+{%- endmacro %}

@@ -23,6 +23,7 @@
 <dl class="espace-details">
 <dt>{{ t('candidature_company_label') }}</dt>
 <dd>{{ offre.company.nom }}</dd>
+{{ nav.details_offre(offre) }}
 <dt>{{ t('offres_salary_label') }}</dt>
 <dd>{% if offre.salaire is not none %}{{ '{:,}'.format(offre.salaire) | replace(',', ' ') }} {{ offre.devise }}{% else %}{{ t('offres_salary_none') }}{% endif %}</dd>
 </dl>

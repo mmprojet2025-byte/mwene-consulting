@@ -189,7 +189,7 @@ def test_actions_notees_avec_le_compte_de_l_administrateur(app, client, donnees,
     poster(client, f"/candidats/{c}/entretiens",
            {"date": f"{ANNEE}-03-15", "heure": "14:00", "duree": "45", "mode": "visio", "lieu": ""})
     poster(client, f"/candidats/{c}/courrier/convocation", {"langue": "pt", "sujet": "Convocatória", "texte": "Olá."})
-    reponse = poster(client, "/offres/nouvelle", {"titre": "Auditor", "description": "Auditoria.", "langue": "pt"})
+    reponse = poster(client, "/offres/nouvelle", {"titre": "Auditor", "description": "Auditoria.", "langue": "pt", "lieu": "Luanda", "type_contrat": "cdi", "temps_travail": "plein"})
     assert reponse.status_code == 302
     lignes = historique(app)
     assert [l[0] for l in lignes] == ["consultant_debut", "statut_change", "analyse_faite", "entretien_planifie",

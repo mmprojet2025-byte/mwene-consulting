@@ -100,7 +100,7 @@ def actions(app):
 
 def test_actions_sur_les_offres(app, client, donnees):
     se_connecter(client, RH_A)
-    formulaire = {"titre": "Comptable", "description": "Tenir les comptes.", "langue": "pt"}
+    formulaire = {"titre": "Comptable", "description": "Tenir les comptes.", "langue": "pt", "lieu": "Luanda", "type_contrat": "cdi", "temps_travail": "plein"}
     reponse = poster(client, "/offres/nouvelle", formulaire)
     id_offre = int(reponse.headers["Location"].rsplit("/", 1)[1])
     poster(client, f"/offres/{id_offre}/modifier", {**formulaire, "titre": "Comptable senior"})

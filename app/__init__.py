@@ -265,6 +265,18 @@ def create_app(config_class=DevelopmentConfig):
             click.echo(f"Échecs (à relancer plus tard) : {echecs}")
             raise SystemExit(1)
 
+    @app.cli.command("fermer-offres-expirees")
+    def fermer_offres_expirees_cli():
+        """Ferme les offres dont la date limite est passée (dans le fuseau de leur entreprise).
+
+        Usage : flask --app app fermer-offres-expirees
+        À lancer chaque jour (tâche planifiée), en plus de la fermeture faite à chaque
+        visite. N'affiche qu'un nombre.
+        """
+        from app.offres import fermer_offres_expirees
+
+        click.echo(f"Offres fermées : {fermer_offres_expirees()}")
+
     # Fonctions utilisables dans tous les templates.
     # {{ t('nav_home') }} traduit dans la langue de la page en cours.
     app.jinja_env.globals["t"] = t_template
@@ -339,6 +351,20 @@ def create_app(config_class=DevelopmentConfig):
             "heure": local.strftime("%H:%M"),
             "fuseau": nom_fuseau(fuseau),
         })
+
+    @app.template_filter("jour_texte")
+    def filtre_jour_texte(jour):
+        """{{ offre.date_limite | jour_texte }} : un jour du calendrier (date seule,
+        sans heure, donc sans conversion de fuseau), « jeudi 3 décembre » dans la
+        langue de la page, avec l'année si ce n'est pas l'année en cours."""
+        from app.notifications import remplir_modele
+
+        if jour is None:
+            return ""
+        cle_format = "date_format_long"
+        if jour.year != maintenant_utc().year:
+            cle_format += "_annee"
+        return remplir_modele(t_template(cle_format), parties_de_date(jour))
 
     @app.template_filter("date_relative")
     def filtre_date_relative(moment):

@@ -36,6 +36,7 @@
 {{ nav.erreurs(erreurs, {
   'offres_error_title_long': {'{max}': longueur_max_titre},
   'offres_error_description_long': {'{max}': longueur_max_description},
+  'offres_error_place_long': {'{max}': longueur_max_lieu},
 }) }}
 
 <form action="{{ url_for('espace.modifier_offre', id_offre=offre.id) if offre else url_for('espace.creer_offre') }}" aria-labelledby="offer-form-title" method="post">
@@ -47,6 +48,39 @@
 <div class="form-group">
 <label class="form-label" for="offer-description">{{ t('offres_description_label') }}</label>
 <textarea{{ nav.etat_champ(erreurs, ['offres_error_description', 'offres_error_description_long']) }} class="form-control" id="offer-description" maxlength="{{ longueur_max_description }}" name="description" required="" rows="12">{{ saisie.get('description', '') }}</textarea>
+</div>
+{# Point 4 de la finalisation : lieu, contrat, temps de travail, date limite. #}
+<div class="form-row">
+<div class="form-group">
+<label class="form-label" for="offer-place">{{ t('offres_place_label') }}</label>
+<input{{ nav.etat_champ(erreurs, ['offres_error_place', 'offres_error_place_long'], 'offer-place-hint') }} class="form-control" id="offer-place" maxlength="{{ longueur_max_lieu }}" name="lieu" required="" type="text" value="{{ saisie.get('lieu', '') }}"/>
+<span class="form-hint" id="offer-place-hint">{{ t('offres_place_hint') }}</span>
+</div>
+<div class="form-group">
+<label class="form-label" for="offer-deadline">{{ t('offres_deadline_label') }}</label>
+<input{{ nav.etat_champ(erreurs, ['offres_error_deadline', 'offres_error_deadline_past'], 'offer-deadline-hint') }} class="form-control" id="offer-deadline" min="{{ aujourd_hui.isoformat() }}" name="date_limite" type="date" value="{{ saisie.get('date_limite', '') }}"/>
+<span class="form-hint" id="offer-deadline-hint">{{ t('offres_deadline_hint') | replace('{fuseau}', nom_fuseau(entreprise_courante().fuseau_horaire)) }}</span>
+</div>
+</div>
+<div class="form-row">
+<div class="form-group">
+<label class="form-label" for="offer-contract">{{ t('offres_contract_label') }}</label>
+<select{{ nav.etat_champ(erreurs, ['offres_error_contract']) }} class="form-control" id="offer-contract" name="type_contrat" required="">
+<option value="">{{ t('offres_choose') }}</option>
+{% for code in types_contrat %}
+<option value="{{ code }}"{% if saisie.get('type_contrat') == code %} selected=""{% endif %}>{{ t('offres_contract_' ~ code) }}</option>
+{% endfor %}
+</select>
+</div>
+<div class="form-group">
+<label class="form-label" for="offer-working-time">{{ t('offres_working_time_label') }}</label>
+<select{{ nav.etat_champ(erreurs, ['offres_error_working_time']) }} class="form-control" id="offer-working-time" name="temps_travail" required="">
+<option value="">{{ t('offres_choose') }}</option>
+{% for code in temps_travail %}
+<option value="{{ code }}"{% if saisie.get('temps_travail') == code %} selected=""{% endif %}>{{ t('offres_time_' ~ code) }}</option>
+{% endfor %}
+</select>
+</div>
 </div>
 <div class="form-row">
 <div class="form-group">

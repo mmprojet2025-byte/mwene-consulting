@@ -21,10 +21,12 @@ def _compte_connecte():
     return None
 
 
-def noter_action(action, offre=None, candidat=None, detail=None, entreprise_id=None):
+def noter_action(action, offre=None, candidat=None, detail=None, entreprise_id=None, par_le_systeme=False):
     """Ajoute une ligne à l'historique (sans commit).
 
     L'entreprise vient de l'offre (ou de l'offre du candidat), sinon d'entreprise_id.
+    par_le_systeme=True : action automatique (fermeture à la date limite), jamais
+    attribuée au compte qui consultait la page à ce moment-là.
     """
     if offre is None and candidat is not None:
         offre = candidat.offre
@@ -36,7 +38,7 @@ def noter_action(action, offre=None, candidat=None, detail=None, entreprise_id=N
         ligne.company_id = offre.company_id if offre is not None else entreprise_id
     if ligne.company_id is None and ligne.entreprise is None:
         raise ValueError("Une ligne de l'historique appartient toujours à une entreprise.")
-    ligne.compte = _compte_connecte()
+    ligne.compte = None if par_le_systeme else _compte_connecte()
     ligne.offre = offre
     ligne.candidat = candidat
     db.session.add(ligne)
