@@ -549,3 +549,29 @@ def test_note_provisoire_des_pages_legales_traduite(client, lang, chemin, cle):
         assert "Esta política será completada" not in html and "Esta página será completada" not in html
     gabarit = (RACINE / f"app/templates/vitrine/{chemin}.html").read_text(encoding="utf-8")
     assert "será completada" not in gabarit
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_phrase_du_service_de_formulaire_traduite(client, lang):
+    """La phrase « O serviço de envio de formulário… » était écrite en dur en portugais."""
+    html = client.get(f"/{lang}/confidentialite").get_data(as_text=True)
+    assert f"<span>{texte('privacy_form_service_pending', lang)}</span>" in html
+    if lang != "pt":
+        assert "serviço de envio" not in html
+
+
+@pytest.mark.parametrize("chemin", ["confidentialite", "mentions-legales"])
+def test_pages_legales_sans_texte_en_dur(chemin):
+    """Une fois les balises Jinja et HTML retirées, il ne reste aucun mot dans le gabarit."""
+    gabarit = (RACINE / f"app/templates/vitrine/{chemin}.html").read_text(encoding="utf-8")
+    sans_jinja = re.sub(r"{%.*?%}|{{.*?}}|{#.*?#}", "", gabarit, flags=re.S)
+    sans_balises = re.sub(r"<[^>]*>", "", sans_jinja)
+    assert sans_balises.split() == []
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_libelle_du_honeypot_traduit(client, lang):
+    html = client.get(f"/{lang}/contact").get_data(as_text=True)
+    assert f'<label for="website">{texte("honeypot_label", lang)}</label>' in html
+    for gabarit in ("vitrine/contact.html", "candidature/offre.html"):
+        assert "Ne pas remplir" not in (RACINE / "app/templates" / gabarit).read_text(encoding="utf-8")

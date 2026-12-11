@@ -649,5 +649,7 @@
   "email_invitation_subject": "Your access to the Mwene Consulting Recruitment Area",
   "email_invitation_body": "Hello,\n\nA Mwene Consulting Recruitment Area account has been created for you ({entreprise}).\n\nTo choose your password, open this link (valid for {heures} hours, once only):\n{lien}\n\nIf you were not expecting this message, ignore it.\n",
   "legal_page_pending_note": "This page will be completed with the real legal information before the site is published. No information has been invented.",
-  "privacy_pending_note": "This policy will be completed and validated before the site is published, depending on the form service chosen and any audience measurement tools used."
+  "privacy_pending_note": "This policy will be completed and validated before the site is published, depending on the form service chosen and any audience measurement tools used.",
+  "privacy_form_service_pending": "The form submission service must be identified before publication.",
+  "honeypot_label": "Do not fill in"
 }

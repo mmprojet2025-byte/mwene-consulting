@@ -45,6 +45,7 @@ Ce fichier contient le détail de l'architecture, déplacé depuis `CLAUDE.md` (
 - `brancher_langue(blueprint)` (dans `i18n.py`) : tout blueprint dont les adresses commencent par `/<lang>/` l'appelle. Elle retire la langue de l'URL, la range dans `g.lang` (une langue inconnue donne une 404), et fait réutiliser `g.lang` par `url_for('<blueprint>.…')`.
 - `<title>` (`{% block title %}`) et la description (`{% set description = t('meta_desc_…') %}`) sont traduits avec les clés `meta_title_*` et `meta_desc_*`. Une page définit `{% set robots = "noindex, follow" %}` pour ne pas être indexée : elle n'a alors ni `canonical` ni `hreflang`, et ne doit pas figurer dans le sitemap. Les pages de l'espace privé utilisent `noindex, nofollow`.
 - Jinja échappe le HTML : les valeurs de traduction ne doivent pas contenir de balises.
+- **Pages légales** (`confidentialite.html`, `mentions-legales.html`) : aucun mot écrit en dur dans le gabarit, tout passe par `t()` (notes provisoires `privacy_pending_note`, `legal_page_pending_note`, `privacy_form_service_pending`). `test_vitrine.py` le vérifie.
 - Les fichiers JSON sont lus **une seule fois, au démarrage** (`TRADUCTIONS` dans `i18n.py`). Après une modification des traductions, il faut redémarrer `flask run` : le mode `--debug` ne recharge que les fichiers Python, pas les JSON. Les tests, eux, relisent les fichiers à chaque lancement de `pytest`.
 
 ## Formulaire de contact (`vitrine/contact.html` + `initContactForm` dans `main.js`)
@@ -109,7 +110,7 @@ Ce fichier contient le détail de l'architecture, déplacé depuis `CLAUDE.md` (
 ## Candidatures et CV (étape 11)
 
 - Page publique `/<lang>/offres/<identifiant_public>` : l'offre est retrouvée par son identifiant aléatoire, jamais par son id (`/pt/offres/1` donne 404). Page en `noindex, nofollow`. Le titre et la description portent `lang="{{ offre.langue }}"`.
-- Formulaire `multipart/form-data` : `nom`, `email`, `cv`, `consentement` (valeur `oui`, case jamais pré-cochée, à recocher après une erreur), honeypot `website` (rempli : redirection vers « merci » sans rien enregistrer), jeton CSRF. Sous la case : `candidature_privacy_intro` et lien vers `vitrine.confidentialite` dans un nouvel onglet (`target="_blank" rel="noopener"`, `new_tab` pour les lecteurs d'écran), pour ne pas perdre la saisie.
+- Formulaire `multipart/form-data` : `nom`, `email`, `cv`, `consentement` (valeur `oui`, case jamais pré-cochée, à recocher après une erreur), honeypot `website` (libellé `honeypot_label`, comme sur la page Contact ; rempli : redirection vers « merci » sans rien enregistrer), jeton CSRF. Sous la case : `candidature_privacy_intro` et lien vers `vitrine.confidentialite` dans un nouvel onglet (`target="_blank" rel="noopener"`, `new_tab` pour les lecteurs d'écran), pour ne pas perdre la saisie.
 - **Toutes les vérifications passent avant toute écriture.** En cas d'erreur : code 400, clés `candidature_error_*` (`{max}` remplacé), nom et e-mail gardés, ni fichier ni ligne en base. En cas de succès : fichier écrit, puis `Candidate` enregistré. Si la base échoue, le fichier est supprimé (pas de CV orphelin), puis redirection vers `merci`.
 - Offre fermée : plus de formulaire (GET 200), et un envoi reçoit 410 sans rien enregistrer.
 - `@limiter.limit(LIMITE_CANDIDATURE = "10 per hour", methods=["POST"])` : chaque envoi peut écrire 5 Mo sur le disque.

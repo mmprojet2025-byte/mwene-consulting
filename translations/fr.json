@@ -649,5 +649,7 @@
   "email_invitation_subject": "Votre accès à l'Espace Recrutement de Mwene Consulting",
   "email_invitation_body": "Bonjour,\n\nUn compte de l'Espace Recrutement de Mwene Consulting a été créé pour vous ({entreprise}).\n\nPour choisir votre mot de passe, ouvrez ce lien (valable {heures} heures, une seule fois) :\n{lien}\n\nSi vous ne vous attendiez pas à ce message, ignorez-le.\n",
   "legal_page_pending_note": "Cette page sera complétée avec les vraies informations légales avant la publication du site. Aucune information n'a été inventée.",
-  "privacy_pending_note": "Cette politique sera complétée et validée avant la publication du site, en fonction du service de formulaire retenu et des éventuels outils de mesure d'audience utilisés."
+  "privacy_pending_note": "Cette politique sera complétée et validée avant la publication du site, en fonction du service de formulaire retenu et des éventuels outils de mesure d'audience utilisés.",
+  "privacy_form_service_pending": "Le service d'envoi du formulaire doit être identifié avant la publication.",
+  "honeypot_label": "Ne pas remplir"
 }

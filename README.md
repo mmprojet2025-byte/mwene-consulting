@@ -260,6 +260,8 @@ Rien n'est inventé, mais certains textes n'ont pas encore été relus :
 
   En portugais, « Selecionado » (*retenu*) et « Pré-selecionado » se ressemblent : la propriétaire peut préférer un autre mot, comme « Contratado ». « Recebida » et « Reçue » parlent de la candidature, les autres libellés parlent du candidat. Les autres textes du suivi (clés `candidats_*`) sont aussi à relire dans les 3 langues.
 - **Textes de l'aide de l'IA** (étape 13, clés `ia_*`, dans les 3 langues). Ils comprennent la mention « Mode démo — texte généré sans IA » et les intitulés du brouillon de démonstration (« Missions principales », « Profil recherché », « Conditions »…).
+- **Finalisation de la v3** (voir `docs/PLAN-v3-finalisation.md`) :
+  - point 1 : `privacy_form_service_pending` (la phrase portugaise de la page de confidentialité, traduite en FR et EN) et `honeypot_label` (« Ne pas remplir », lu seulement par les lecteurs d'écran).
 - **Textes de l'analyse des CV** (étape 14, clés `analyse_*`, dans les 3 langues). Ils comprennent les mentions « Généré par IA — à vérifier » et « Mode démo — résumé généré sans IA », la phrase qui rappelle que l'analyse ne change pas le statut et ne classe pas les candidats, et les messages d'erreur (PDF illisible, scanné ou trop long). Le message `ia_error_too_many` a aussi changé : il parle maintenant des brouillons **et** des analyses de CV.
 
 ## Avancement de la v3

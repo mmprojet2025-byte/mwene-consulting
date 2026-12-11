@@ -45,7 +45,7 @@
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
 <!-- Honeypot anti-spam -->
 <div aria-hidden="true" class="honeypot">
-<label for="website">Ne pas remplir</label>
+<label for="website">{{ t('honeypot_label') }}</label>
 <input autocomplete="off" id="website" name="website" tabindex="-1" type="text"/>
 </div>
 <div class="form-row">

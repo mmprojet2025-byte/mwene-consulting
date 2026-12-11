@@ -419,3 +419,9 @@ def test_lien_vers_la_politique_sous_le_consentement(client, offres, lang):
             f'{escape(t("footer_privacy", lang))}<span class="sr-only"> {escape(t("new_tab", lang))}</span></a>') in politique
     # Sous la case, avant le bouton d'envoi.
     assert politique.index("confidentialite") < politique.index('type="submit"')
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_libelle_du_honeypot_traduit(client, offres, lang):
+    html = client.get(adresse(offres["ouverte"], lang)).get_data(as_text=True)
+    assert f'<label for="website">{texte("honeypot_label", lang)}</label>' in html
