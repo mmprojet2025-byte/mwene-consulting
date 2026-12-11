@@ -5,9 +5,9 @@ Rien n'a été inventé : chaque information manquante est marquée `[à complé
 ## Données personnelles et conservation des CV
 
 1. **Durée de conservation des CV en Angola** : combien de mois garde-t-on une candidature (CV, analyse, entretiens) ? Tant qu'elle n'est pas fixée, aucune candidature n'est supprimée automatiquement, et le texte de consentement garde la mention provisoire. À faire valider aussi sur le plan juridique.
-2. **La purge des CV doit-elle épargner les candidatures encore en cours** (par exemple avec un entretien prévu) ? Aujourd'hui, la purge ne regarde que la date de la candidature.
+2. **La purge des CV doit-elle épargner les candidatures encore en cours** (par exemple avec un entretien prévu) ? **Choix provisoire à valider** : une seule exception, la candidature qui a un entretien prévu dans le futur n'est jamais purgée. Le statut (« Présélectionnée », « En entretien ») ne protège pas : une candidature oubliée dans une de ces colonnes serait sinon gardée pour toujours, ce qui est contraire au RGPD. La date de la dernière action (question 4) protège déjà les candidatures vraiment en cours. Se change dans `candidatures_a_purger()` (`app/conservation.py`).
 3. **Quelle durée appliquer si elle change ?** La durée annoncée au candidat est enregistrée avec son consentement, mais la purge applique la durée **actuelle** du pays. Faut-il plutôt appliquer celle que chaque candidat a acceptée ? (Les candidatures envoyées avant que la durée soit fixée n'en ont aucune.)
-4. **Point de départ de la durée** : date de la candidature (choix actuel), ou date de la dernière action sur la candidature (fin du recrutement) ?
+4. **Point de départ de la durée** : date de la candidature, ou date de la dernière action sur la candidature (fin du recrutement) ? **Choix provisoire à valider** : la date de la dernière action (changement de statut, entretien planifié ou annulé, courrier envoyé), sinon la date de la candidature. Le téléchargement du CV et l'analyse ne comptent pas.
 
 ## Mise en ligne
 
