@@ -675,5 +675,21 @@
   "historique_action_courrier_envoye": "Letter sent",
   "historique_action_candidature_supprimee": "Application deleted",
   "historique_action_candidature_retiree": "Application withdrawn by the candidate",
-  "historique_action_candidature_purgee": "Application deleted (retention period)"
+  "historique_action_candidature_purgee": "Application deleted (retention period)",
+  "consultant_title": "Consultant access",
+  "consultant_intro": "Choose an active client company to work in its area (job offers, candidates, interviews, letters, analysis). Each action is recorded in the history with your account.",
+  "consultant_companies_title": "Active companies",
+  "consultant_col_action": "Action",
+  "consultant_start": "Work for this company",
+  "consultant_start_for": "Work for {entreprise}",
+  "consultant_current": "Current",
+  "consultant_none": "No active company yet.",
+  "consultant_banner_label": "Consultant access",
+  "consultant_banner": "You are working for",
+  "consultant_stop": "Leave consultant access",
+  "consultant_started": "Consultant access started.",
+  "consultant_stopped": "You have left consultant access.",
+  "consultant_error_inactive": "This company is deactivated: you cannot work for it.",
+  "historique_action_consultant_debut": "Consultant access started",
+  "historique_action_consultant_fin": "Consultant access ended"
 }

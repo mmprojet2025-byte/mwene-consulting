@@ -675,5 +675,21 @@
   "historique_action_courrier_envoye": "Carta enviada",
   "historique_action_candidature_supprimee": "Candidatura eliminada",
   "historique_action_candidature_retiree": "Candidatura retirada pelo candidato",
-  "historique_action_candidature_purgee": "Candidatura eliminada (prazo de conservação)"
+  "historique_action_candidature_purgee": "Candidatura eliminada (prazo de conservação)",
+  "consultant_title": "Acesso consultor",
+  "consultant_intro": "Escolha uma empresa cliente ativa para trabalhar no seu Espaço (ofertas, candidatos, entrevistas, cartas, análise). Cada ação fica registada no histórico com a sua conta.",
+  "consultant_companies_title": "Empresas ativas",
+  "consultant_col_action": "Ação",
+  "consultant_start": "Trabalhar para esta empresa",
+  "consultant_start_for": "Trabalhar para {entreprise}",
+  "consultant_current": "Em curso",
+  "consultant_none": "Nenhuma empresa ativa por enquanto.",
+  "consultant_banner_label": "Acesso consultor",
+  "consultant_banner": "Está a trabalhar para",
+  "consultant_stop": "Sair do acesso consultor",
+  "consultant_started": "Acesso consultor iniciado.",
+  "consultant_stopped": "Saiu do acesso consultor.",
+  "consultant_error_inactive": "Esta empresa está desativada: não é possível trabalhar para ela.",
+  "historique_action_consultant_debut": "Acesso consultor iniciado",
+  "historique_action_consultant_fin": "Acesso consultor terminado"
 }

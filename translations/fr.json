@@ -675,5 +675,21 @@
   "historique_action_courrier_envoye": "Courrier envoyé",
   "historique_action_candidature_supprimee": "Candidature supprimée",
   "historique_action_candidature_retiree": "Candidature retirée par le candidat",
-  "historique_action_candidature_purgee": "Candidature supprimée (durée de conservation)"
+  "historique_action_candidature_purgee": "Candidature supprimée (durée de conservation)",
+  "consultant_title": "Accès consultant",
+  "consultant_intro": "Choisissez une entreprise cliente active pour travailler dans son Espace (offres, candidats, entretiens, courriers, analyse). Chaque action est enregistrée dans l'historique avec votre compte.",
+  "consultant_companies_title": "Entreprises actives",
+  "consultant_col_action": "Action",
+  "consultant_start": "Travailler pour cette entreprise",
+  "consultant_start_for": "Travailler pour {entreprise}",
+  "consultant_current": "En cours",
+  "consultant_none": "Aucune entreprise active pour l'instant.",
+  "consultant_banner_label": "Accès consultant",
+  "consultant_banner": "Vous travaillez pour",
+  "consultant_stop": "Quitter l'accès consultant",
+  "consultant_started": "Accès consultant ouvert.",
+  "consultant_stopped": "Vous avez quitté l'accès consultant.",
+  "consultant_error_inactive": "Cette entreprise est désactivée : impossible de travailler pour elle.",
+  "historique_action_consultant_debut": "Accès consultant ouvert",
+  "historique_action_consultant_fin": "Accès consultant fermé"
 }

@@ -12,7 +12,6 @@ from datetime import date
 import click
 import sqlalchemy
 from flask import Flask, g, redirect, render_template, request, url_for
-from flask_login import current_user
 from flask_migrate import Migrate, upgrade
 from flask_wtf.csrf import CSRFError
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -28,7 +27,7 @@ from app.i18n import (
     url_pour_langue,
 )
 from app.models import User, ajouter_pays_initiaux, db
-from app.securite import csrf, limiter, login_manager
+from app.securite import csrf, entreprise_courante, limiter, login_manager, mode_consultant
 
 # Dossier des migrations (Alembic), à la racine du projet. Chemin absolu : les
 # commandes et les tests fonctionnent quel que soit le dossier où on les lance.
@@ -271,12 +270,15 @@ def create_app(config_class=DevelopmentConfig):
     app.jinja_env.globals["t"] = t_template
     app.jinja_env.globals["url_pour_langue"] = url_pour_langue
     app.jinja_env.globals["url_canonique"] = url_canonique
+    # Accès consultant : entreprise pour laquelle on travaille (menu, bandeau).
+    app.jinja_env.globals["entreprise_courante"] = entreprise_courante
+    app.jinja_env.globals["mode_consultant"] = mode_consultant
 
     def fuseau_affiche():
-        """Fuseau des dates affichées : celui de l'entreprise du compte connecté, sinon UTC."""
-        if current_user.is_authenticated and current_user.company is not None:
-            return current_user.company.fuseau_horaire
-        return FUSEAU_PAR_DEFAUT
+        """Fuseau des dates affichées : celui de l'entreprise courante (compte client ou
+        accès consultant, voir entreprise_courante()), sinon UTC."""
+        entreprise = entreprise_courante()
+        return entreprise.fuseau_horaire if entreprise is not None else FUSEAU_PAR_DEFAUT
 
     @app.template_filter("heure_locale")
     def filtre_heure_locale(moment, format="%Y-%m-%d %H:%M"):
@@ -478,8 +480,7 @@ def create_app(config_class=DevelopmentConfig):
         # l'offre avec la saisie, ou fiche du candidat), avec un message.
         if (
             request.endpoint in ENDPOINTS_IA
-            and current_user.is_authenticated
-            and current_user.company_id is not None
+            and entreprise_courante() is not None
         ):
             return reponse_limite_ia()
         retour = retour_vers_l_offre()

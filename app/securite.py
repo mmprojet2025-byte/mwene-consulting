@@ -7,7 +7,7 @@ import hashlib
 import hmac
 from functools import wraps
 
-from flask import abort, current_app, render_template
+from flask import abort, current_app, g, render_template, session
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -15,7 +15,7 @@ from flask_login import LoginManager, current_user, login_required
 from flask_wtf.csrf import CSRFProtect
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from app.models import User, db, methode_hachage
+from app.models import Company, User, db, methode_hachage
 
 # --- Flask-Login : qui est connecté ? ------------------------------------------
 
@@ -46,6 +46,50 @@ def charger_compte(identifiant):
     return compte
 
 
+# --- Entreprise pour laquelle on travaille (accès consultant, finalisation point 3) ---
+
+# Clé de session : l'id de l'entreprise choisie par un administrateur Mwene.
+CLE_CONSULTANT = "consultant_entreprise"
+
+
+def entreprise_courante():
+    """L'entreprise dont le compte connecté voit et modifie les données, ou None.
+
+    C'est LA fonction qui décide de l'entreprise : toutes les routes de l'Espace
+    filtrent par elle.
+    - compte client : TOUJOURS son entreprise. La session est ignorée : une clé
+      CLE_CONSULTANT glissée dans sa session ne change rien (isolation inchangée) ;
+    - administrateur Mwene : l'entreprise choisie (accès consultant), seulement
+      si elle existe et est active. Sinon None, et le choix est oublié.
+    """
+    if not current_user.is_authenticated:
+        return None
+    if "entreprise_courante" in g:
+        return g.entreprise_courante
+    if not current_user.is_admin:
+        entreprise = current_user.company
+    else:
+        entreprise = None
+        identifiant = session.get(CLE_CONSULTANT)
+        if isinstance(identifiant, int) and not isinstance(identifiant, bool):
+            entreprise = db.session.get(Company, identifiant)
+        if entreprise is None or not entreprise.active:
+            entreprise = None
+            session.pop(CLE_CONSULTANT, None)
+    g.entreprise_courante = entreprise
+    return entreprise
+
+
+def mode_consultant():
+    """Vrai si un administrateur Mwene travaille pour une entreprise cliente."""
+    return current_user.is_authenticated and current_user.is_admin and entreprise_courante() is not None
+
+
+def oublier_entreprise_courante():
+    """À appeler après avoir changé CLE_CONSULTANT pendant une requête."""
+    g.pop("entreprise_courante", None)
+
+
 def admin_requis(vue):
     """Décorateur : page réservée aux administrateurs Mwene.
 
@@ -61,6 +105,8 @@ def admin_requis(vue):
             abort(403)
         return vue(*args, **kwargs)
 
+    # Repère pour le menu : une route d'administration (rubrique « admin »).
+    enveloppe.reservee_admin = True
     return enveloppe
 
 
@@ -68,16 +114,16 @@ def entreprise_requise(vue):
     """Décorateur : page réservée aux comptes d'une entreprise cliente (offres…).
 
     - pas connecté -> redirection vers la page de connexion ;
-    - compte sans entreprise (administrateur Mwene) -> 403, avec un texte
-      qui explique que ces pages sont celles des entreprises.
-    Les données affichées sont ensuite filtrées par current_user.company_id :
+    - administrateur Mwene sans accès consultant (aucune entreprise choisie)
+      -> 403, avec un texte qui explique que ces pages sont celles des entreprises.
+    Les données affichées sont ensuite filtrées par entreprise_courante() :
     ce décorateur garantit que cette valeur n'est jamais vide.
     """
 
     @wraps(vue)
     @login_required
     def enveloppe(*args, **kwargs):
-        if current_user.company_id is None:
+        if entreprise_courante() is None:
             return render_template(
                 "espace/erreur.html",
                 cle_titre="espace_forbidden_title",

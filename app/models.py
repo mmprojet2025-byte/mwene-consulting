@@ -656,6 +656,10 @@ ACTIONS_HISTORIQUE = {
     "candidature_supprimee": (None,),
     "candidature_retiree": (None,),
     "candidature_purgee": (None,),
+    # Accès consultant (point 3) : un administrateur Mwene commence ou arrête de
+    # travailler pour l'entreprise. Ligne de l'entreprise, sans offre ni candidature.
+    "consultant_debut": (None,),
+    "consultant_fin": (None,),
 }
 # Actions qui font disparaître la candidature : l'entrée est gardée sans lien vers elle.
 ACTIONS_SUPPRESSION = ("candidature_supprimee", "candidature_retiree", "candidature_purgee")

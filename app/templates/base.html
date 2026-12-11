@@ -39,6 +39,7 @@
 <a class="skip-link" href="#main-content">{{ t('skip_to_content') }}</a>
 {% block entete %}{% include "partials/header.html" %}{% endblock %}
 <main id="main-content" tabindex="-1">
+{% block avant_contenu %}{% endblock %}
 {% block content %}{% endblock %}
 </main>
 {% block pied %}{% include "partials/footer.html" %}{% endblock %}

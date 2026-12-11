@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 from flask import (
     Blueprint,
     abort,
+    current_app,
     flash,
     g,
     make_response,
@@ -77,6 +78,7 @@ from app.models import (
     db,
 )
 from app.securite import (
+    CLE_CONSULTANT,
     DUREE_INVITATION,
     DUREE_LIEN_REINITIALISATION,
     LIMITE_CHANGEMENT_MOT_DE_PASSE,
@@ -89,8 +91,11 @@ from app.securite import (
     compte_du_jeton,
     creer_jeton_invitation,
     creer_jeton_reinitialisation,
+    entreprise_courante,
     entreprise_requise,
     limiter,
+    mode_consultant,
+    oublier_entreprise_courante,
     verifier_identifiants,
 )
 
@@ -115,9 +120,12 @@ def rubrique_du_menu():
     """Lien actif du menu : selon la route en cours. Les routes d'administration
     vont dans « admin », toutes les autres (offres, candidats, courriers) dans « offres »."""
     nom = (request.endpoint or "").rpartition(".")[2]
+    vue = current_app.view_functions.get(request.endpoint)
     if nom in RUBRIQUES_ESPACE:
         rubrique = RUBRIQUES_ESPACE[nom]
-    elif current_user.is_authenticated and current_user.is_admin:
+    elif getattr(vue, "reservee_admin", False) or (
+        current_user.is_authenticated and current_user.is_admin and not mode_consultant()
+    ):
         rubrique = "admin"
     else:
         rubrique = "offres"
@@ -158,7 +166,7 @@ def tableau_de_bord():
     """Raccourcis et chiffres clés. Pour un compte d'entreprise, tout passe par
     _offres_de_mon_entreprise() et _candidats_de_mon_entreprise() (isolation)."""
     resume = None
-    if current_user.company_id is not None:
+    if entreprise_courante() is not None:
         offres_ouvertes = db.session.scalar(
             db.select(db.func.count()).select_from(
                 _offres_de_mon_entreprise().where(JobOffer.statut == OFFRE_OUVERTE).subquery()
@@ -800,15 +808,79 @@ def modifier_pays(id_pays):
     return redirect(url_for("espace.modifier_pays", id_pays=pays.id))
 
 
+# --- Accès consultant (finalisation, point 3) ------------------------------------
+# Un administrateur Mwene choisit une entreprise ACTIVE, puis travaille dans son
+# Espace (offres, candidats, entretiens, courriers, analyse), avec un bandeau
+# « Vous travaillez pour … » (espace/_app.html). L'entreprise est gardée dans la
+# session (CLE_CONSULTANT) et relue à chaque requête par entreprise_courante(),
+# qui l'ignore pour un compte client. Chaque action est notée dans l'historique
+# avec le compte de l'administrateur.
+
+
+def _afficher_consultant(erreurs=(), statut=200):
+    entreprises = db.session.execute(
+        db.select(Company).where(Company.active.is_(True)).order_by(Company.nom, Company.id)
+    ).scalars().all()
+    return render_template(
+        "espace/consultant.html", entreprises=entreprises, erreurs=erreurs, page="espace"
+    ), statut
+
+
+@espace.route("/admin/consultant")
+@admin_requis
+def admin_consultant():
+    return _afficher_consultant()
+
+
+@espace.route("/admin/consultant/<int:id_entreprise>", methods=["POST"])  # POST + jeton CSRF
+@admin_requis
+def commencer_consultant(id_entreprise):
+    entreprise = _entreprise_ou_404(id_entreprise)
+    if not entreprise.active:
+        return _afficher_consultant(erreurs=["consultant_error_inactive"], statut=400)
+    ancienne = entreprise_courante()
+    if ancienne is not None and ancienne.id != entreprise.id:
+        noter_action("consultant_fin", entreprise_id=ancienne.id)
+    if ancienne is None or ancienne.id != entreprise.id:
+        noter_action("consultant_debut", entreprise_id=entreprise.id)
+    db.session.commit()
+    session[CLE_CONSULTANT] = entreprise.id
+    oublier_entreprise_courante()
+    flash("consultant_started", "succes")
+    return redirect(url_for("espace.tableau_de_bord"))
+
+
+@espace.route("/consultant/quitter", methods=["POST"])  # POST + jeton CSRF
+@admin_requis
+def quitter_consultant():
+    entreprise = entreprise_courante()
+    if entreprise is not None:
+        noter_action("consultant_fin", entreprise_id=entreprise.id)
+        db.session.commit()
+    session.pop(CLE_CONSULTANT, None)
+    oublier_entreprise_courante()
+    flash("consultant_stopped", "succes")
+    return redirect(url_for("espace.admin_consultant"))
+
+
 # --- Offres d'emploi (comptes d'entreprise uniquement) ---------------------------
 # Règle d'isolation : une entreprise ne voit et ne modifie QUE ses offres.
 # Toutes les routes passent par _offres_de_mon_entreprise(), le seul endroit
 # où ce filtre est écrit. Ne faites jamais db.session.get(JobOffer, …) ici.
 
 
+def _id_entreprise():
+    """L'id de l'entreprise pour laquelle on travaille (voir entreprise_courante()).
+
+    Les routes sont protégées par @entreprise_requise : la valeur n'est jamais vide.
+    """
+    return entreprise_courante().id
+
+
 def _offres_de_mon_entreprise():
-    """Requête : les offres de l'entreprise du compte connecté (et aucune autre)."""
-    return db.select(JobOffer).where(JobOffer.company_id == current_user.company_id)
+    """Requête : les offres de l'entreprise courante (et aucune autre) : celle du
+    compte client, ou celle choisie par un administrateur en accès consultant."""
+    return db.select(JobOffer).where(JobOffer.company_id == _id_entreprise())
 
 
 def _mon_offre_ou_404(id_offre):
@@ -832,7 +904,7 @@ LIMITE_HISTORIQUE = 50  # lignes affichées, de la plus récente à la plus anci
 
 def _historique_de_mon_entreprise():
     """Requête : les lignes de l'historique de mon entreprise (et d'aucune autre)."""
-    return db.select(ActionLog).where(ActionLog.company_id == current_user.company_id)
+    return db.select(ActionLog).where(ActionLog.company_id == _id_entreprise())
 
 
 def _historique(offre=None, candidat=None):
@@ -891,7 +963,7 @@ def _afficher_formulaire_offre(offre=None, saisie=None, erreurs=(), statut=200, 
         saisie=saisie or {},
         erreurs=erreurs,
         langues=LANGUES,
-        devise=offre.devise if offre else current_user.company.country.devise,
+        devise=offre.devise if offre else entreprise_courante().country.devise,
         longueur_max_titre=LONGUEUR_MAX_TITRE,
         longueur_max_description=LONGUEUR_MAX_DESCRIPTION,
         ia_active=ia_disponible(),
@@ -912,7 +984,7 @@ def offres():
 @espace.route("/offres/nouvelle", methods=["GET", "POST"])
 @entreprise_requise
 def creer_offre():
-    pays = current_user.company.country
+    pays = entreprise_courante().country
     if request.method == "GET":
         # Langue proposée par défaut : celle du pays de l'entreprise.
         return _afficher_formulaire_offre(saisie={"langue": pays.langue_par_defaut})
@@ -922,7 +994,7 @@ def creer_offre():
         return _afficher_formulaire_offre(saisie=request.form, erreurs=erreurs, statut=400)
 
     # L'entreprise et la devise viennent du compte connecté, jamais du formulaire.
-    offre = JobOffer(company_id=current_user.company_id, devise=pays.devise, **valeurs)
+    offre = JobOffer(company_id=_id_entreprise(), devise=pays.devise, **valeurs)
     db.session.add(offre)
     noter_action("offre_creee", offre=offre)
     db.session.commit()
@@ -998,7 +1070,7 @@ ENDPOINTS_IA = (
 
 def _cle_limite_ia():
     """Le compteur est celui de l'entreprise, pas celui de l'adresse IP."""
-    return f"entreprise-{current_user.company_id}"
+    return f"entreprise-{_id_entreprise()}"
 
 
 def _sans_compteur_ia():
@@ -1007,7 +1079,7 @@ def _sans_compteur_ia():
     return (
         not ia_disponible()
         or not current_user.is_authenticated
-        or current_user.company_id is None
+        or entreprise_courante() is None
     )
 
 
@@ -1030,7 +1102,7 @@ def _proposer_brouillon(offre):
     if erreurs:
         return _afficher_formulaire_offre(offre=offre, saisie=request.form, erreurs=erreurs, statut=400)
 
-    entreprise = current_user.company
+    entreprise = entreprise_courante()
     champs = {
         "titre": valeurs["titre"],
         "notes": valeurs["description"],
@@ -1144,7 +1216,7 @@ def _candidats_de_mon_entreprise():
     return (
         db.select(Candidate)
         .join(Candidate.offre)
-        .where(JobOffer.company_id == current_user.company_id)
+        .where(JobOffer.company_id == _id_entreprise())
     )
 
 
@@ -1339,7 +1411,7 @@ def _entretiens_de_mon_entreprise():
         db.select(Interview)
         .join(Interview.candidat)
         .join(Candidate.offre)
-        .where(JobOffer.company_id == current_user.company_id)
+        .where(JobOffer.company_id == _id_entreprise())
     )
 
 
@@ -1393,7 +1465,7 @@ def planifier_entretien(id_candidat):
     """Planifie un entretien et envoie un e-mail au candidat. Le statut du
     candidat ne change pas : la personne le choisit elle-même."""
     candidat = _mon_candidat_ou_404(id_candidat)
-    saisie, valeurs, erreurs = _lire_formulaire_entretien(request.form, current_user.company.fuseau_horaire)
+    saisie, valeurs, erreurs = _lire_formulaire_entretien(request.form, entreprise_courante().fuseau_horaire)
     if erreurs:
         return _afficher_candidat(candidat, erreurs=erreurs, statut=400, saisie_entretien=saisie)
     entretien = Interview(candidat=candidat, **valeurs)

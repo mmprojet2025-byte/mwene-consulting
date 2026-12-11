@@ -7,3 +7,17 @@
 {% block classe_body %} class="espace-app"{% endblock %}
 {% block entete %}{% include "espace/_menu.html" %}{% endblock %}
 {% block pied %}{% endblock %}
+{# Accès consultant : un administrateur Mwene travaille pour une entreprise cliente.
+   Bandeau visible en haut de chaque page privée, avec un bouton pour quitter
+   (POST + jeton CSRF). #}
+{% block avant_contenu %}
+{% if mode_consultant() %}
+<div aria-label="{{ t('consultant_banner_label') }}" class="bandeau-consultant" role="region">
+<p>{{ t('consultant_banner') }} <strong>{{ entreprise_courante().nom }}</strong></p>
+<form action="{{ url_for('espace.quitter_consultant') }}" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<button class="btn btn--primary" type="submit">{{ t('consultant_stop') }}</button>
+</form>
+</div>
+{% endif %}
+{% endblock %}

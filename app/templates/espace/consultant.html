@@ -1,0 +1,63 @@
+{% extends "espace/_app.html" %}
+{% import "espace/_navigation.html" as nav with context %}
+{# Accès consultant (réservé aux administrateurs Mwene) : choisir une entreprise active,
+   puis travailler dans son Espace. Le choix se fait en POST avec jeton CSRF. #}
+{% set robots = "noindex, nofollow" %}
+
+{% block title %}{{ t('consultant_title') }} — Mwene Consulting{% endblock %}
+
+{% block content %}
+<section aria-labelledby="consultant-title" class="espace">
+<div class="container">
+{% set administration = url_for('espace.admin') %}
+{{ nav.fil([
+  (t('nav_home'), url_for('vitrine.accueil', lang=lang)),
+  (t('espace_dashboard_title'), url_for('espace.tableau_de_bord')),
+  (t('admin_title'), administration),
+  (t('consultant_title'), None),
+], administration, t('admin_back_to_admin')) }}
+
+<div class="espace-head">
+<div>
+<h1 id="consultant-title">{{ t('consultant_title') }}</h1>
+<p class="espace-intro">{{ t('consultant_intro') }}</p>
+</div>
+</div>
+
+{{ nav.messages_flash() }}
+{{ nav.erreurs(erreurs) }}
+
+<div class="card">
+<h2>{{ t('consultant_companies_title') }}</h2>
+{% if entreprises %}
+<table class="table table--stack">
+<thead>
+<tr><th scope="col">{{ t('admin_col_name') }}</th><th scope="col">{{ t('admin_col_country') }}</th><th scope="col"><span class="sr-only">{{ t('consultant_col_action') }}</span></th></tr>
+</thead>
+<tbody>
+{% for entreprise in entreprises %}
+{% set en_cours = entreprise_courante() is not none and entreprise_courante().id == entreprise.id %}
+<tr>
+<td data-label="{{ t('admin_col_name') }}">{{ entreprise.nom }}</td>
+<td data-label="{{ t('admin_col_country') }}">{{ entreprise.country.nom(lang) if entreprise.country.nom_traduit else t('pays_missing_name') }}</td>
+<td data-label="{{ t('consultant_col_action') }}">
+{% if en_cours %}
+<span class="badge badge--ouverte">{{ t('consultant_current') }}</span>
+{% else %}
+<form action="{{ url_for('espace.commencer_consultant', id_entreprise=entreprise.id) }}" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<button aria-label="{{ t('consultant_start_for') | replace('{entreprise}', entreprise.nom) }}" class="btn btn--primary" type="submit">{{ t('consultant_start') }}</button>
+</form>
+{% endif %}
+</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+<p class="form-hint">{{ t('consultant_none') }}</p>
+{% endif %}
+</div>
+</div>
+</section>
+{% endblock %}

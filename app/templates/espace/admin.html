@@ -20,7 +20,10 @@
 <h1 id="admin-title">{{ t('admin_title') }}</h1>
 <p class="espace-intro">{{ t('admin_intro') }}</p>
 </div>
+<div class="espace-head__actions">
+<a class="btn btn--primary" href="{{ url_for('espace.admin_consultant') }}">{{ t('consultant_title') }}</a>
 <a class="btn btn--outline" href="{{ url_for('espace.admin_pays') }}">{{ t('pays_title') }}</a>
+</div>
 </div>
 
 {{ nav.messages_flash() }}

@@ -13,12 +13,17 @@
 {%- elif nom == 'pays' %}<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
 {%- endif %}</svg>
 {%- endmacro %}
-{% if current_user.company_id is not none %}
+{% set entreprise = entreprise_courante() %}
+{% if entreprise is not none %}
+{# Compte client, ou administrateur en accès consultant : le menu de l'entreprise.
+   En accès consultant, « Administration » remplace « Mon compte » (4 liens sur téléphone). #}
+{% set dernier = ('admin', url_for('espace.admin'), t('admin_title'), t('admin_title')) if current_user.is_admin
+   else ('compte', url_for('espace.mon_compte'), t('compte_title'), t('compte_title')) %}
 {% set liens = [
   ('tableau', url_for('espace.tableau_de_bord'), t('espace_dashboard_title'), t('espace_nav_dashboard_short')),
   ('offres', url_for('espace.offres'), t('espace_nav_offers'), t('espace_nav_offers_short')),
   ('entretiens', url_for('espace.tableau_de_bord', _anchor='prochains-entretiens'), t('entretien_title'), t('entretien_title')),
-  ('compte', url_for('espace.mon_compte'), t('compte_title'), t('compte_title')),
+  dernier,
 ] %}
 {% else %}
 {% set liens = [
@@ -48,7 +53,7 @@
 </nav>
 <div class="espace-menu__bas">
 <p class="espace-menu__compte">
-{% if current_user.company %}<strong>{{ current_user.company.nom }}</strong>{% endif %}
+{% if entreprise is not none %}<strong>{{ entreprise.nom }}</strong>{% endif %}
 <span>{{ t('espace_connected_as') }} {{ current_user.email }}</span>
 </p>
 <div aria-label="{{ t('aria_lang_select') }}" class="espace-menu__langues" role="group">

@@ -29,7 +29,7 @@ Application web Flask de Mwene Consulting, cabinet de conseil en RH pour les PME
 | `app/models.py` | `Country`, `Company`, `User`, `JobOffer`, `Candidate`, `CvAnalysis`, `Interview`, `SentLetter`, `ActionLog` |
 | `app/historique.py` | `noter_action()`, la seule façon d'écrire dans l'historique des actions |
 | `app/i18n.py` + `translations/*.json` | Textes PT, FR, EN (mêmes clés), `t()`, `brancher_langue()` |
-| `app/securite.py` | Connexion, CSRF, limites, `admin_requis`, `entreprise_requise` |
+| `app/securite.py` | Connexion, CSRF, limites, `admin_requis`, `entreprise_requise`, `entreprise_courante()` (accès consultant) |
 | `app/vitrine/` | Site vitrine (`/<lang>/…`) |
 | `app/espace/routes.py` | Espace Recrutement : connexion, administration, offres, candidats, entretiens, courriers, IA |
 | `app/candidature/` | Page publique d'une offre et envoi du CV |
@@ -44,6 +44,7 @@ Application web Flask de Mwene Consulting, cabinet de conseil en RH pour les PME
 
 Invariants à ne jamais casser (détail dans `docs/ARCHITECTURE.md`) :
 
+- **Une seule fonction décide de l'entreprise** : `entreprise_courante()` (`securite.py`) : celle du compte client (la session est ignorée), ou celle choisie par un administrateur Mwene en accès consultant. Jamais `current_user.company` / `company_id` dans les routes de l'Espace.
 - **Isolation entre entreprises** : toute lecture passe par `_offres_de_mon_entreprise()`, `_candidats_de_mon_entreprise()`, `_entretiens_de_mon_entreprise()` et les `_mon_…_ou_404()` ; une donnée d'une autre entreprise répond 404. Jamais `db.session.get(…)` dans une route.
 - Tout POST a un jeton CSRF ; toute route d'administration porte `@admin_requis` (403 pour un client, avec un test).
 - Tout texte visible passe par `t()`, avec une clé dans les 3 fichiers JSON ; les `flash()` sont des clés.
