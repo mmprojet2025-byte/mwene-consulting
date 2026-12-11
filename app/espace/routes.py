@@ -35,6 +35,7 @@ from app.cv import (
     extraire_texte_cv,
 )
 from app.conservation import supprimer_candidature
+from app.historique import noter_action
 from app.notifications import notifier_entretien
 from app.courriers import (
     LONGUEUR_MAX_SUJET_COURRIER,
@@ -46,6 +47,7 @@ from app.courriel import envoyer_email
 from app.fuseaux import HeureInvalide, fuseau_valide, fuseaux_disponibles, locale_vers_utc, maintenant_utc
 from app.i18n import LANGUES, brancher_langue, t
 from app.models import (
+    ActionLog,
     DUREE_ENTRETIEN_MAX,
     DUREE_ENTRETIEN_MIN,
     ENTRETIEN_ANNULE,
@@ -822,6 +824,29 @@ def _mon_offre_ou_404(id_offre):
     return offre
 
 
+# --- Historique des actions (voir app/historique.py) ------------------------------
+# Même isolation : une entreprise ne lit QUE son historique. Le filtre est écrit ici seulement.
+
+LIMITE_HISTORIQUE = 50  # lignes affichées, de la plus récente à la plus ancienne
+
+
+def _historique_de_mon_entreprise():
+    """Requête : les lignes de l'historique de mon entreprise (et d'aucune autre)."""
+    return db.select(ActionLog).where(ActionLog.company_id == current_user.company_id)
+
+
+def _historique(offre=None, candidat=None):
+    """Les dernières lignes d'une offre (toutes ses candidatures comprises) ou d'une candidature."""
+    requete = _historique_de_mon_entreprise()
+    if candidat is not None:
+        requete = requete.where(ActionLog.candidate_id == candidat.id)
+    else:
+        requete = requete.where(ActionLog.job_offer_id == offre.id)
+    return db.session.execute(
+        requete.order_by(ActionLog.quand.desc(), ActionLog.id.desc()).limit(LIMITE_HISTORIQUE)
+    ).scalars().all()
+
+
 def _lire_formulaire_offre(formulaire):
     """Vérifie la saisie. Renvoie (valeurs propres, liste de clés d'erreur)."""
     titre = formulaire.get("titre", "").strip()
@@ -899,6 +924,7 @@ def creer_offre():
     # L'entreprise et la devise viennent du compte connecté, jamais du formulaire.
     offre = JobOffer(company_id=current_user.company_id, devise=pays.devise, **valeurs)
     db.session.add(offre)
+    noter_action("offre_creee", offre=offre)
     db.session.commit()
     flash("offres_created", "succes")
     return redirect(url_for("espace.voir_offre", id_offre=offre.id))
@@ -916,6 +942,7 @@ def _afficher_offre(offre, erreurs=(), statut=200):
         "espace/offre.html",
         offre=offre,
         nombre_candidats=_nombre_de_candidats(offre),
+        historique=_historique(offre=offre),
         erreurs=erreurs,
         page="espace",
     ), statut
@@ -947,6 +974,7 @@ def modifier_offre(id_offre):
     # Seuls ces 4 champs sont modifiables : ni l'entreprise, ni la devise, ni le statut.
     for champ, valeur in valeurs.items():
         setattr(offre, champ, valeur)
+    noter_action("offre_modifiee", offre=offre)
     db.session.commit()
     flash("offres_updated", "succes")
     return redirect(url_for("espace.voir_offre", id_offre=offre.id))
@@ -1064,6 +1092,7 @@ def fermer_offre(id_offre):
     offre = _mon_offre_ou_404(id_offre)
     if offre.est_ouverte:
         offre.statut = OFFRE_FERMEE
+        noter_action("offre_fermee", offre=offre)
         db.session.commit()
         flash("offres_closed", "succes")
     return redirect(url_for("espace.voir_offre", id_offre=offre.id))
@@ -1076,6 +1105,7 @@ def rouvrir_offre(id_offre):
     offre = _mon_offre_ou_404(id_offre)
     if not offre.est_ouverte:
         offre.statut = OFFRE_OUVERTE
+        noter_action("offre_rouverte", offre=offre)
         db.session.commit()
         flash("offres_reopened", "succes")
     return redirect(url_for("espace.voir_offre", id_offre=offre.id))
@@ -1091,6 +1121,8 @@ def supprimer_offre(id_offre):
     if _nombre_de_candidats(offre) > 0:
         # 409 : la demande est en conflit avec l'état de l'offre (elle a des candidatures).
         return _afficher_offre(offre, erreurs=["offres_error_delete_has_candidates"], statut=409)
+    # La ligne reste dans l'historique de l'entreprise, sans lien vers l'offre.
+    noter_action("offre_supprimee", entreprise_id=offre.company_id)
     db.session.delete(offre)
     db.session.commit()
     flash("offres_deleted", "succes")
@@ -1131,6 +1163,7 @@ def _afficher_candidat(candidat, erreurs=(), statut=200, saisie_entretien=None):
         "espace/candidat.html",
         candidat=candidat,
         statuts=STATUTS_CANDIDAT,
+        historique=_historique(candidat=candidat),
         erreurs=erreurs,
         modes_entretien=MODES_ENTRETIEN,
         saisie_entretien=saisie_entretien or {"duree": "60", "mode": "sur_place"},
@@ -1189,8 +1222,10 @@ def changer_statut_candidat(id_candidat):
         return _afficher_candidat(candidat, erreurs=["candidats_error_status"], statut=400)
     # Tous les statuts restent possibles, dans n'importe quel ordre : la personne
     # qui suit le recrutement décide, et peut corriger une erreur.
-    candidat.statut = nouveau
-    db.session.commit()
+    if candidat.statut != nouveau:
+        candidat.statut = nouveau
+        noter_action("statut_change", candidat=candidat, detail=nouveau)
+        db.session.commit()
     flash("candidats_status_updated", "succes")
     return redirect(url_for("espace.voir_candidat", id_candidat=candidat.id))
 
@@ -1203,6 +1238,9 @@ def telecharger_cv(id_candidat):
     chemin = chemin_cv(candidat.cv_fichier)  # refuse tout nom qui n'est pas aléatoire
     if not os.path.isfile(chemin):
         abort(404)
+    # Accès à une donnée personnelle : on garde la trace de qui a téléchargé le CV.
+    noter_action("cv_telecharge", candidat=candidat)
+    db.session.commit()
 
     # Nom proposé au téléchargement, sans caractère dangereux : « cv-12-Ana_Silva.pdf ».
     nom_lisible = secure_filename(candidat.nom)
@@ -1268,6 +1306,7 @@ def analyser_candidat(id_candidat):
     enregistrement.langue = offre.langue
     enregistrement.genere_le = datetime.now(timezone.utc)
     db.session.add(enregistrement)
+    noter_action("analyse_faite", candidat=candidat, detail=analyse.mode)
     db.session.commit()
 
     flash("analyse_done", "succes")
@@ -1359,6 +1398,7 @@ def planifier_entretien(id_candidat):
         return _afficher_candidat(candidat, erreurs=erreurs, statut=400, saisie_entretien=saisie)
     entretien = Interview(candidat=candidat, **valeurs)
     db.session.add(entretien)
+    noter_action("entretien_planifie", candidat=candidat)
     db.session.commit()
     notifier_entretien(entretien)
     flash("entretien_planned", "succes")
@@ -1371,6 +1411,7 @@ def annuler_entretien(id_entretien):
     entretien = _mon_entretien_ou_404(id_entretien)
     if entretien.est_prevu:
         entretien.statut = ENTRETIEN_ANNULE
+        noter_action("entretien_annule", candidat=entretien.candidat)
         db.session.commit()
         notifier_entretien(entretien, annule=True)
         flash("entretien_cancelled", "succes")
@@ -1437,6 +1478,7 @@ def courrier_candidat(id_candidat, type_courrier):
     # C'est le texte relu (et peut-être modifié) qui part, jamais le modèle seul.
     envoyer_email(candidat.email, sujet, texte + "\n", repondre_a=current_user.email)
     db.session.add(SentLetter(candidat=candidat, type=type_courrier, langue=langue))
+    noter_action("courrier_envoye", candidat=candidat, detail=type_courrier)
     db.session.commit()
     flash("courrier_sent", "succes")
     return redirect(url_for("espace.voir_candidat", id_candidat=candidat.id, _anchor="courriers"))

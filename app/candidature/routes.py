@@ -12,6 +12,7 @@ from flask import Blueprint, abort, g, redirect, make_response, render_template,
 
 from app.conservation import texte_consentement
 from app.cv import TAILLE_MAX_CV_MO, enregistrer_cv, lire_cv, supprimer_cv
+from app.historique import noter_action
 from app.i18n import brancher_langue
 from app.notifications import notifier_candidature
 from app.suivi.jeton import nouveau_jeton_suivi
@@ -112,6 +113,7 @@ def voir_offre(identifiant):
             suivi_empreinte=empreinte_suivi,
         )
         db.session.add(candidat)
+        noter_action("candidature_recue", candidat=candidat)  # auteur : aucun compte (le candidat)
         db.session.commit()
     except Exception:
         # Si la base refuse l'enregistrement, on ne laisse pas un CV orphelin sur le disque.

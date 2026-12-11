@@ -80,3 +80,38 @@
 <p aria-live="polite" class="form-hint espace-copie__message" role="status"></p>
 </div>
 {%- endmacro %}
+
+{# Historique des actions (fiche d'un candidat, page d'une offre). Aucune donnée personnelle
+   n'est enregistrée : seulement des codes traduits ici. L'auteur affiché est calculé à
+   l'affichage (l'e-mail d'un collègue, « Consultant Mwene », « Le candidat » ou
+   « Automatique ») : on ne garde que l'id du compte. avec_liens : lien vers la fiche
+   tant que la candidature existe (page de l'offre). #}
+{% macro historique(lignes, avec_liens=False) -%}
+<section aria-labelledby="history-title" class="card" id="historique">
+<h2 id="history-title">{{ t('historique_title') }}</h2>
+<p class="form-hint">{{ t('historique_hint') }}</p>
+{% if lignes %}
+<ol class="historique">
+{% for ligne in lignes %}
+<li class="historique__ligne">
+<time datetime="{{ ligne.quand | heure_locale('%Y-%m-%dT%H:%M') }}">{{ ligne.quand | date_heure }}</time>
+<span class="historique__action">{{ t('historique_action_' ~ ligne.action) }}
+{%- if ligne.detail %} : {% if ligne.action == 'statut_change' %}{{ t('candidats_status_' ~ ligne.detail) }}{% elif ligne.action == 'courrier_envoye' %}{{ t('courrier_title_' ~ ligne.detail) }}{% else %}{{ t('historique_detail_' ~ ligne.detail) }}{% endif %}{% endif %}</span>
+<span class="historique__auteur">
+{%- if ligne.compte is none -%}
+{{ t('historique_auteur_candidat') if ligne.action in ('candidature_recue', 'candidature_retiree') else t('historique_auteur_systeme') }}
+{%- elif ligne.compte.is_admin -%}
+{{ t('historique_auteur_mwene') }}
+{%- else -%}
+{{ ligne.compte.email }}
+{%- endif -%}
+</span>
+{% if avec_liens and ligne.candidate_id %}<a href="{{ url_for('espace.voir_candidat', id_candidat=ligne.candidate_id) }}">{{ t('historique_voir_candidature') }}</a>{% endif %}
+</li>
+{% endfor %}
+</ol>
+{% else %}
+<p class="form-hint">{{ t('historique_none') }}</p>
+{% endif %}
+</section>
+{%- endmacro %}

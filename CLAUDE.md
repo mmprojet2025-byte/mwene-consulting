@@ -26,7 +26,8 @@ Application web Flask de Mwene Consulting, cabinet de conseil en RH pour les PME
 |---|---|
 | `app/__init__.py` | `create_app()` : extensions, blueprints, redirection de `/` vers la langue, pages d'erreur traduites, en-têtes de sécurité et CSP, commandes `init-db`, `create-admin`, `purger-cv` |
 | `app/config.py` | `DevelopmentConfig`, `TestConfig`, `ProductionConfig` (variables d'environnement lues dans `create_app()`) |
-| `app/models.py` | `Country`, `Company`, `User`, `JobOffer`, `Candidate`, `CvAnalysis`, `Interview`, `SentLetter` |
+| `app/models.py` | `Country`, `Company`, `User`, `JobOffer`, `Candidate`, `CvAnalysis`, `Interview`, `SentLetter`, `ActionLog` |
+| `app/historique.py` | `noter_action()`, la seule façon d'écrire dans l'historique des actions |
 | `app/i18n.py` + `translations/*.json` | Textes PT, FR, EN (mêmes clés), `t()`, `brancher_langue()` |
 | `app/securite.py` | Connexion, CSRF, limites, `admin_requis`, `entreprise_requise` |
 | `app/vitrine/` | Site vitrine (`/<lang>/…`) |
@@ -49,6 +50,7 @@ Invariants à ne jamais casser (détail dans `docs/ARCHITECTURE.md`) :
 - CSP stricte : aucun attribut `style`, `<style>`, `onclick` ni script sans nonce dans les gabarits ; couleurs seulement par les variables de `style.css`.
 - Les CV ne sont jamais dans `static/`, passent par `chemin_cv()`, se téléchargent en pièce jointe ; une candidature se supprime seulement par `supprimer_candidature()`.
 - Un e-mail part seulement par `envoyer_email()`, sans donnée saisie par un visiteur ; l'IA passe seulement par `appeler_ia()` et ne décide jamais (ni note, ni statut).
+- L'historique des actions ne contient jamais de donnée personnelle (codes d'une liste fermée seulement) et s'écrit par `noter_action()`, dans la transaction de l'action.
 - Tout changement de modèle demande une migration, générée contre une base temporaire.
 - Aucun appel réel (IA, SMTP) dans les tests.
 

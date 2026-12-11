@@ -633,3 +633,79 @@ class SentLetter(db.Model):
 
     def __repr__(self):
         return f"<SentLetter {self.id} (candidat {self.candidate_id}, {self.type})>"
+
+
+# --- Historique des actions (finalisation de la v3, point 2) ---------------------------------
+
+# Chaque action possible, avec les détails qu'elle accepte (None : aucun détail).
+# Liste FERMÉE : un détail n'est jamais un texte saisi, seulement un de ces codes.
+# Le libellé affiché vient des traductions : « historique_action_<action> ».
+ACTIONS_HISTORIQUE = {
+    "offre_creee": (None,),
+    "offre_modifiee": (None,),
+    "offre_fermee": (None,),
+    "offre_rouverte": (None,),
+    "offre_supprimee": (None,),
+    "candidature_recue": (None,),
+    "statut_change": STATUTS_CANDIDAT,
+    "cv_telecharge": (None,),
+    "analyse_faite": MODES_ANALYSE,
+    "entretien_planifie": (None,),
+    "entretien_annule": (None,),
+    "courrier_envoye": TYPES_COURRIER,
+    "candidature_supprimee": (None,),
+    "candidature_retiree": (None,),
+    "candidature_purgee": (None,),
+}
+# Actions qui font disparaître la candidature : l'entrée est gardée sans lien vers elle.
+ACTIONS_SUPPRESSION = ("candidature_supprimee", "candidature_retiree", "candidature_purgee")
+
+
+class ActionLog(db.Model):
+    """Une ligne de l'historique : qui (le compte réel), quoi, quand, sur quelle
+    offre ou candidature.
+
+    AUCUNE donnée personnelle : ni nom, ni e-mail, ni texte. Seulement des
+    identifiants et des codes d'une liste fermée (ACTIONS_HISTORIQUE).
+    Quand une candidature ou une offre est supprimée, ses lignes restent, sans
+    lien (ON DELETE SET NULL). Pour lire l'historique depuis une page, passez par
+    _historique_de_mon_entreprise() (app/espace/routes.py) ; pour écrire, par
+    noter_action() (app/historique.py).
+    """
+
+    __tablename__ = "historique_actions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    quand: Mapped[datetime] = mapped_column(default=_maintenant, index=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    # Le compte qui a agi. Vide : le candidat (candidature, retrait) ou le système (purge).
+    compte_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    job_offer_id: Mapped[int | None] = mapped_column(
+        ForeignKey("job_offers.id", ondelete="SET NULL"), index=True
+    )
+    candidate_id: Mapped[int | None] = mapped_column(
+        ForeignKey("candidates.id", ondelete="SET NULL"), index=True
+    )
+    action: Mapped[str] = mapped_column(String(40))
+    detail: Mapped[str | None] = mapped_column(String(20))
+
+    entreprise: Mapped["Company"] = relationship()
+    compte: Mapped["User | None"] = relationship()
+    offre: Mapped["JobOffer | None"] = relationship()
+    candidat: Mapped["Candidate | None"] = relationship()
+
+    @validates("action")
+    def _verifier_action(self, cle, valeur):
+        if valeur not in ACTIONS_HISTORIQUE:
+            raise ValueError(f"Action inconnue : {valeur!r}")
+        return valeur
+
+    @validates("detail")
+    def _verifier_detail(self, cle, valeur):
+        # L'action est toujours donnée avant le détail (voir noter_action()).
+        if valeur not in ACTIONS_HISTORIQUE.get(self.action, ()):
+            raise ValueError(f"Détail invalide pour {self.action!r} : {valeur!r}")
+        return valeur
+
+    def __repr__(self):
+        return f"<ActionLog {self.id} {self.action} (entreprise {self.company_id})>"

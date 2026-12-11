@@ -81,7 +81,7 @@ def voir(jeton):
 def retirer(jeton):
     """Le candidat retire sa candidature : tout est supprimé, CV compris."""
     candidat = _candidature_du_jeton_ou_404(jeton)
-    supprimer_candidature(candidat)
+    supprimer_candidature(candidat, action="candidature_retiree")
     return redirect(url_for("suivi.retiree"))
 
 

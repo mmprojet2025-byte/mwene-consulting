@@ -1532,6 +1532,14 @@ body.espace-app > main { grid-column: 2; min-width: 0; }
 .espace-agenda__detail { font-size: 0.9rem; color: var(--text); }
 .espace-agenda__fuseau { font-size: 0.8rem; color: var(--text-light); }
 
+/* Historique des actions (fiche d'un candidat, page d'une offre) */
+.historique { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.historique__ligne { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-bottom: 10px; border-bottom: 1px solid var(--gray-mid); font-size: 0.9rem; }
+.historique__ligne:last-child { border-bottom: 0; padding-bottom: 0; }
+.historique__ligne time { color: var(--text-light); min-width: 14em; }
+.historique__action { font-weight: 600; }
+.historique__auteur { color: var(--text-light); }
+
 .espace-partage { background: var(--white); }
 .espace-copie__ligne { display: flex; flex-wrap: wrap; gap: 8px; }
 .espace-copie__champ { flex: 1 1 200px; min-width: 0; font-size: 0.85rem; }

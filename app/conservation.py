@@ -8,6 +8,7 @@ et le texte de consentement garde la mention provisoire « [… à compléter] �
 from datetime import datetime, timezone
 
 from app.cv import supprimer_cv
+from app.historique import noter_action
 from app.i18n import t
 from app.models import Candidate, Company, Country, JobOffer, db
 
@@ -27,7 +28,7 @@ def texte_consentement(pays, langue):
     )
 
 
-def supprimer_candidature(candidat):
+def supprimer_candidature(candidat, action="candidature_supprimee"):
     """Supprime une candidature ET le fichier de son CV (droit à l'effacement, purge).
 
     L'ordre compte : la suppression est d'abord envoyée à la base (flush) sans être
@@ -37,6 +38,9 @@ def supprimer_candidature(candidat):
     CV sur le disque sans sa candidature.
     """
     nom_fichier = candidat.cv_fichier
+    # La ligne de l'historique (supprimée, retirée par le candidat ou purgée) reste,
+    # sans lien vers la candidature. Elle disparaît avec le rollback si l'effacement échoue.
+    noter_action(action, offre=candidat.offre)
     db.session.delete(candidat)
     db.session.flush()
     try:
@@ -91,7 +95,7 @@ def purger(simulation=False, maintenant=None, journal=None):
     supprimees = echecs = 0
     for candidat in candidats:
         try:
-            supprimer_candidature(candidat)
+            supprimer_candidature(candidat, action="candidature_purgee")
             supprimees += 1
         except Exception as erreur:  # fichier impossible à effacer : on réessaiera
             echecs += 1
