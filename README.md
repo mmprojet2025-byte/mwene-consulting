@@ -250,17 +250,18 @@ Rien n'est inventé, mais certains textes n'ont pas encore été relus :
 - **Autres textes des candidatures** (étape 11) : clés `candidature_*`, `offres_public_link_*` et `erreur_too_large_*`, dans les 3 langues.
 - **Libellés des statuts des candidats** (étape 12, clés `candidats_status_*`) :
 
-  | Statut | PT | FR | EN |
+  | Statut | PT (badge / colonne) | FR (badge / colonne) | EN |
   |---|---|---|---|
-  | `recu` | Recebida | Reçue | Received |
-  | `preselectionne` | Pré-selecionado | Présélectionné | Shortlisted |
-  | `entretien` | Entrevista | Entretien | Interview |
-  | `retenu` | Selecionado | Retenu | Hired |
-  | `refuse` | Recusado | Refusé | Rejected |
+  | `recu` | Recebida / Recebidas | Reçue / Reçues | Received |
+  | `preselectionne` | Pré-selecionada / Pré-selecionadas | Présélectionnée / Présélectionnées | Shortlisted |
+  | `entretien` | Em entrevista | En entretien | Interviewing |
+  | `retenu` | Selecionada / Selecionadas | Retenue / Retenues | Hired |
+  | `refuse` | Recusada / Recusadas | Refusée / Refusées | Rejected |
 
-  En portugais, « Selecionado » (*retenu*) et « Pré-selecionado » se ressemblent : la propriétaire peut préférer un autre mot, comme « Contratado ». « Recebida » et « Reçue » parlent de la candidature, les autres libellés parlent du candidat. Les autres textes du suivi (clés `candidats_*`) sont aussi à relire dans les 3 langues.
+  Depuis la finalisation (point 5), tous les libellés sont accordés avec « candidature » (féminin), en badge et en titre de colonne (choix provisoire, question 20). En portugais, « Selecionada » (*retenue*) et « Pré-selecionada » se ressemblent : la propriétaire peut préférer un autre mot, comme « Contratada ». Les autres textes du suivi (clés `candidats_*`) sont aussi à relire dans les 3 langues.
 - **Textes de l'aide de l'IA** (étape 13, clés `ia_*`, dans les 3 langues). Ils comprennent la mention « Mode démo — texte généré sans IA » et les intitulés du brouillon de démonstration (« Missions principales », « Profil recherché », « Conditions »…).
 - **Finalisation de la v3** (voir `docs/PLAN-v3-finalisation.md`) :
+  - point 5 : libellés des statuts au féminin (voir le tableau des statuts ci-dessus).
   - point 4 : champs des offres, clés `offres_place_*`, `offres_contract_*`, `offres_time_*`, `offres_deadline_*`, `offres_error_*` (lieu, contrat, temps, date limite), `offres_not_specified`, `offres_choose`. **Types de contrat** : CDI et CDD sont des notions françaises ; le portugais dit « Contrato sem termo / a termo » (Portugal) et l'anglais « Permanent / Fixed-term contract ». Pour l'Angola, on dit plutôt « contrato por tempo indeterminado / determinado » : à valider.
   - point 3 : accès consultant, clés `consultant_*` et `historique_action_consultant_*`, dans les 3 langues.
   - point 2 : historique des actions, clés `historique_*` (libellés des actions, « Consultant Mwene », « Automatique »…), dans les 3 langues.

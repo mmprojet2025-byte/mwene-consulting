@@ -137,7 +137,7 @@ Ce fichier contient le détail de l'architecture, déplacé depuis `CLAUDE.md` (
   - `POST /candidats/<id>/supprimer`.
 
   Les POST demandent un jeton CSRF, et la suppression par un simple lien répond 405.
-- Statuts `STATUTS_CANDIDAT` = `recu`, `preselectionne`, `entretien`, `retenu`, `refuse`, avec les libellés `candidats_status_<statut>` et une classe CSS `badge--<statut>`. **Tous restent possibles dans n'importe quel ordre** (choix validé) : la personne décide et peut corriger. Une valeur hors de la liste reçoit 400 (`candidats_error_status`), sans rien modifier. L'IA ne change jamais un statut.
+- Statuts `STATUTS_CANDIDAT` = `recu`, `preselectionne`, `entretien`, `retenu`, `refuse`, avec les libellés `candidats_status_<statut>` (badges) et `candidats_column_<statut>` (colonnes), accordés avec « candidature » au féminin en FR et PT (finalisation, point 5 : « Présélectionnée », « Retenues »… ; `test_statuts_feminin.py`) et une classe CSS `badge--<statut>`. **Tous restent possibles dans n'importe quel ordre** (choix validé) : la personne décide et peut corriger. Une valeur hors de la liste reçoit 400 (`candidats_error_status`), sans rien modifier. L'IA ne change jamais un statut.
 - **Téléchargement du CV : toujours en pièce jointe, jamais affiché** :
   - `send_file(..., as_attachment=True, mimetype="application/octet-stream")` : avec `application/pdf`, Firefox l'ouvrirait dans son lecteur même en pièce jointe ;
   - en-têtes `Cache-Control: no-store` et `Content-Security-Policy: default-src 'none'; sandbox`, sans ETag ni requête conditionnelle ;
