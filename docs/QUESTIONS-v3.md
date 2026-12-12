@@ -22,7 +22,7 @@ Rien n'a été inventé : chaque information manquante est marquée `[à complé
 ## Suivi par le candidat
 
 9. **États montrés au candidat** : « Reçue » (reçu), « En cours d'examen » (présélectionné, entretien), « Examen terminé » (retenu **et** refusé, pour qu'un refus ne s'apprenne pas sur cette page avant le courrier). Ces choix vous conviennent-ils ?
-10. **Retrait par le candidat** : la candidature est supprimée tout de suite, sans prévenir l'entreprise. Faut-il envoyer une alerte à l'entreprise ?
+10. **Retrait par le candidat** : la candidature est supprimée tout de suite. Faut-il envoyer une alerte à l'entreprise ? **Choix provisoire à valider** : oui, un e-mail à chaque compte actif de l'entreprise, avec le titre de l'offre seulement (ni nom ni e-mail du candidat). Textes `email_retrait_*`.
 
 ## Identité visuelle
 

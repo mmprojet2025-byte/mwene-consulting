@@ -20,6 +20,7 @@ from app.conservation import supprimer_candidature
 from app.courriers import prochain_entretien
 from app.i18n import brancher_langue
 from app.models import Candidate, db
+from app.notifications import destinataires_de_l_entreprise, notifier_retrait
 from app.securite import limiter
 from app.suivi.jeton import LONGUEUR_MAX_JETON_SUIVI, empreinte_jeton
 
@@ -81,7 +82,11 @@ def voir(jeton):
 def retirer(jeton):
     """Le candidat retire sa candidature : tout est supprimé, CV compris."""
     candidat = _candidature_du_jeton_ou_404(jeton)
+    # Lus avant la suppression ; l'alerte part après, seulement si elle a réussi.
+    titre_offre = candidat.offre.titre
+    destinataires = destinataires_de_l_entreprise(candidat.offre.company)
     supprimer_candidature(candidat, action="candidature_retiree")
+    notifier_retrait(titre_offre, destinataires)
     return redirect(url_for("suivi.retiree"))
 
 

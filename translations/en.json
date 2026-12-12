@@ -717,5 +717,7 @@
   "offres_error_deadline": "The deadline is not a valid date.",
   "offres_error_deadline_past": "The deadline cannot be in the past.",
   "offres_error_reopen_deadline": "This job offer's deadline has passed: change it (or remove it) before reopening the offer.",
-  "historique_action_offre_fermee_auto": "Job offer closed (deadline)"
+  "historique_action_offre_fermee_auto": "Job offer closed (deadline)",
+  "email_retrait_subject": "Application withdrawn: {offre}",
+  "email_retrait_body": "Hello,\n\nA candidate has withdrawn their application for the offer \"{offre}\". The application and the CV have been deleted.\n\nMwene Consulting\n"
 }

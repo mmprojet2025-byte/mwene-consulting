@@ -60,6 +60,22 @@ def notifier_candidature(candidat, lien_suivi):
         _courriel(compte.email, "email_alerte", langue, {"offre": offre.titre, "lien": lien})
 
 
+def destinataires_de_l_entreprise(entreprise):
+    """(e-mail, langue) de chaque compte ACTIF de l'entreprise."""
+    return [(compte.email, compte.langue_emails) for compte in entreprise.users if compte.is_active]
+
+
+def notifier_retrait(titre_offre, destinataires):
+    """Le candidat a retiré sa candidature (finalisation, point 6) : alerte à chaque
+    compte actif de l'entreprise, avec le titre de l'offre SEULEMENT. Ni le nom, ni
+    l'e-mail du candidat, ni lien : la candidature n'existe plus.
+
+    titre_offre et destinataires (destinataires_de_l_entreprise()) sont lus AVANT la
+    suppression ; la fonction est appelée APRÈS (aucun e-mail si elle échoue)."""
+    for adresse, langue in destinataires:
+        _courriel(adresse, "email_retrait", langue, {"offre": titre_offre})
+
+
 def notifier_entretien(entretien, annule=False):
     """E-mail au candidat (dans sa langue) : entretien planifié, ou annulé.
     Date et heure dans le fuseau de l'entreprise, avec le nom du fuseau."""

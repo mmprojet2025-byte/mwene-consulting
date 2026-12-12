@@ -717,5 +717,7 @@
   "offres_error_deadline": "A data limite não é válida.",
   "offres_error_deadline_past": "A data limite não pode estar no passado.",
   "offres_error_reopen_deadline": "A data limite desta oferta já passou: altere-a (ou retire-a) antes de reabrir a oferta.",
-  "historique_action_offre_fermee_auto": "Oferta fechada (data limite)"
+  "historique_action_offre_fermee_auto": "Oferta fechada (data limite)",
+  "email_retrait_subject": "Candidatura retirada: {offre}",
+  "email_retrait_body": "Olá,\n\nUm candidato retirou a sua candidatura à oferta «{offre}». A candidatura e o CV foram eliminados.\n\nMwene Consulting\n"
 }
