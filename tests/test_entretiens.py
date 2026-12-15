@@ -115,7 +115,10 @@ def test_email_au_candidat_dans_sa_langue_avec_le_fuseau(client, donnees, courri
     assert message["To"] == "ana@exemple.test"
     assert message["Subject"] == "Entretien : Contabilista"
     corps = message.get_content()
-    assert f"{ANNEE}-03-15" in corps
+    # Date en toutes lettres, avec l'année, comme dans l'Espace (jamais 2027-03-15).
+    jour = t("date_jours", "fr").split("|")[datetime(ANNEE, 3, 15).weekday()]
+    assert f"Date : {jour} 15 mars {ANNEE}\n" in corps
+    assert f"{ANNEE}-03-15" not in corps
     # Nom lisible du fuseau, comme dans l'Espace (jamais le nom IANA).
     assert "14:00 (heure de Luanda)" in corps
     assert "Africa/Luanda" not in corps
@@ -365,3 +368,36 @@ def test_annulation_previent_toujours_le_candidat(app, client, donnees, courriel
     id_entretien = entretiens(app)[0].id
     client.post(f"/pt/espace/entretiens/{id_entretien}/annuler", data={"csrf_token": jeton(client)})
     assert len(courriels) == 1 and courriels[0]["Subject"].startswith("Entretien annulé")
+
+
+# Date en toutes lettres dans la langue du candidat (défaut de l'audit) : jamais 2025-01-14.
+DATES_EN_TOUTES_LETTRES = {
+    "pt": ("Data: terça-feira, 14 de janeiro de 2025\n", "A entrevista de terça-feira, 14 de janeiro de 2025 às 10:30"),
+    "fr": ("Date : mardi 14 janvier 2025\n", "L'entretien du mardi 14 janvier 2025 à 10:30"),
+    "en": ("Date: Tuesday 14 January 2025\n", "The interview on Tuesday 14 January 2025 at 10:30"),
+}
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_email_date_en_toutes_lettres_dans_la_langue_du_candidat(app, lang, courriels):
+    from app.notifications import notifier_entretien
+
+    with app.app_context():
+        ajouter_pays_initiaux()
+        portugal = db.session.execute(db.select(Country).filter_by(code="PT")).scalar_one()
+        entreprise = Company(nom="Empresa Lisboa", country=portugal, fuseau_horaire="Europe/Lisbon")
+        offre = JobOffer(company=entreprise, titre="Contabilista", description="D", langue="pt", devise="EUR")
+        candidat = Candidate(offre=offre, nom="Ana", email="ana@exemple.test", cv_fichier="b" * 32 + ".pdf",
+                             consentement_le=datetime(2025, 1, 1), consentement_version="2", consentement_langue=lang)
+        # Mardi 14 janvier 2025, 10:30 UTC = 10:30 à Lisbonne. La langue de la page n'intervient pas.
+        entretien = Interview(candidat=candidat, debut=datetime(2025, 1, 14, 10, 30), duree_minutes=30, mode="visio")
+        db.session.add_all([entreprise, offre, candidat, entretien])
+        db.session.commit()
+        notifier_entretien(entretien)
+        notifier_entretien(entretien, annule=True)
+    planifie, annule = (m.get_content() for m in courriels)
+    attendu_planifie, attendu_annule = DATES_EN_TOUTES_LETTRES[lang]
+    assert attendu_planifie in planifie
+    assert attendu_annule in annule
+    for corps in (planifie, annule):
+        assert "2025-01-14" not in corps

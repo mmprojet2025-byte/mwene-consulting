@@ -100,6 +100,7 @@ def test_modeles_remplis(app, donnees, lang, type_courrier):
         assert f"14:00 ({nom})" in texte and "Rua 1, Luanda" in texte
         assert "Africa/Luanda" not in texte
         assert t("entretien_mode_sur_place", lang) in texte
+        assert not re.search(r"\d{4}-\d{2}-\d{2}", texte)  # jamais une date 2026-12-20
     # Plus aucun marqueur du modèle.
     assert not re.search(r"\{(offre|date|heure|fuseau|duree|mode|lieu)\}", texte)
 
@@ -250,3 +251,19 @@ def test_page_accessible(client, donnees, lang, type_courrier):
     html = client.get(f"/{lang}/espace/candidats/{donnees['ana']}/courrier/{type_courrier}").get_data(as_text=True)
     assert html.count("<h1") == 1
     assert '<label class="form-label" for="letter-subject">' in html
+
+
+@pytest.mark.parametrize("lang, attendu", [
+    ("pt", "Data: terça-feira, 13 de janeiro de 2099\nHora: 14:00"),
+    ("fr", "Date : mardi 13 janvier 2099\nHeure : 14:00"),
+    ("en", "Date: Tuesday 13 January 2099\nTime: 14:00"),
+])
+def test_convocation_date_en_toutes_lettres(app, donnees, lang, attendu):
+    """Date en toutes lettres dans la langue choisie, comme dans l'Espace (défaut de l'audit)."""
+    with app.app_context():
+        candidat = db.session.get(Candidate, donnees["ana"])
+        candidat.entretiens[0].debut = datetime(2099, 1, 13, 13, 0)  # 14:00 à Luanda, un mardi
+        db.session.commit()
+        _, texte = preparer_courrier("convocation", candidat, lang)
+    assert attendu in texte
+    assert "2099-01-13" not in texte

@@ -92,3 +92,35 @@ def nom_lisible_du_fuseau(fuseau, langue):
         ville = fuseau.rsplit("/", 1)[-1].replace("_", " ")
     # Une seule clé à remplacer, et la ville ne vient jamais d'une saisie.
     return t("fuseau_heure_de", langue).replace("{ville}", ville)
+
+
+def parties_de_date(jour, langue):
+    """Jour et mois traduits d'une date (ou date et heure) déjà locale : clés date_*,
+    noms séparés par « | »."""
+    from app.i18n import t
+
+    def nom(cle, index):
+        return t(cle, langue).split("|")[index]
+
+    return {
+        "jour": nom("date_jours", jour.weekday()),
+        "jour_court": nom("date_jours_courts", jour.weekday()),
+        "numero": jour.day,
+        "mois": nom("date_mois", jour.month - 1),
+        "mois_court": nom("date_mois_courts", jour.month - 1),
+        "annee": jour.year,
+    }
+
+
+def date_en_toutes_lettres(jour, langue, cle_format="date_format_long", avec_annee=True):
+    """« mardi 15 décembre 2026 », « terça-feira, 15 de dezembro de 2026 »… dans la
+    langue donnée, avec les mêmes clés que les pages de l'Espace (date_format_*).
+    « jour » est déjà dans le bon fuseau (heure_locale()). avec_annee=True ajoute
+    l'année (clé <cle_format>_annee) : toujours dans un e-mail ou un courrier, qu'on
+    relit plus tard. Une seule passe (remplir_modele)."""
+    from app.i18n import t
+    from app.notifications import remplir_modele
+
+    if avec_annee:
+        cle_format += "_annee"
+    return remplir_modele(t(cle_format, langue), parties_de_date(jour, langue))

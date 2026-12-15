@@ -18,7 +18,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.config import DevelopmentConfig
 from app.conservation import purger, texte_duree
-from app.fuseaux import FUSEAU_PAR_DEFAUT, heure_locale, maintenant_utc, nom_lisible_du_fuseau
+from app.fuseaux import FUSEAU_PAR_DEFAUT, date_en_toutes_lettres, heure_locale, maintenant_utc, nom_lisible_du_fuseau
 from app.i18n import (
     LANGUE_PAR_DEFAUT,
     LANGUES,
@@ -303,20 +303,6 @@ def create_app(config_class=DevelopmentConfig):
         """Nom lisible d'un fuseau dans la langue de la page (voir nom_lisible_du_fuseau)."""
         return nom_lisible_du_fuseau(fuseau, g.get("lang", LANGUE_PAR_DEFAUT))
 
-    def parties_de_date(local, aujourd_hui=None):
-        """Jour et mois traduits (clés date_*, noms séparés par « | »)."""
-        def nom(cle, index):
-            return t_template(cle).split("|")[index]
-
-        return {
-            "jour": nom("date_jours", local.weekday()),
-            "jour_court": nom("date_jours_courts", local.weekday()),
-            "numero": local.day,
-            "mois": nom("date_mois", local.month - 1),
-            "mois_court": nom("date_mois_courts", local.month - 1),
-            "annee": local.year,
-        }
-
     @app.template_filter("date_texte")
     def filtre_date_texte(moment, cle_format="date_format_long", fuseau=None):
         """{{ entretien.debut | date_texte }} : « jeudi 3 décembre » dans la langue de
@@ -324,16 +310,14 @@ def create_app(config_class=DevelopmentConfig):
         compte connecté). cle_format : date_format_long, date_format_short ou
         date_format_day (jour abrégé seul). Une date d'une autre année que l'année en
         cours porte aussi l'année (clé <cle_format>_annee). Une seule passe."""
-        from app.notifications import remplir_modele
 
         fuseau = fuseau or fuseau_affiche()
         local = heure_locale(moment, fuseau)
         if local is None:
             return ""
-        if cle_format in ("date_format_long", "date_format_short"):
-            if local.year != heure_locale(maintenant_utc(), fuseau).year:
-                cle_format += "_annee"
-        return remplir_modele(t_template(cle_format), parties_de_date(local))
+        avec_annee = (cle_format in ("date_format_long", "date_format_short")
+                      and local.year != heure_locale(maintenant_utc(), fuseau).year)
+        return date_en_toutes_lettres(local, g.get("lang", LANGUE_PAR_DEFAUT), cle_format, avec_annee)
 
     @app.template_filter("date_heure")
     def filtre_date_heure(moment, fuseau=None):
@@ -357,14 +341,11 @@ def create_app(config_class=DevelopmentConfig):
         """{{ offre.date_limite | jour_texte }} : un jour du calendrier (date seule,
         sans heure, donc sans conversion de fuseau), « jeudi 3 décembre » dans la
         langue de la page, avec l'année si ce n'est pas l'année en cours."""
-        from app.notifications import remplir_modele
 
         if jour is None:
             return ""
-        cle_format = "date_format_long"
-        if jour.year != maintenant_utc().year:
-            cle_format += "_annee"
-        return remplir_modele(t_template(cle_format), parties_de_date(jour))
+        return date_en_toutes_lettres(jour, g.get("lang", LANGUE_PAR_DEFAUT),
+                                      avec_annee=jour.year != maintenant_utc().year)
 
     @app.template_filter("date_relative")
     def filtre_date_relative(moment):

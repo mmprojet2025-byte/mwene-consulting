@@ -20,7 +20,7 @@ import re
 from flask import url_for
 
 from app.courriel import envoyer_email
-from app.fuseaux import heure_locale, nom_lisible_du_fuseau
+from app.fuseaux import date_en_toutes_lettres, heure_locale, nom_lisible_du_fuseau
 from app.i18n import t
 
 
@@ -87,7 +87,7 @@ def notifier_entretien(entretien, annule=False):
     valeurs = {
         "offre": offre.titre,
         "entreprise": entreprise.nom,
-        "date": local.strftime("%Y-%m-%d"),
+        "date": date_en_toutes_lettres(local, langue),  # comme dans l'Espace, avec l'année
         "heure": local.strftime("%H:%M"),
         "fuseau": nom_lisible_du_fuseau(entreprise.fuseau_horaire, langue),
         "duree": str(entretien.duree_minutes),

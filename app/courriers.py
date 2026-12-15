@@ -9,7 +9,7 @@ Le texte est toujours relu (et modifiable) par une personne avant l'envoi.
 Envoyer un courrier ne change jamais le statut du candidat.
 """
 
-from app.fuseaux import heure_locale, maintenant_utc, nom_lisible_du_fuseau
+from app.fuseaux import date_en_toutes_lettres, heure_locale, maintenant_utc, nom_lisible_du_fuseau
 from app.i18n import t
 from app.models import TYPES_COURRIER
 from app.notifications import remplir_modele
@@ -39,7 +39,7 @@ def valeurs_du_courrier(type_courrier, candidat, langue):
             raise SansEntretienPrevu()
         local = heure_locale(entretien.debut, entreprise.fuseau_horaire)
         valeurs.update({
-            "date": local.strftime("%Y-%m-%d"),
+            "date": date_en_toutes_lettres(local, langue),  # comme dans l'Espace, avec l'année
             "heure": local.strftime("%H:%M"),
             "fuseau": nom_lisible_du_fuseau(entreprise.fuseau_horaire, langue),
             "duree": str(entretien.duree_minutes),
