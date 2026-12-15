@@ -309,6 +309,21 @@ def test_menu_de_l_entreprise_avec_l_administration(client, donnees):
     assert "<strong>Kianda Lda</strong>" in menu
 
 
+@pytest.mark.parametrize("lang", LANGUES)
+def test_tableau_de_bord_sans_raccourcis_de_l_administration(client, donnees, lang):
+    """Défaut de l'audit : en accès consultant, le tableau de bord est celui de
+    l'entreprise, sans les tuiles de l'administration (le lien du menu suffit)."""
+    se_connecter(client, ADMIN)
+    tuile = f'<a class="card espace-tile" href="/{lang}/espace/admin/pays">'
+    assert tuile in client.get(f"/{lang}/espace/tableau-de-bord").get_data(as_text=True)
+    travailler_pour(client, donnees["a"])
+    html = client.get(f"/{lang}/espace/tableau-de-bord").get_data(as_text=True)
+    assert 'class="card espace-tile"' not in html
+    assert escape(t("compte_tile_text", lang)) not in html
+    menu = html[html.index('class="espace-menu"'):html.index("</header>")]
+    assert f'href="/{lang}/espace/admin"' in menu
+
+
 def test_une_seule_fonction_decide_de_l_entreprise():
     """Les routes de l'Espace ne lisent plus l'entreprise du compte directement."""
     for fichier in ("app/espace/routes.py", "app/__init__.py", "app/templates/espace/_menu.html"):

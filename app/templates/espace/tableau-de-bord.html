@@ -115,7 +115,9 @@
 {% endif %}
 
 {# --- Administration Mwene : raccourcis ------------------------------------------ #}
-{% if current_user.is_admin %}
+{# Pas en accès consultant : sous le tableau de bord de l'entreprise, le lien
+   « Administration » du menu suffit. #}
+{% if current_user.is_admin and not mode_consultant() %}
 <div class="espace-grid espace-grid--tiles">
 <a class="card espace-tile" href="{{ url_for('espace.admin') }}">
 <h2>{{ t('admin_title') }}</h2>
