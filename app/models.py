@@ -437,6 +437,11 @@ class Candidate(db.Model):
     # elle n'était pas encore fixée (le texte contenait alors la mention provisoire).
     consentement_conservation_mois: Mapped[int | None] = mapped_column()
     cree_le: Mapped[datetime] = mapped_column(default=_maintenant)
+    # Date (UTC) de la dernière action sur la candidature (statut changé, entretien
+    # planifié ou annulé, courrier envoyé), mise à jour par noter_action(). La durée
+    # de conservation court à partir de cette date, sinon de cree_le (finalisation,
+    # point 8). Vide pour les candidatures sans action depuis la migration 0011.
+    derniere_action_le: Mapped[datetime | None] = mapped_column()
 
     offre: Mapped[JobOffer] = relationship(back_populates="candidats")
     # Dernière analyse du CV (étape 14). cascade : supprimer le candidat supprime

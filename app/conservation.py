@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from app.cv import supprimer_cv
 from app.historique import noter_action
 from app.i18n import t
-from app.models import Candidate, Company, Country, JobOffer, db
+from app.models import ENTRETIEN_PREVU, Candidate, Company, Country, Interview, JobOffer, db
 
 
 def texte_duree(mois, langue):
@@ -62,11 +62,24 @@ def moins_des_mois(moment, mois):
 
 
 def candidatures_a_purger(maintenant=None):
-    """Les candidatures plus anciennes que la durée de conservation de leur pays.
+    """Les candidatures sans action depuis plus que la durée de conservation de leur pays.
 
-    Un pays sans durée fixée n'est jamais concerné.
+    La durée court à partir de la dernière action sur la candidature
+    (Candidate.derniere_action_le : statut, entretien, courrier), sinon de sa date
+    d'envoi (finalisation, point 8). Une seule exception : une candidature qui a un
+    entretien prévu dans le futur n'est jamais purgée. Le statut ne protège pas :
+    une candidature oubliée dans « Présélectionnées » serait sinon gardée pour
+    toujours. Un pays sans durée fixée n'est jamais concerné.
     """
     maintenant = (maintenant or datetime.now(timezone.utc)).replace(tzinfo=None)
+    derniere_date = db.func.coalesce(Candidate.derniere_action_le, Candidate.cree_le)
+    entretien_a_venir = (
+        db.select(Interview.id)
+        .where(Interview.candidate_id == Candidate.id,
+               Interview.statut == ENTRETIEN_PREVU,
+               Interview.debut > maintenant)
+        .exists()
+    )
     resultat = []
     pays_avec_duree = db.session.execute(
         db.select(Country).where(Country.duree_conservation_mois.is_not(None))
@@ -77,7 +90,7 @@ def candidatures_a_purger(maintenant=None):
             db.select(Candidate)
             .join(Candidate.offre)
             .join(JobOffer.company)
-            .where(Company.country_id == pays.id, Candidate.cree_le < limite)
+            .where(Company.country_id == pays.id, derniere_date < limite, ~entretien_a_venir)
             .order_by(Candidate.id)
         ).scalars().all()
     return resultat

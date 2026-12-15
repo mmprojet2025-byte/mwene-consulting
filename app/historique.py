@@ -8,10 +8,17 @@ La ligne est seulement AJOUTÉE à la session : elle est enregistrée par le com
 de l'action elle-même. Si l'action est annulée (rollback), la ligne disparaît avec.
 """
 
+from datetime import datetime, timezone
+
 from flask import has_request_context
 from flask_login import current_user
 
 from app.models import ActionLog, db
+
+# Les actions qui repoussent la purge d'une candidature (Candidate.derniere_action_le,
+# finalisation, point 8). Le téléchargement du CV et l'analyse n'en font pas partie :
+# ce ne sont pas des actions sur la candidature.
+ACTIONS_SUR_LA_CANDIDATURE = frozenset({"statut_change", "entretien_planifie", "entretien_annule", "courrier_envoye"})
 
 
 def _compte_connecte():
@@ -41,5 +48,8 @@ def noter_action(action, offre=None, candidat=None, detail=None, entreprise_id=N
     ligne.compte = None if par_le_systeme else _compte_connecte()
     ligne.offre = offre
     ligne.candidat = candidat
+    if candidat is not None and action in ACTIONS_SUR_LA_CANDIDATURE:
+        # Même transaction que l'action : un rollback annule aussi cette date.
+        candidat.derniere_action_le = datetime.now(timezone.utc)
     db.session.add(ligne)
     return ligne
