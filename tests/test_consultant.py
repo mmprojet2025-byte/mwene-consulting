@@ -229,6 +229,34 @@ def test_quitter(app, client, donnees):
     assert [l[0] for l in historique(app)] == ["consultant_debut", "consultant_fin"]
 
 
+def test_deconnexion_en_mode_consultant(app, client, donnees):
+    """Défaut de l'audit : la déconnexion note « consultant_fin » et vide la session."""
+    se_connecter(client, ADMIN)
+    travailler_pour(client, donnees["a"])
+    reponse = poster(client, "/deconnexion")
+    assert reponse.status_code == 302 and reponse.headers["Location"].endswith("/pt/espace/connexion")
+    with app.app_context():
+        id_admin = db.session.execute(db.select(User.id).filter_by(email=ADMIN)).scalar_one()
+    assert historique(app) == [("consultant_debut", None, donnees["a"], id_admin),
+                               ("consultant_fin", None, donnees["a"], id_admin)]
+    with client.session_transaction() as session:
+        assert CLE_CONSULTANT not in session
+        assert set(session) <= {"_flashes"}  # seul le message « déconnecté » reste
+    # En se reconnectant, l'administrateur n'est plus en mode consultant.
+    se_connecter(client, ADMIN)
+    assert client.get("/pt/espace/offres").status_code == 403
+
+
+def test_deconnexion_sans_mode_consultant_ne_note_rien(app, client, donnees):
+    se_connecter(client, ADMIN)
+    poster(client, "/deconnexion")
+    se_connecter(client, RH_A)
+    poster(client, "/deconnexion")
+    assert historique(app) == []
+    with client.session_transaction() as session:
+        assert set(session) <= {"_flashes"}
+
+
 def test_changer_d_entreprise(app, client, donnees):
     se_connecter(client, ADMIN)
     travailler_pour(client, donnees["a"])

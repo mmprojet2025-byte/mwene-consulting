@@ -244,7 +244,16 @@ def tableau_de_bord():
 @espace.route("/deconnexion", methods=["POST"])  # POST + jeton CSRF : pas de déconnexion par simple lien
 @login_required
 def deconnexion():
+    # Accès consultant : la fin est notée comme avec « Quitter » (avant de couper
+    # la session, pour garder le compte de l'administrateur dans l'historique).
+    if mode_consultant():
+        noter_action("consultant_fin", entreprise_id=entreprise_courante().id)
+        db.session.commit()
     logout_user()
+    # On vide toute la session (choix de l'entreprise compris) : rien ne reste
+    # pour la prochaine personne qui se connecte dans ce navigateur.
+    session.clear()
+    oublier_entreprise_courante()
     flash("espace_logout_done", "succes")  # clé de traduction, traduite à l'affichage
     return redirect(url_for("espace.connexion"))
 
