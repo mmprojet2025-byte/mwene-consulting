@@ -54,9 +54,63 @@ Après les 9 étapes du plan, six demandes de plus, chacune avec ses commits `fe
 - **Données d'exemple des maquettes** : aucune n'est dans le code (noms, chiffres, dates, textes) ; des tests le vérifient.
 - Le rendu a été vérifié dans Chrome, sur ordinateur et à 360 px, avec un serveur jetable et une base en mémoire (jamais ta base).
 
+## 1 ter. Finalisation
+
+Le plan est dans [PLAN-v3-finalisation.md](PLAN-v3-finalisation.md). Les réponses de la propriétaire n'étant pas arrivées, **chaque choix est provisoire** : il est noté dans [QUESTIONS-v3.md](QUESTIONS-v3.md), avec l'endroit où il se change. Un commit par point, tests verts avant chacun, poussé sur `origin/v3`. **Trois nouvelles migrations** : `0009`, `0010` et `0011`, générées contre une base temporaire et jamais appliquées à ta base.
+
+| Point | Ce qui a changé | Migration | Commit |
+|---|---|---|---|
+| 0 | `CLAUDE.md` allégé ; tout le détail est dans `docs/ARCHITECTURE.md`. | — | `257b0b2` |
+| 1 | Pages légales et champ honeypot : plus aucun texte écrit en dur, tout est traduit dans les 3 langues. | — | `77ac18b` |
+| 2 | **Historique des actions** sur les offres et les candidatures (qui, quoi, quand), sans aucune donnée personnelle, affiché sur la fiche du candidat et sur la page de l'offre. | `0009` | `96b1efd` |
+| 3 | **Accès consultant** : un administrateur Mwene travaille dans l'Espace d'une entreprise cliente active (bandeau « Vous travaillez pour… », bouton « Quitter »). | — | `7748d77` |
+| 4 | **Offres** : lieu, type de contrat, temps de travail et date limite ; fermeture automatique le lendemain de la date limite (commande `fermer-offres-expirees`). | `0010` | `648d776` |
+| 5 | Statuts accordés avec « candidature », au féminin (« Présélectionnée », « Retenues »…). | — | `46b91c0` |
+| 6 | E-mail à l'entreprise quand un candidat retire sa candidature (titre de l'offre seulement). | — | `4e5baea` |
+| 7 | Case « Prévenir le candidat par e-mail », cochée par défaut, quand on planifie un entretien. | — | `f27d594` |
+| 8 | **Purge à partir de la dernière action** sur la candidature (statut, entretien, courrier) ; une candidature avec un entretien à venir n'est jamais purgée ; le statut ne protège pas. | `0011` | `56fb614` |
+
+Trois défauts relevés à l'audit, corrigés ensuite :
+
+- **Dates des e-mails d'entretien et des courriers** : « mardi 14 janvier 2025 » dans la langue du candidat, comme dans l'Espace, au lieu de « 2025-01-14 » (`c132d0d`).
+- **Déconnexion en mode consultant** : elle note « Fin de l'accès consultant » dans l'historique et vide toute la session (`f99cd1a`).
+- **Tableau de bord en mode consultant** : plus de raccourcis de l'administration sous celui de l'entreprise ; le lien « Administration » du menu suffit (`4a82175`).
+
+Et une nouvelle question (29, `16ae06c`) : le texte de consentement dit que les données vont « uniquement à l'entreprise qui publie cette offre », ce qui n'est plus exact avec l'accès consultant. Il est à reformuler avec le juriste ; il n'a pas été modifié.
+
+### Choix provisoires (à valider)
+
+Chacun est détaillé dans QUESTIONS-v3.md (questions 2, 4, 6, 7, 10, 20 et 22 à 28), avec l'endroit où il se change :
+
+- **Historique** : l'auteur affiché est l'e-mail du collègue, « Consultant Mwene », « Le candidat » ou « Automatique » ; les lignes d'une candidature supprimée restent, sans lien vers elle.
+- **Accès consultant** : les courriers ont pour `Reply-To` l'e-mail de l'administrateur ; la limite d'appels à l'IA est partagée avec l'entreprise.
+- **Offres** : lieu, contrat et temps de travail obligatoires dans le formulaire ; types de contrat CDI, CDD, stage, alternance, indépendant, autre (notions françaises, traduites « sem termo / a termo » et « Permanent / Fixed-term ») ; la date limite est le dernier jour inclus, à l'heure de l'entreprise.
+- **Statuts** au féminin en FR et PT ; « Interviewing » en anglais.
+- **Retrait** : un e-mail à chaque compte actif de l'entreprise.
+- **Entretien** : la case « Prévenir le candidat » est cochée par défaut ; l'annulation prévient toujours le candidat.
+- **Purge** : la durée court à partir de la dernière action (changement de statut, entretien planifié ou annulé, courrier envoyé ; pas le téléchargement du CV ni l'analyse) ; seule exception, un entretien prévu dans le futur.
+- **Dates dans les e-mails et les courriers** : toujours avec l'année (on les relit plus tard), alors que l'Espace ne l'affiche que pour une autre année que l'année en cours.
+
+### Commandes à lancer sur ta base (finalisation)
+
+Après celles de la section 3 (ou à leur place si ta base est déjà en `0008`), **après une copie de sauvegarde de la base** :
+
+1. Appliquer les migrations `0009` à `0011` :
+
+   ```bash
+   flask --app app db upgrade               # 0009 (historique), 0010 (champs des offres), 0011 (dernière action)
+   ```
+
+2. Ajouter à la **tâche quotidienne** chez l'hébergeur (quand il sera choisi) :
+
+   ```bash
+   flask --app app fermer-offres-expirees   # ferme les offres dont la date limite est passée
+   flask --app app purger-cv --simulation   # compte ce qui serait purgé ; puis purger-cv, une fois la durée fixée
+   ```
+
 ## 2. Les tests
 
-- **1038 tests passent** (795 à la première version de ce rapport), y compris avec `pytest -W error::sqlalchemy.exc.SAWarning`. La suite complète dure environ 2 min 50 s.
+- **1254 tests passent** (1038 avant la finalisation, 795 à la première version de ce rapport), y compris avec `pytest -W error::sqlalchemy.exc.SAWarning`. La suite complète dure environ 1 min 10 s.
 - **Aucun appel réel** n'est possible pendant les tests :
   - **IA** : la création d'un client Anthropic fait échouer le test ;
   - **SMTP** : la fixture `aucun_envoi_reel` refuse toute connexion à un serveur d'e-mail ;
@@ -68,6 +122,7 @@ Après les 9 étapes du plan, six demandes de plus, chacune avec ses commits `fe
   - `test_pays.py`, `test_fuseaux.py` et `test_conservation.py` ;
   - `test_interface.py` et `test_courriels.py` ;
   - `test_entretiens.py`, `test_courriers.py` et `test_suivi.py` ;
+  - finalisation : `test_historique.py`, `test_consultant.py`, `test_statuts_feminin.py`, `test_alerte_retrait.py` et `test_purge_derniere_action.py` (et de nouveaux tests dans les fichiers existants : champs des offres, case « Prévenir le candidat », dates en toutes lettres) ;
   - depuis : `test_identite_visuelle.py` (logo, favicon, contrastes WCAG calculés, or jamais en texte sur blanc), `test_tableau_de_bord.py`, `test_fiche_candidat.py` et `test_colonnes_candidats.py` (maquettes de l'Espace) ; `test_migrations.py` vérifie aussi la montée et la descente sur une base v2 remplie ; `test_vitrine.py` couvre les 4 pays, la langue du navigateur, la nouvelle page d'accueil et les pages Services, À propos et Contact (ancres, étiquettes, devis, boutons radio, `?service=` inconnu ou piégé qui ne coche rien, états du formulaire, honeypot, aucune donnée de la maquette dans les gabarits).
 - **Les tests que je n'ai pas pu faire** sont dans les sections 3 et 4 : un vrai serveur SMTP, un vrai Redis, un vrai navigateur et un lecteur d'écran.
 
@@ -91,11 +146,11 @@ pip install -r requirements.txt          # nouveaux paquets : Flask-Migrate, ale
 
 **Si ton premier `db upgrade` a échoué sur la migration `0003`** (erreur « FOREIGN KEY constraint failed »), repars de ta copie de sauvegarde : c'est corrigé (`e35bb12`). Pour voir où en est ta base : `flask --app app db current`.
 
-Ta base a été créée par la v2 (`create_all`), sans suivi des migrations. Il faut donc la marquer une fois comme étant au schéma de la v2, puis appliquer les migrations `0002` à `0008` :
+Ta base a été créée par la v2 (`create_all`), sans suivi des migrations. Il faut donc la marquer une fois comme étant au schéma de la v2, puis appliquer les migrations `0002` à `0011` :
 
 ```bash
 flask --app app db stamp 0001            # une seule fois : « cette base est au schéma de la v2 »
-flask --app app db upgrade               # applique 0002 → 0008
+flask --app app db upgrade               # applique 0002 → 0011 (0009 à 0011 : finalisation)
 flask --app app init-db                  # ajoute la France, la Belgique et le Portugal (sans doublon)
 ```
 
@@ -197,5 +252,10 @@ Ajoutées depuis la première version :
 19. **Colonnes ou tableau** pour les candidats d'une offre.
 20. **Accord des statuts** au féminin ou au masculin (« Reçues » / « Présélectionnés »).
 21. **Phrase de la bande des pays** sur l'accueil.
+
+Depuis la finalisation, les questions 2, 4, 6, 7, 10 et 20 ont un **choix provisoire à valider** (section 1 ter), et de nouvelles questions sont ajoutées :
+
+22. à 28. **Choix provisoires de la finalisation** (auteur affiché dans l'historique, lignes gardées après une suppression, `Reply-To` et limite de l'IA en accès consultant, champs obligatoires des offres, types de contrat, date limite).
+29. **Texte de consentement** à reformuler avec le juriste : il dit « uniquement à l'entreprise qui publie cette offre », ce qui n'est plus exact avec l'accès consultant.
 
 Les nouvelles traductions (PT, FR, EN) de chaque étape sont listées dans la section « Textes de la v3 à faire valider » du README.

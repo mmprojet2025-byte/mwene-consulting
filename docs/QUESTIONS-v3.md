@@ -15,14 +15,14 @@ Rien n'a été inventé : chaque information manquante est marquée `[à complé
 
 ## E-mails et courriers
 
-6. **Textes des e-mails automatiques et des courriers types** (convocation, réponse négative), dans les 3 langues : à relire et valider. Ils ne contiennent aucune information juridique ni coordonnée.
+6. **Textes des e-mails automatiques et des courriers types** (convocation, réponse négative), dans les 3 langues : à relire et valider. Ils ne contiennent aucune information juridique ni coordonnée. **Choix provisoire à valider** : la date d'un entretien y est écrite en toutes lettres dans la langue du candidat, comme dans l'Espace, mais **toujours avec l'année** (« mardi 15 décembre 2026 »), car on relit un e-mail plus tard. Se change par `avec_annee` de `date_en_toutes_lettres()` (`app/fuseaux.py`), appelée par `notifier_entretien()` et `valeurs_du_courrier()`.
 7. **Convocation en double ?** Planifier un entretien envoie déjà un e-mail automatique au candidat ; le courrier de convocation (étape 8) est un message personnalisé en plus. Faut-il garder les deux, ou rendre l'e-mail automatique facultatif (case à cocher) ? **Choix provisoire à valider** : une case « Prévenir le candidat par e-mail », cochée par défaut, dans le formulaire d'entretien ; décochée, aucun e-mail n'est envoyé, et l'historique le note. L'annulation prévient toujours le candidat. Se change dans `planifier_entretien()` et `annuler_entretien()` (`app/espace/routes.py`).
 8. **Adresse d'expédition et service d'envoi** (`MAIL_SERVEUR`, `MAIL_EXPEDITEUR`) : à choisir avec l'hébergeur. Les réponses aux courriers vont au compte de l'entreprise qui les envoie (`Reply-To`).
 
 ## Suivi par le candidat
 
 9. **États montrés au candidat** : « Reçue » (reçu), « En cours d'examen » (présélectionné, entretien), « Examen terminé » (retenu **et** refusé, pour qu'un refus ne s'apprenne pas sur cette page avant le courrier). Ces choix vous conviennent-ils ?
-10. **Retrait par le candidat** : la candidature est supprimée tout de suite. Faut-il envoyer une alerte à l'entreprise ? **Choix provisoire à valider** : oui, un e-mail à chaque compte actif de l'entreprise, avec le titre de l'offre seulement (ni nom ni e-mail du candidat). Textes `email_retrait_*`.
+10. **Retrait par le candidat** : la candidature est supprimée tout de suite. Faut-il envoyer une alerte à l'entreprise ? **Choix provisoire à valider** : oui, un e-mail à chaque compte actif de l'entreprise, avec le titre de l'offre seulement (ni nom ni e-mail du candidat). Textes `email_retrait_*` ; se change dans `notifier_retrait()` (`app/notifications.py`), appelé par `suivi.retirer`.
 
 ## Identité visuelle
 
@@ -54,15 +54,15 @@ Rien n'a été inventé : chaque information manquante est marquée `[à complé
 
 ## Choix provisoires à valider (finalisation de la v3)
 
-Les réponses n'étant pas encore arrivées, ces choix ont été faits pour avancer. Chacun se change facilement, à l'endroit indiqué. Les questions 2 et 4 (purge) ont aussi reçu un choix provisoire, noté directement sous elles.
+Les réponses n'étant pas encore arrivées, ces choix ont été faits pour avancer. Chacun se change facilement, à l'endroit indiqué. Les questions 2 et 4 (purge), 6 (dates dans les e-mails), 7 (e-mail à la planification d'un entretien), 10 (retrait par le candidat) et 20 (statuts au féminin) ont aussi reçu un choix provisoire, noté directement sous elles avec l'endroit où il se change.
 
 22. **Historique : qui est affiché comme auteur ?** Choix provisoire : l'e-mail du compte pour un collègue de l'entreprise, « Consultant Mwene » pour un administrateur Mwene, « Le candidat » (candidature reçue ou retirée) ou « Automatique » (purge). L'historique n'enregistre que l'identifiant du compte : l'affichage se change dans la macro `historique` de `espace/_navigation.html`, sans migration.
 23. **Historique : que garder après la suppression d'une candidature ?** Choix provisoire : toutes ses lignes restent (statut changé, courrier envoyé…), sans lien vers elle, plus la ligne « Candidature supprimée ». Aucune ne contient de donnée personnelle. Se change dans `supprimer_candidature()` (`app/conservation.py`).
 24. **Accès consultant : à qui répond le candidat ?** Choix provisoire : un courrier envoyé par un administrateur Mwene en accès consultant a pour `Reply-To` l'e-mail de l'administrateur (celui qui l'a écrit). On pourrait plutôt utiliser l'e-mail d'un compte de l'entreprise. Se change dans `courrier_candidat()` (`app/espace/routes.py`).
 25. **Accès consultant : limite d'appels à l'IA.** Choix provisoire : l'administrateur partage la limite de l'entreprise (20 appels par heure). Se change dans `_cle_limite_ia()`.
 26. **Offres : champs obligatoires.** Choix provisoire : le lieu, le type de contrat et le temps de travail sont obligatoires pour créer ou modifier une offre ; la date limite est facultative. Les offres créées avant restent valables (« Non précisé ») jusqu'à leur prochaine modification. Se change dans `_lire_formulaire_offre()`.
-27. **Offres : types de contrat.** Choix provisoire : CDI, CDD, stage, alternance, indépendant, autre (`TYPES_CONTRAT`). Ces noms viennent du droit français : faut-il des libellés différents selon le pays (Portugal, Angola) ?
-28. **Offres : date limite.** Choix provisoire : c'est le dernier jour pour postuler, inclus, à l'heure de l'entreprise ; le lendemain à minuit, l'offre est fermée automatiquement. Pour la rouvrir, il faut d'abord changer ou retirer la date.
+27. **Offres : types de contrat.** Choix provisoire : CDI, CDD, stage, alternance, indépendant, autre (`TYPES_CONTRAT`). Ces noms viennent du droit français : faut-il des libellés différents selon le pays (Portugal, Angola) ? Se change dans `TYPES_CONTRAT` (`app/models.py`) et les clés `offres_contract_*`.
+28. **Offres : date limite.** Choix provisoire : c'est le dernier jour pour postuler, inclus, à l'heure de l'entreprise ; le lendemain à minuit, l'offre est fermée automatiquement. Pour la rouvrir, il faut d'abord changer ou retirer la date. Se change dans `date_limite_depassee()` (`app/offres.py`).
 
 ## Consentement et accès consultant
 
