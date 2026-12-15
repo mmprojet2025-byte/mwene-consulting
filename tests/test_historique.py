@@ -147,7 +147,7 @@ def test_actions_sur_une_candidature(app, client, donnees, monkeypatch):
     poster(client, f"/candidats/{c}/courrier/refus", {"langue": "pt", "sujet": "Resposta", "texte": "Obrigado."})
     attendu = [
         ("statut_change", "preselectionne"), ("cv_telecharge", None), ("analyse_faite", "demo"),
-        ("entretien_planifie", None), ("entretien_annule", None), ("courrier_envoye", "refus"),
+        ("entretien_planifie", "sans_email"), ("entretien_annule", None), ("courrier_envoye", "refus"),
     ]
     assert [(l[0], l[1]) for l in lignes(app)] == attendu
     assert all(l[2:] == (donnees["a"], donnees["rh_a"], donnees["offre_a"], c) for l in lignes(app))

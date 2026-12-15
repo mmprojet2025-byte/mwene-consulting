@@ -16,7 +16,7 @@ Rien n'a été inventé : chaque information manquante est marquée `[à complé
 ## E-mails et courriers
 
 6. **Textes des e-mails automatiques et des courriers types** (convocation, réponse négative), dans les 3 langues : à relire et valider. Ils ne contiennent aucune information juridique ni coordonnée.
-7. **Convocation en double ?** Planifier un entretien envoie déjà un e-mail automatique au candidat ; le courrier de convocation (étape 8) est un message personnalisé en plus. Faut-il garder les deux, ou rendre l'e-mail automatique facultatif (case à cocher) ?
+7. **Convocation en double ?** Planifier un entretien envoie déjà un e-mail automatique au candidat ; le courrier de convocation (étape 8) est un message personnalisé en plus. Faut-il garder les deux, ou rendre l'e-mail automatique facultatif (case à cocher) ? **Choix provisoire à valider** : une case « Prévenir le candidat par e-mail », cochée par défaut, dans le formulaire d'entretien ; décochée, aucun e-mail n'est envoyé, et l'historique le note. L'annulation prévient toujours le candidat. Se change dans `planifier_entretien()` et `annuler_entretien()` (`app/espace/routes.py`).
 8. **Adresse d'expédition et service d'envoi** (`MAIL_SERVEUR`, `MAIL_EXPEDITEUR`) : à choisir avec l'hébergeur. Les réponses aux courriers vont au compte de l'entreprise qui les envoie (`Reply-To`).
 
 ## Suivi par le candidat

@@ -1297,7 +1297,8 @@ def _afficher_candidat(candidat, erreurs=(), statut=200, saisie_entretien=None):
         historique=_historique(candidat=candidat),
         erreurs=erreurs,
         modes_entretien=MODES_ENTRETIEN,
-        saisie_entretien=saisie_entretien or {"duree": "60", "mode": "sur_place"},
+        # « Prévenir le candidat » : cochée par défaut (finalisation, point 7).
+        saisie_entretien=saisie_entretien or {"duree": "60", "mode": "sur_place", "prevenir_candidat": "oui"},
         duree_entretien_min=DUREE_ENTRETIEN_MIN,
         duree_entretien_max=DUREE_ENTRETIEN_MAX,
         longueur_max_lieu=LONGUEUR_MAX_LIEU,
@@ -1486,7 +1487,10 @@ def _mon_entretien_ou_404(id_entretien):
 def _lire_formulaire_entretien(formulaire, fuseau):
     """Renvoie (valeurs, erreurs). La date et l'heure sont saisies dans le fuseau
     de l'entreprise, puis converties en UTC (heure inexistante ou ambiguë refusée)."""
-    saisie = {cle: formulaire.get(cle, "").strip() for cle in ("date", "heure", "duree", "mode", "lieu")}
+    # prevenir_candidat : « oui » si la case est cochée ; une case décochée n'est pas
+    # envoyée, elle reste donc décochée quand le formulaire est réaffiché après une erreur.
+    saisie = {cle: formulaire.get(cle, "").strip()
+              for cle in ("date", "heure", "duree", "mode", "lieu", "prevenir_candidat")}
     erreurs = []
     debut = None
     try:
@@ -1521,17 +1525,20 @@ def _lire_formulaire_entretien(formulaire, fuseau):
 @espace.route("/candidats/<int:id_candidat>/entretiens", methods=["POST"])  # POST + jeton CSRF
 @entreprise_requise
 def planifier_entretien(id_candidat):
-    """Planifie un entretien et envoie un e-mail au candidat. Le statut du
-    candidat ne change pas : la personne le choisit elle-même."""
+    """Planifie un entretien et, si la case « Prévenir le candidat » est cochée,
+    lui envoie un e-mail. Le statut du candidat ne change pas : la personne le
+    choisit elle-même."""
     candidat = _mon_candidat_ou_404(id_candidat)
     saisie, valeurs, erreurs = _lire_formulaire_entretien(request.form, entreprise_courante().fuseau_horaire)
     if erreurs:
         return _afficher_candidat(candidat, erreurs=erreurs, statut=400, saisie_entretien=saisie)
+    prevenir = saisie["prevenir_candidat"] == "oui"
     entretien = Interview(candidat=candidat, **valeurs)
     db.session.add(entretien)
-    noter_action("entretien_planifie", candidat=candidat)
+    noter_action("entretien_planifie", candidat=candidat, detail="avec_email" if prevenir else "sans_email")
     db.session.commit()
-    notifier_entretien(entretien)
+    if prevenir:
+        notifier_entretien(entretien)
     flash("entretien_planned", "succes")
     return redirect(url_for("espace.voir_candidat", id_candidat=candidat.id, _anchor="entretiens"))
 

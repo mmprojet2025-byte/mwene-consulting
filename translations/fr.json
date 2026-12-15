@@ -479,7 +479,7 @@
   "entretien_place_label": "Lieu, lien ou consigne (facultatif)",
   "entretien_place_hint": "Ce texte est envoyé au candidat. Un lien de visioconférence doit commencer par https://.",
   "entretien_submit": "Planifier et prévenir le candidat",
-  "entretien_email_hint": "Le candidat reçoit un e-mail dans sa langue. Le statut de la candidature ne change pas.",
+  "entretien_email_hint": "Si la case est cochée, le candidat reçoit un e-mail dans sa langue, avec la date, l'heure et le fuseau horaire. Le statut de la candidature ne change pas.",
   "entretien_minutes": "{n} min",
   "entretien_status_prevu": "Prévu",
   "entretien_status_annule": "Annulé",
@@ -719,5 +719,8 @@
   "offres_error_reopen_deadline": "La date limite de cette offre est passée : modifiez-la (ou retirez-la) avant de rouvrir l'offre.",
   "historique_action_offre_fermee_auto": "Offre fermée (date limite)",
   "email_retrait_subject": "Candidature retirée : {offre}",
-  "email_retrait_body": "Bonjour,\n\nUn candidat a retiré sa candidature à l'offre « {offre} ». La candidature et le CV ont été supprimés.\n\nMwene Consulting\n"
+  "email_retrait_body": "Bonjour,\n\nUn candidat a retiré sa candidature à l'offre « {offre} ». La candidature et le CV ont été supprimés.\n\nMwene Consulting\n",
+  "entretien_notify_label": "Prévenir le candidat par e-mail",
+  "historique_detail_avec_email": "candidat prévenu par e-mail",
+  "historique_detail_sans_email": "sans e-mail au candidat"
 }

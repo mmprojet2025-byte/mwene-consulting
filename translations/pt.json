@@ -479,7 +479,7 @@
   "entretien_place_label": "Local, ligação ou indicação (opcional)",
   "entretien_place_hint": "Este texto é enviado ao candidato. Uma ligação de videochamada deve começar por https://.",
   "entretien_submit": "Agendar e avisar o candidato",
-  "entretien_email_hint": "O candidato recebe um e-mail na sua língua. O estado da candidatura não muda.",
+  "entretien_email_hint": "Se a caixa estiver assinalada, o candidato recebe um e-mail na sua língua, com a data, a hora e o fuso horário. O estado da candidatura não muda.",
   "entretien_minutes": "{n} min",
   "entretien_status_prevu": "Agendada",
   "entretien_status_annule": "Cancelada",
@@ -719,5 +719,8 @@
   "offres_error_reopen_deadline": "A data limite desta oferta já passou: altere-a (ou retire-a) antes de reabrir a oferta.",
   "historique_action_offre_fermee_auto": "Oferta fechada (data limite)",
   "email_retrait_subject": "Candidatura retirada: {offre}",
-  "email_retrait_body": "Olá,\n\nUm candidato retirou a sua candidatura à oferta «{offre}». A candidatura e o CV foram eliminados.\n\nMwene Consulting\n"
+  "email_retrait_body": "Olá,\n\nUm candidato retirou a sua candidatura à oferta «{offre}». A candidatura e o CV foram eliminados.\n\nMwene Consulting\n",
+  "entretien_notify_label": "Avisar o candidato por e-mail",
+  "historique_detail_avec_email": "candidato avisado por e-mail",
+  "historique_detail_sans_email": "sem e-mail ao candidato"
 }

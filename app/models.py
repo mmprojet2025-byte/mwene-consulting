@@ -678,7 +678,8 @@ ACTIONS_HISTORIQUE = {
     "statut_change": STATUTS_CANDIDAT,
     "cv_telecharge": (None,),
     "analyse_faite": MODES_ANALYSE,
-    "entretien_planifie": (None,),
+    # Point 7 : le candidat a-t-il été prévenu par e-mail ? (None : avant ce choix)
+    "entretien_planifie": (None, "avec_email", "sans_email"),
     "entretien_annule": (None,),
     "courrier_envoye": TYPES_COURRIER,
     "candidature_supprimee": (None,),

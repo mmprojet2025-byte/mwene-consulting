@@ -479,7 +479,7 @@
   "entretien_place_label": "Place, link or instructions (optional)",
   "entretien_place_hint": "This text is sent to the candidate. A video call link must start with https://.",
   "entretien_submit": "Schedule and notify the candidate",
-  "entretien_email_hint": "The candidate receives an e-mail in their language. The application status does not change.",
+  "entretien_email_hint": "If the box is ticked, the candidate receives an e-mail in their language, with the date, time and time zone. The application status does not change.",
   "entretien_minutes": "{n} min",
   "entretien_status_prevu": "Scheduled",
   "entretien_status_annule": "Cancelled",
@@ -719,5 +719,8 @@
   "offres_error_reopen_deadline": "This job offer's deadline has passed: change it (or remove it) before reopening the offer.",
   "historique_action_offre_fermee_auto": "Job offer closed (deadline)",
   "email_retrait_subject": "Application withdrawn: {offre}",
-  "email_retrait_body": "Hello,\n\nA candidate has withdrawn their application for the offer \"{offre}\". The application and the CV have been deleted.\n\nMwene Consulting\n"
+  "email_retrait_body": "Hello,\n\nA candidate has withdrawn their application for the offer \"{offre}\". The application and the CV have been deleted.\n\nMwene Consulting\n",
+  "entretien_notify_label": "Notify the candidate by e-mail",
+  "historique_detail_avec_email": "candidate notified by e-mail",
+  "historique_detail_sans_email": "no e-mail to the candidate"
 }

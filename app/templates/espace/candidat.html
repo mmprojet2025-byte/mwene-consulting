@@ -175,8 +175,13 @@
 <input{{ nav.etat_champ(erreurs, ['entretien_error_place_long'], 'interview-place-hint') }} class="form-control" id="interview-place" maxlength="{{ longueur_max_lieu }}" name="lieu" type="text" value="{{ saisie_entretien.get('lieu', '') }}"/>
 <p class="form-hint" id="interview-place-hint">{{ t('entretien_place_hint') }}</p>
 </div>
+{# Cochée par défaut ; décochée, elle le reste après une erreur de saisie. #}
+<div class="form-group form-case">
+<input aria-describedby="interview-notify-hint" id="interview-notify" name="prevenir_candidat" type="checkbox" value="oui"{% if saisie_entretien.get('prevenir_candidat') == 'oui' %} checked=""{% endif %}/>
+<label for="interview-notify">{{ t('entretien_notify_label') }}</label>
+</div>
+<p class="form-hint" id="interview-notify-hint">{{ t('entretien_email_hint') }}</p>
 <button class="btn btn--primary" type="submit">{{ t('entretien_submit') }}</button>
-<p class="form-hint mt-8">{{ t('entretien_email_hint') }}</p>
 </form>
 </details>
 </section>

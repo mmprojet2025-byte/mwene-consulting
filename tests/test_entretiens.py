@@ -70,8 +70,9 @@ def se_connecter(client, email):
     client.post(adresse, data={"email": email, "mot_de_passe": MOT_DE_PASSE, "csrf_token": jeton(client, adresse)})
 
 
+# « prevenir_candidat » : la case est cochée par défaut (finalisation, point 7).
 FORMULAIRE = {"date": f"{ANNEE}-03-15", "heure": "14:00", "duree": "45", "mode": "visio",
-              "lieu": "https://visio.exemple.test/salle"}
+              "lieu": "https://visio.exemple.test/salle", "prevenir_candidat": "oui"}
 
 
 def planifier(client, id_candidat, **champs):
@@ -300,3 +301,67 @@ def test_email_fuseau_lisible_dans_la_langue_du_candidat(app, lang, attendu, cou
     for message in courriels[-2:]:
         assert attendu in message.get_content()
         assert "Europe/Lisbon" not in message.get_content()
+
+
+# --- Case « Prévenir le candidat par e-mail » (finalisation, point 7) -------------------
+
+
+def sans_la_case():
+    """Le formulaire tel qu'un navigateur l'envoie quand la case est décochée."""
+    return {cle: valeur for cle, valeur in FORMULAIRE.items() if cle != "prevenir_candidat"}
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_case_prevenir_cochee_par_defaut(client, donnees, lang):
+    se_connecter(client, RH)
+    html = client.get(f"/{lang}/espace/candidats/{donnees['ana']}").get_data(as_text=True)
+    assert ('<input aria-describedby="interview-notify-hint" id="interview-notify" name="prevenir_candidat" '
+            'type="checkbox" value="oui" checked=""/>') in html
+    assert f'<label for="interview-notify">{escape(t("entretien_notify_label", lang))}</label>' in html
+
+
+def test_case_cochee_un_email_au_candidat(app, client, donnees, courriels):
+    from app.models import ActionLog
+
+    se_connecter(client, RH)
+    assert planifier(client, donnees["ana"]).status_code == 302
+    assert [m["To"] for m in courriels] == ["ana@exemple.test"]
+    with app.app_context():
+        assert db.session.execute(db.select(ActionLog.detail).filter_by(action="entretien_planifie")).scalar_one() == "avec_email"
+
+
+def test_case_decochee_aucun_email(app, client, donnees, courriels):
+    from app.models import ActionLog
+
+    se_connecter(client, RH)
+    reponse = client.post(f"/pt/espace/candidats/{donnees['ana']}/entretiens",
+                          data={**sans_la_case(), "csrf_token": jeton(client)})
+    assert reponse.status_code == 302
+    assert courriels == []
+    assert len(entretiens(app)) == 1  # l'entretien est bien planifié
+    with app.app_context():
+        assert db.session.execute(db.select(ActionLog.detail).filter_by(action="entretien_planifie")).scalar_one() == "sans_email"
+    html = client.get(f"/fr/espace/candidats/{donnees['ana']}").get_data(as_text=True)
+    assert escape(t("historique_detail_sans_email", "fr")) in html
+
+
+def test_case_decochee_reste_decochee_apres_une_erreur(client, donnees, courriels):
+    se_connecter(client, RH)
+    reponse = client.post(f"/pt/espace/candidats/{donnees['ana']}/entretiens",
+                          data={**sans_la_case(), "duree": "5", "csrf_token": jeton(client)})
+    assert reponse.status_code == 400
+    html = reponse.get_data(as_text=True)
+    assert 'name="prevenir_candidat" type="checkbox" value="oui"/>' in html  # sans checked
+    reponse = client.post(f"/pt/espace/candidats/{donnees['ana']}/entretiens",
+                          data={**FORMULAIRE, "duree": "5", "csrf_token": jeton(client)})
+    assert 'name="prevenir_candidat" type="checkbox" value="oui" checked=""/>' in reponse.get_data(as_text=True)
+    assert courriels == []
+
+
+def test_annulation_previent_toujours_le_candidat(app, client, donnees, courriels):
+    """Choix provisoire : même planifié sans e-mail, l'annulation est envoyée."""
+    se_connecter(client, RH)
+    client.post(f"/pt/espace/candidats/{donnees['ana']}/entretiens", data={**sans_la_case(), "csrf_token": jeton(client)})
+    id_entretien = entretiens(app)[0].id
+    client.post(f"/pt/espace/entretiens/{id_entretien}/annuler", data={"csrf_token": jeton(client)})
+    assert len(courriels) == 1 and courriels[0]["Subject"].startswith("Entretien annulé")
