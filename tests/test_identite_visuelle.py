@@ -208,11 +208,12 @@ def test_erreur_et_succes_distincts_du_bordeaux():
 
 
 def test_lisible_sur_telephone():
-    """Sous 640 px, le logo de l'accueil et le monogramme rétrécissent."""
-    debut = CSS.index(".hero-logo { width: 160px;")
-    bloc = CSS[CSS.rindex("@media (max-width: 640px) {", 0, debut):]
-    assert ".hero-logo { width: 160px;" in bloc
-    assert ".logo-monogramme { width: 36px; height: 36px; }" in bloc
+    """Sous 640 px, le logo du bandeau de l'accueil est masqué (titre et boutons visibles
+    dès l'ouverture) et le monogramme de l'en-tête rétrécit."""
+    for regle in (".hero-accueil__logo { display: none; }", ".logo-monogramme { width: 36px; height: 36px; }"):
+        debut = CSS.index(regle)
+        bloc = CSS[CSS.rindex("@media (max-width: 640px) {", 0, debut):debut]
+        assert "}\n}" not in bloc, regle  # la règle est bien dans le bloc 640 px
 
 
 # --- Photo de la fondatrice ------------------------------------------------------------

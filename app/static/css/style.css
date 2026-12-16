@@ -418,9 +418,11 @@ p:last-child { margin-bottom: 0; }
 /* ── Service cards (home) ───────────────────────────────────── */
 .services-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  /* min(…, 100%) : une carte ne dépasse jamais d'un écran étroit (360 px). */
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 28px;
 }
+/* Cartes de même hauteur (étirées par la grille), lien « En savoir plus » en bas. */
 .service-card {
   background: var(--white);
   border: 1px solid var(--gray-mid);
@@ -499,30 +501,34 @@ p:last-child { margin-bottom: 0; }
   padding-bottom: 24px;
 }
 .bande-pays__intro { margin: 0; color: var(--text-light); }
+/* Grille : 4 colonnes sur ordinateur, 2 × 2 sur téléphone (bloc 640 px). */
 .bande-pays__liste {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 24px;
+  width: min(100%, 600px);
 }
 .bande-pays__liste li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   font-family: var(--font-head);
   font-weight: 600;
   font-size: 1.05rem;
   color: var(--primaire);
 }
-/* Losange or entre les pays : une décoration (fond), jamais du texte. */
-.bande-pays__sep {
-  display: inline-block;
+/* Même repère devant chaque pays : losange or, une décoration (fond), jamais du texte. */
+.bande-pays__liste li::before {
+  content: "";
+  flex-shrink: 0;
   width: 8px;
   height: 8px;
-  margin: 0 18px;
   background: var(--accent);
   transform: rotate(45deg);
-  vertical-align: middle;
 }
 
 /* Espace Recrutement : texte + 4 avantages, aperçu décoratif à droite. */
@@ -1099,14 +1105,18 @@ select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
   .footer-brand { grid-column: 1 / -1; }
 }
 
-@media (max-width: 640px) {
+/* Menu replié dès 900 px : entre 641 et ~880 px (tablette en portrait), les liens
+   passaient sur deux lignes et la page débordait en largeur (PT, FR, EN). */
+@media (max-width: 900px) {
   .main-nav { display: none; flex-direction: column; position: absolute; top: 68px; left: 0; right: 0; background: var(--white); border-bottom: 1px solid var(--gray-mid); padding: 16px 20px; box-shadow: var(--shadow-lg); gap: 4px; }
   .main-nav.open { display: flex; }
   .nav-link { padding: 12px 16px; border-radius: var(--radius); width: 100%; }
   .lang-switcher { margin-left: 0; padding: 12px 16px 16px; border-top: 1px solid var(--gray-mid); }
   .menu-toggle { display: flex; }
   .header-inner { position: relative; }
+}
 
+@media (max-width: 640px) {
   .form-row { grid-template-columns: 1fr; }
   .footer-grid { grid-template-columns: 1fr; }
   .footer-bottom { flex-direction: column; text-align: center; }
@@ -1122,9 +1132,11 @@ select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
   .appel-bordeaux .btn { width: 100%; white-space: normal; justify-content: center; text-align: center; }
   .methode { grid-template-columns: 1fr; }
   .hero--accueil { padding: 48px 20px 56px; }
-  .bande-pays__contenu { flex-direction: column; gap: 8px; }
-  .bande-pays__liste { gap: 6px 22px; }
-  .bande-pays__sep { display: none; }
+  /* Pas de logo dans le bandeau : le titre et les boutons sont visibles dès l'ouverture. */
+  .hero-accueil__logo { display: none; }
+  .bande-pays__contenu { flex-direction: column; gap: 12px; }
+  .bande-pays__liste { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+  .bande-pays__liste li { justify-content: flex-start; }
   .fondatrice__titre { gap: 14px; }
   .photo-vignette { width: 64px; height: 64px; }
   .mission-bloc { padding: 26px; }
@@ -1385,7 +1397,6 @@ main:focus { outline: none; }
 .form-consent__politique a { color: var(--primaire); text-decoration: underline; }
 
 @media (max-width: 640px) {
-  .hero-logo { width: 160px; margin-bottom: 20px; }
   .logo-monogramme { width: 36px; height: 36px; }
   .espace { padding: 20px 0 48px; }
   .card { padding: 20px; }

@@ -265,7 +265,26 @@ def test_bande_des_quatre_pays(client, lang):
     assert texte("home_countries_intro", lang) in bande
     noms = re.findall(r"<li>([^<]+)<", bande)
     assert noms == [t(f"country_{code}", lang) for code in ("fr", "be", "pt", "ao")]
-    assert bande.count('<span aria-hidden="true" class="bande-pays__sep"></span>') == 3
+    # Le même repère pour chaque pays : un losange en CSS (::before), aucun séparateur dans le HTML.
+    assert "bande-pays__sep" not in bande
+
+
+def test_bande_des_pays_en_grille():
+    """4 colonnes sur ordinateur, 2 × 2 sur téléphone, même losange devant chaque pays."""
+    css = (RACINE / "app/static/css/style.css").read_text(encoding="utf-8")
+    liste = css[css.index(".bande-pays__liste {"):]
+    assert "grid-template-columns: repeat(4, minmax(0, 1fr));" in liste[:liste.index("}")]
+    assert ".bande-pays__liste li::before {" in css
+    mobile = css.index(".bande-pays__liste { grid-template-columns: repeat(2, minmax(0, 1fr));")
+    assert "}\n}" not in css[css.rindex("@media (max-width: 640px) {", 0, mobile):mobile]
+
+
+def test_menu_replie_sur_tablette():
+    """Entre 641 et 900 px, les liens passaient sur deux lignes : le menu est replié dès 900 px."""
+    css = (RACINE / "app/static/css/style.css").read_text(encoding="utf-8")
+    regle = css.index("  .menu-toggle { display: flex; }")
+    bloc = css[css.rindex("@media", 0, regle):regle]
+    assert bloc.startswith("@media (max-width: 900px) {") and "}\n}" not in bloc
 
 
 @pytest.mark.parametrize("lang", LANGUES)
@@ -315,6 +334,9 @@ def test_accueil_lisible_sur_telephone():
     bloc_900 = css[css.index("@media (max-width: 900px) {\n  .hero-accueil, .plateforme, .fondatrice"):]
     assert "grid-template-columns: 1fr;" in bloc_900[:bloc_900.index("}\n}")]
     assert ".lien-fleche {\n  display: inline-flex;\n  align-items: center;\n  min-height: 44px;" in css
+    # Cartes de services : jamais plus larges qu'un écran de 360 px, lien aligné en bas.
+    assert "minmax(min(280px, 100%), 1fr)" in css
+    assert ".service-card .lien-fleche { margin-top: auto;" in css
 
 
 # --- Page Services (maquette docs/maquettes-v3/Services.dc.html) -------------------------

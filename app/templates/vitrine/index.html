@@ -35,7 +35,8 @@
 <p class="bande-pays__intro" id="countries-title">{{ t('home_countries_intro') }}</p>
 <ul class="bande-pays__liste">
 {% for code in ['fr', 'be', 'pt', 'ao'] %}
-<li>{{ t('country_' ~ code) }}{% if not loop.last %}<span aria-hidden="true" class="bande-pays__sep"></span>{% endif %}</li>
+{# Le losange or devant chaque pays est un ::before (décoration, ignorée des lecteurs d'écran). #}
+<li>{{ t('country_' ~ code) }}</li>
 {% endfor %}
 </ul>
 </div>
