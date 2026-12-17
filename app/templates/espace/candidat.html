@@ -39,8 +39,9 @@
 </div>
 <div class="fiche-entete__actions">
 {{ nav.badge_statut(candidat.statut) }}
-{# Simple lien (GET) : télécharger ne modifie rien. Le serveur envoie le fichier en pièce jointe. #}
-<a class="btn btn--primary" href="{{ url_for('espace.telecharger_cv', id_candidat=candidat.id) }}">{{ t('candidats_download_cv') }}</a>
+{# Simple lien (GET) : télécharger ne modifie rien. Le serveur envoie le fichier en pièce jointe.
+   Bouton secondaire : le seul bouton principal de la fiche est « Mettre à jour le statut ». #}
+<a class="btn btn--outline" href="{{ url_for('espace.telecharger_cv', id_candidat=candidat.id) }}">{{ t('candidats_download_cv') }}</a>
 </div>
 </div>
 
@@ -51,7 +52,7 @@
   'entretien_error_place_long': {'{max}': longueur_max_lieu},
 }) }}
 
-<div class="espace-colonnes">
+<div class="espace-colonnes fiche-colonnes">
 <div class="espace-colonnes__principale fiche-pile">
 
 {# --- Analyse du CV (aide de l'IA, ne décide jamais) --- #}
@@ -191,8 +192,9 @@
 </div>
 
 <div class="espace-colonnes__cote">
-{# --- Statut : toujours choisi par une personne (POST + jeton CSRF) --- #}
-<section aria-labelledby="status-title" class="card">
+{# --- Statut : toujours choisi par une personne (POST + jeton CSRF). Sous 640 px,
+   affiché juste sous l'en-tête (style.css), sans changer l'ordre du HTML. --- #}
+<section aria-labelledby="status-title" class="card fiche-statut-carte">
 <h2 id="status-title">{{ t('candidats_col_status') }}</h2>
 <form action="{{ url_for('espace.changer_statut_candidat', id_candidat=candidat.id) }}" class="fiche-statut" method="post">
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>

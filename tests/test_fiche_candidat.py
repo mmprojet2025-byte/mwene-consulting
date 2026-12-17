@@ -111,6 +111,30 @@ def test_statut_en_colonne_de_droite_choisi_par_une_personne(client, donnees):
     assert '<option value="preselectionne" selected="">' in statut
 
 
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_un_seul_bouton_principal(client, donnees, lang):
+    """Revue UI/UX, point 1 : « Mettre à jour le statut » est le seul bouton principal
+    de la fiche (hors formulaire d'entretien replié, qu'on ouvre soi-même) ;
+    « Télécharger le CV » est un bouton secondaire."""
+    se_connecter(client, lang=lang)
+    html = fiche(client, donnees, lang)
+    contenu = html[html.index('<main id="main-content"'):html.index("</main>")]
+    sans_entretien = re.sub(r'<details class="fiche-plier".*?</details>', "", contenu, flags=re.S)
+    principaux = re.findall(r'<(?:a|button)[^>]*class="btn btn--primary"[^>]*>([^<]*)<', sans_entretien)
+    assert principaux == [texte("candidats_status_save", lang)]
+    cv = f'href="/{lang}/espace/candidats/{donnees["candidat"]}/cv"'
+    assert f'<a class="btn btn--outline" {cv}>{texte("candidats_download_cv", lang)}</a>' in contenu
+
+
+def test_statut_sous_l_en_tete_sur_telephone():
+    """Sous 640 px, la carte Statut passe en premier (CSS), sans changer l'ordre du HTML."""
+    css = (RACINE / "app/static/css/style.css").read_text(encoding="utf-8")
+    regle = css.index(".fiche-colonnes .fiche-statut-carte { order: -1; }")
+    bloc = css[css.rindex("@media (max-width: 640px) {", 0, regle):regle]
+    assert "}\n}" not in bloc
+    assert ".fiche-colonnes > .espace-colonnes__principale, .fiche-colonnes > .espace-colonnes__cote { display: contents; }" in bloc
+
 def test_statut_jamais_change_par_javascript():
     """Seul le formulaire (POST + CSRF) change le statut : aucun code JavaScript
     n'envoie de requête vers une adresse de l'Espace."""
