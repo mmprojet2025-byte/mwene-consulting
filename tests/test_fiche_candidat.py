@@ -261,3 +261,24 @@ def test_analyse_demo_sans_mot_trouve(app, client, donnees):
     assert texte("analyse_demo_none_found") in analyse
     assert texte("analyse_demo_missing_unavailable") in analyse
     assert 'class="etiquettes"' not in analyse
+
+
+def test_ancienne_analyse_demo_sans_l_extrait_du_cv(app, client, donnees):
+    """Revue UI/UX, point 6 : une analyse démo d'avant la revue contient encore le
+    début du CV après la première ligne ; la fiche ne l'affiche plus. En mode IA, le
+    résumé reste affiché en entier."""
+    with app.app_context():
+        candidat = db.session.get(Candidate, donnees["candidat"])
+        candidat.analyse = CvAnalysis(resume="CV de 1 page(s) et 120 mots. Début du texte :\nTEXTE-DU-CV Ana Maria",
+                                      points_correspondants=[], points_manquants=[], mode="demo", langue="fr")
+        db.session.commit()
+    se_connecter(client)
+    analyse = section(fiche(client, donnees), 'id="analyse"')
+    assert '<p class="espace-text fiche-resume">CV de 1 page(s) et 120 mots. Début du texte :</p>' in analyse
+    assert "TEXTE-DU-CV" not in analyse
+    with app.app_context():
+        analyse_ia = db.session.get(Candidate, donnees["candidat"]).analyse
+        analyse_ia.mode, analyse_ia.resume = "ia", "Ligne 1\nLigne 2"
+        db.session.commit()
+    analyse = section(fiche(client, donnees), 'id="analyse"')
+    assert '<p class="espace-text fiche-resume">Ligne 1\nLigne 2</p>' in analyse

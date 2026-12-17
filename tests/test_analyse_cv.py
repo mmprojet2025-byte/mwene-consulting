@@ -398,10 +398,11 @@ def test_mode_demo_compare_les_mots(app, client, donnees):
     assert "anglais" not in analyse.points_correspondants
     # Les points manquants ne sont pas calculés en mode démo.
     assert analyse.points_manquants == []
-    assert analyse.resume.startswith(
-        # « Ana Candidata Comptable, 5 ans d'experience. Logiciel SAGE, fiscalite. » = 9 mots
-        t("analyse_demo_summary", "fr").replace("{pages}", "1").replace("{mots}", "9")
-    )
+    # « Ana Candidata Comptable, 5 ans d'experience. Logiciel SAGE, fiscalite. » = 9 mots.
+    # Revue UI/UX, point 6 : seulement les nombres, jamais un extrait du CV.
+    assert analyse.resume == t("analyse_demo_summary", "fr").replace("{pages}", "1").replace("{mots}", "9")
+    for mot in ("Ana", "Candidata", "SAGE", "fiscalite", "experience"):
+        assert mot not in analyse.resume
 
 
 def test_mode_demo_sans_limite(client, donnees):

@@ -69,7 +69,10 @@
 {# Le contenu vient de l'IA (ou du CV en mode démo) : affiché comme du texte, jamais comme du HTML. #}
 <div lang="{{ analyse.langue }}">
 <h3 class="sr-only">{{ t('analyse_summary') }}</h3>
-<p class="espace-text fiche-resume">{{ analyse.resume }}</p>
+{# Mode démo : seulement la première ligne (pages et mots). Les analyses démo
+   d'avant la revue UI/UX (point 6) ont encore le début du CV sur les lignes
+   suivantes : il n'est plus affiché, et disparaît quand on relance l'analyse. #}
+<p class="espace-text fiche-resume">{{ analyse.resume.split('\n')[0] if analyse.mode == 'demo' else analyse.resume }}</p>
 <div class="analyse-points">
 <div class="analyse-points__bloc analyse-points__bloc--oui">
 <h3>{{ t('analyse_matching') }}</h3>

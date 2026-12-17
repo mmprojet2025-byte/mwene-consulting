@@ -312,7 +312,8 @@ def _analyse_demo(offre, texte_cv, nombre_pages, langue):
     """Mode démo : une comparaison très simple, sans IA.
 
     Les mots (5 lettres ou plus) de l'offre sont cherchés dans le CV : les mots
-    trouvés sont enregistrés tels quels (affichés en étiquettes). Ce n'est pas une
+    trouvés sont enregistrés tels quels (affichés en étiquettes). Le résumé ne
+    contient que le nombre de pages et de mots, jamais un extrait du CV. Ce n'est pas une
     évaluation du candidat : seulement une aide pour voir le principe. Les points
     manquants ne sont pas calculés : un mot absent du CV ne dit pas ce qui manque
     au candidat. La fiche affiche « non disponible en mode démo ».
@@ -321,15 +322,16 @@ def _analyse_demo(offre, texte_cv, nombre_pages, langue):
     mots_offre = _mots(f"{offre['titre']} {offre['description']}")[:40]
     presents = [mot for mot in mots_offre if mot in mots_cv][:MAX_POINTS_ANALYSE]
 
-    texte_suivi = " ".join(texte_cv.split())
-    extrait = texte_suivi[:300] + ("…" if len(texte_suivi) > 300 else "")
-    entete = (
+    # Seulement le nombre de pages et de mots : aucun extrait du CV n'est enregistré
+    # (revue UI/UX, point 6 : le début du texte n'apportait rien et recopiait des
+    # données personnelles).
+    resume = (
         t("analyse_demo_summary", langue)
         .replace("{pages}", str(nombre_pages))
         .replace("{mots}", str(len(texte_cv.split())))
     )
     return Analyse(
-        resume=f"{entete}\n{extrait}",
+        resume=resume,
         points_correspondants=presents,
         points_manquants=[],
         mode=MODE_DEMO,

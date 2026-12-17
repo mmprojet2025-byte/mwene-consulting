@@ -341,7 +341,7 @@
   "analyse_error_unreadable": "Impossible de lire ce PDF (fichier abîmé ou protégé).",
   "analyse_error_no_text": "Ce PDF ne contient pas de texte lisible (c'est peut-être un document scanné).",
   "analyse_error_too_long": "CV trop long pour l'analyse ({pages} pages et {caracteres} caractères au maximum).",
-  "analyse_demo_summary": "CV de {pages} page(s) et {mots} mots. Début du texte :",
+  "analyse_demo_summary": "CV de {pages} page(s) et {mots} mots.",
   "analyse_demo_found": "Mots de l'offre trouvés dans le CV :",
   "meta_title_account": "Mon compte — Mwene Consulting",
   "meta_title_forgot": "Mot de passe oublié — Mwene Consulting",
