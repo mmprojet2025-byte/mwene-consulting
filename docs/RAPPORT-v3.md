@@ -108,9 +108,21 @@ Après celles de la section 3 (ou à leur place si ta base est déjà en `0008`)
    flask --app app purger-cv --simulation   # compte ce qui serait purgé ; puis purger-cv, une fois la durée fixée
    ```
 
+## 1 quater. Page d'accueil : affichage sur téléphone et tablette
+
+Améliorations inspirées d'une revue UI/UX, **sans changer aucun texte** (CSS et un gabarit seulement). Vérifiées dans Chrome à 1280, 1024 et 360 px, et entre 641 et 900 px pour l'en-tête.
+
+| Ce qui a changé | Commit |
+|---|---|
+| **Bandeau** : sous 640 px, plus de logo ; le titre et les deux boutons sont visibles dès l'ouverture (à 360 px, ils commençaient sous le bas de l'écran). | `bb855bf` |
+| **Pays** : grille de 4 colonnes sur ordinateur, 2 × 2 sur téléphone, avec le même losange or devant chaque pays (en CSS, ignoré des lecteurs d'écran). | `bb855bf` |
+| **Cartes de services** : même hauteur, lien « En savoir plus » en bas ; à 360 px, elles ne dépassent plus de l'écran (8 px de trop avant). | `bb855bf` |
+| **En-tête** : rien à changer à 1024 px ; mais entre 641 et ~880 px (tablette en portrait), les liens passaient sur deux lignes et la page débordait. Le menu est maintenant replié dès 900 px (choix validé), sur toutes les pages du site vitrine. | `bb855bf` |
+| **Liens « En savoir plus → »** : l'espace avant la flèche est revenu. | `60f9e33` |
+
 ## 2. Les tests
 
-- **1254 tests passent** (1038 avant la finalisation, 795 à la première version de ce rapport), y compris avec `pytest -W error::sqlalchemy.exc.SAWarning`. La suite complète dure environ 1 min 10 s.
+- **1256 tests passent** (1038 avant la finalisation, 795 à la première version de ce rapport), y compris avec `pytest -W error::sqlalchemy.exc.SAWarning`. La suite complète dure environ 1 min 10 s.
 - **Aucun appel réel** n'est possible pendant les tests :
   - **IA** : la création d'un client Anthropic fait échouer le test ;
   - **SMTP** : la fixture `aucun_envoi_reel` refuse toute connexion à un serveur d'e-mail ;
@@ -212,6 +224,7 @@ Vérifie dans les 3 langues (PT, FR, EN), puis en mode téléphone (outils de d�
 10. **Site vitrine** :
     - `/` mène à la langue de ton navigateur ;
     - l'accueil suit la maquette ; le slogan n'apparaît qu'en français ; la bande cite France, Belgique, Portugal et Angola ;
+    - accueil sur téléphone (360 px) : pas de logo dans le bandeau, les deux boutons visibles sans faire défiler, les pays en 2 × 2 ; sur tablette (768 px), le menu est replié derrière le bouton ☰ ;
     - la RDC n'est plus citée nulle part, et les devis (page Services) sont en euros ou en kwanzas ;
     - couleurs bordeaux et or, monogramme dans l'en-tête, favicon dans l'onglet (recharge avec ⌘⇧R) ;
     - Services : les raccourcis 01 à 03 et les liens du pied de page mènent au bon service ;
