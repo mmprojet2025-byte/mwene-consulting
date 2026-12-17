@@ -166,6 +166,29 @@ def test_bandeau_visible_et_donnees_de_l_entreprise_choisie(client, donnees, lan
     assert "Contabilista A" in offres and "Jurista B" not in offres
 
 
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_bouton_quitter_court_sur_telephone(client, donnees, lang):
+    """Revue UI/UX, point 3 : libellé court visible sur téléphone, nom complet annoncé
+    aux lecteurs d'écran ; le libellé visible est le début du nom (WCAG 2.5.3)."""
+    se_connecter(client, ADMIN)
+    travailler_pour(client, donnees["a"])
+    html = client.get(f"/{lang}/espace/tableau-de-bord").get_data(as_text=True)
+    bandeau = html[html.index('class="bandeau-consultant"'):]
+    bouton = re.search(r"<button[^>]*>.*?</button>", bandeau, re.S).group(0)
+    assert f'aria-label="{texte("consultant_stop", lang)}"' in bouton
+    assert f'<span class="bandeau-consultant__long">{texte("consultant_stop", lang)}</span>' in bouton
+    assert f'<span aria-hidden="true" class="bandeau-consultant__court">{texte("consultant_stop_short", lang)}</span>' in bouton
+    assert t("consultant_stop", lang).startswith(t("consultant_stop_short", lang))
+
+
+def test_bandeau_fin_sur_telephone_avec_44_px_de_zone_tactile():
+    css = (RACINE / "app/static/css/style.css").read_text(encoding="utf-8")
+    assert ".bandeau-consultant__court { display: none; }" in css
+    regle = css.index("  .bandeau-consultant__quitter { flex-shrink: 0; min-height: 44px;")
+    bloc = css[css.rindex("@media (max-width: 640px) {", 0, regle):regle]
+    assert "}\n}" not in bloc and "padding: 0 8px 0 16px;" in bloc
+
 def test_isolation_pendant_l_acces_consultant(client, donnees):
     """Pour A, l'administrateur ne voit rien de B (404, comme un compte de A)."""
     se_connecter(client, ADMIN)

@@ -689,6 +689,7 @@
   "consultant_banner_label": "Consultant access",
   "consultant_banner": "You are working for",
   "consultant_stop": "Leave consultant access",
+  "consultant_stop_short": "Leave",
   "consultant_started": "Consultant access started.",
   "consultant_stopped": "You have left consultant access.",
   "consultant_error_inactive": "This company is deactivated: you cannot work for it.",

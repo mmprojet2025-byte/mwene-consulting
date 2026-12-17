@@ -1556,6 +1556,16 @@ body.espace-app > main { grid-column: 2; min-width: 0; }
 .bandeau-consultant p { margin: 0; }
 .bandeau-consultant form { margin: 0; }
 @media (max-width: 900px) { .bandeau-consultant { padding: 12px 16px; } }
+.bandeau-consultant__court { display: none; }
+/* Téléphone : une barre fine (marges et texte réduits), le bouton « Quitter »
+   garde une zone tactile de 44 px. */
+@media (max-width: 640px) {
+  .bandeau-consultant { flex-wrap: nowrap; gap: 12px; padding: 0 8px 0 16px; font-size: 0.85rem; line-height: 1.3; }
+  .bandeau-consultant p { min-width: 0; padding: 4px 0; overflow-wrap: anywhere; }
+  .bandeau-consultant__quitter { flex-shrink: 0; min-height: 44px; padding: 6px 14px; font-size: 0.85rem; }
+  .bandeau-consultant__long { display: none; }
+  .bandeau-consultant__court { display: inline; }
+}
 
 /* Historique des actions (fiche d'un candidat, page d'une offre) */
 .historique { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }

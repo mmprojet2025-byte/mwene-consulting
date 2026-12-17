@@ -16,7 +16,10 @@
 <p>{{ t('consultant_banner') }} <strong>{{ entreprise_courante().nom }}</strong></p>
 <form action="{{ url_for('espace.quitter_consultant') }}" method="post">
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
-<button class="btn btn--primary" type="submit">{{ t('consultant_stop') }}</button>
+{# Sous 640 px : libellé court visible (« Quitter »), zone tactile de 44 px gardée.
+   Le nom complet reste annoncé aux lecteurs d'écran (aria-label), et commence
+   par le libellé court dans les 3 langues. #}
+<button aria-label="{{ t('consultant_stop') }}" class="btn btn--primary bandeau-consultant__quitter" type="submit"><span class="bandeau-consultant__long">{{ t('consultant_stop') }}</span><span aria-hidden="true" class="bandeau-consultant__court">{{ t('consultant_stop_short') }}</span></button>
 </form>
 </div>
 {% endif %}
