@@ -203,6 +203,25 @@ def test_page_de_l_offre_affiche_le_nombre_de_candidats(client, donnees):
     assert f"/pt/espace/offres/{donnees['offre_a']}/candidats" in html
 
 
+@pytest.mark.parametrize("fermee", [False, True])
+def test_voir_les_candidats_bouton_principal_en_haut(app, client, donnees, fermee):
+    """Revue UI/UX, point 5 : « Voir les candidats » est le seul bouton principal de la
+    page de l'offre, dans l'en-tête ; « Modifier » (et « Rouvrir ») sont secondaires."""
+    if fermee:
+        with app.app_context():
+            db.session.get(JobOffer, donnees["offre_a"]).statut = "fermee"
+            db.session.commit()
+    se_connecter(client, RH_A)
+    html = client.get(f"/pt/espace/offres/{donnees['offre_a']}").get_data(as_text=True)
+    contenu = html[html.index('<main id="main-content"'):html.index("</main>")]
+    entete = contenu[contenu.index('<div class="espace-head">'):contenu.index('<div class="card">')]
+    assert texte("candidats_count").replace("{n}", "1") in entete
+    principal = f'<a class="btn btn--primary" href="/pt/espace/offres/{donnees["offre_a"]}/candidats">{texte("candidats_view")}</a>'
+    assert principal in entete
+    assert entete.index(principal) < entete.index(texte("offres_edit"))
+    assert len(re.findall(r'class="btn btn--primary"', contenu)) == 1
+
+
 def test_fiche_du_candidat(client, donnees):
     se_connecter(client, RH_A)
     html = client.get(f"/pt/espace/candidats/{donnees['candidat_a']}").get_data(as_text=True)
