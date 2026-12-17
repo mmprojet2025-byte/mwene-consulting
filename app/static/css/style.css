@@ -474,11 +474,13 @@ p:last-child { margin-bottom: 0; }
 }
 .section-title .surtitre { margin: 0 auto 10px; }
 
-/* Lien « En savoir plus → » : zone cliquable de 44 px de haut. */
+/* Lien « En savoir plus → » : zone cliquable de 44 px de haut. En inline-flex, l'espace
+   au début de <span> →</span> disparaît : gap remet l'écart avant la flèche. */
 .lien-fleche {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  gap: 0.35em;
   font-family: var(--font-head);
   font-weight: 600;
   color: var(--primaire);

@@ -334,6 +334,8 @@ def test_accueil_lisible_sur_telephone():
     bloc_900 = css[css.index("@media (max-width: 900px) {\n  .hero-accueil, .plateforme, .fondatrice"):]
     assert "grid-template-columns: 1fr;" in bloc_900[:bloc_900.index("}\n}")]
     assert ".lien-fleche {\n  display: inline-flex;\n  align-items: center;\n  min-height: 44px;" in css
+    # En inline-flex, l'espace avant la flèche disparaît : il faut un gap.
+    assert "min-height: 44px;\n  gap: 0.35em;" in css
     # Cartes de services : jamais plus larges qu'un écran de 360 px, lien aligné en bas.
     assert "minmax(min(280px, 100%), 1fr)" in css
     assert ".service-card .lien-fleche { margin-top: auto;" in css
