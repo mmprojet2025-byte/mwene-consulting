@@ -271,6 +271,7 @@ Rien n'est inventé, mais certains textes n'ont pas encore été relus :
 - **Revue UI/UX de l'Espace Recrutement** (après la finalisation), nouveaux textes dans les 3 langues :
   - point 2 : onglets par statut sur téléphone et lien public replié, clés `candidats_tabs_label` et `candidats_public_link_show`.
   - point 3 : bouton court du bandeau consultant sur téléphone, clé `consultant_stop_short` (« Sair », « Quitter », « Leave »).
+  - point 4 : liste des offres, clés `offres_col_candidates`, `offres_to_review` (« dont {n} à examiner », EN « including {n} to review »), `offres_filter_label`, `offres_filter_all`, `offres_filter_open`, `offres_filter_closed` et `offres_none_filtered`.
 - **Textes de l'analyse des CV** (étape 14, clés `analyse_*`, dans les 3 langues). Ils comprennent les mentions « Généré par IA — à vérifier » et « Mode démo — résumé généré sans IA », la phrase qui rappelle que l'analyse ne change pas le statut et ne classe pas les candidats, et les messages d'erreur (PDF illisible, scanné ou trop long). Le message `ia_error_too_many` a aussi changé : il parle maintenant des brouillons **et** des analyses de CV.
 
 ## Avancement de la v3

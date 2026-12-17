@@ -1036,10 +1036,45 @@ def _afficher_formulaire_offre(offre=None, saisie=None, erreurs=(), statut=200, 
 @espace.route("/offres")
 @entreprise_requise
 def offres():
+    # Filtre Toutes / Ouvertes / Fermées : seule une valeur de FILTRES_OFFRES est
+    # acceptée ; sinon, « toutes ».
+    filtre = request.args.get("filtre")
+    if filtre not in FILTRES_OFFRES:
+        filtre = "toutes"
+    requete = _offres_de_mon_entreprise()
+    if FILTRES_OFFRES[filtre] is not None:
+        requete = requete.where(JobOffer.statut == FILTRES_OFFRES[filtre])
     liste = db.session.execute(
-        _offres_de_mon_entreprise().order_by(JobOffer.cree_le.desc(), JobOffer.id.desc())
+        requete.order_by(JobOffer.cree_le.desc(), JobOffer.id.desc())
     ).scalars().all()
-    return render_template("espace/offres.html", offres=liste, page="espace")
+    return render_template(
+        "espace/offres.html", offres=liste, filtre=filtre, filtres=FILTRES_OFFRES,
+        nombres=_nombres_de_candidatures(), page="espace",
+    )
+
+
+# Filtres de la liste des offres : valeur de ?filtre= → statut des offres (None : toutes).
+FILTRES_OFFRES = {"toutes": None, "ouvertes": OFFRE_OUVERTE, "fermees": OFFRE_FERMEE}
+
+
+def _nombres_de_candidatures():
+    """{id de l'offre: (candidatures, à examiner)} pour les offres de mon entreprise.
+
+    Une seule requête groupée, construite sur _candidats_de_mon_entreprise() : le
+    filtre d'entreprise est donc le même que partout ailleurs, et une autre
+    entreprise ne peut jamais changer ces nombres. Une offre sans candidature
+    n'apparaît pas (le gabarit affiche 0).
+    """
+    requete = (
+        _candidats_de_mon_entreprise()
+        .with_only_columns(
+            Candidate.job_offer_id,
+            db.func.count(Candidate.id),
+            db.func.count(Candidate.id).filter(Candidate.statut == CANDIDAT_RECU),
+        )
+        .group_by(Candidate.job_offer_id)
+    )
+    return {id_offre: (total, a_examiner) for id_offre, total, a_examiner in db.session.execute(requete)}
 
 
 @espace.route("/offres/nouvelle", methods=["GET", "POST"])

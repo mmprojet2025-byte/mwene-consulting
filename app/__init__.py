@@ -337,14 +337,15 @@ def create_app(config_class=DevelopmentConfig):
         })
 
     @app.template_filter("jour_texte")
-    def filtre_jour_texte(jour):
+    def filtre_jour_texte(jour, cle_format="date_format_long"):
         """{{ offre.date_limite | jour_texte }} : un jour du calendrier (date seule,
         sans heure, donc sans conversion de fuseau), « jeudi 3 décembre » dans la
-        langue de la page, avec l'année si ce n'est pas l'année en cours."""
+        langue de la page, avec l'année si ce n'est pas l'année en cours.
+        cle_format : date_format_long (par défaut) ou date_format_short, comme date_texte."""
 
         if jour is None:
             return ""
-        return date_en_toutes_lettres(jour, g.get("lang", LANGUE_PAR_DEFAUT),
+        return date_en_toutes_lettres(jour, g.get("lang", LANGUE_PAR_DEFAUT), cle_format,
                                       avec_annee=jour.year != maintenant_utc().year)
 
     @app.template_filter("date_relative")

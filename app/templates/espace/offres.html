@@ -25,22 +25,52 @@
 
 {{ nav.messages_flash() }}
 
+{% if offres or filtre != 'toutes' %}
+{# Filtre : de simples liens (?filtre=…), le filtre actif porte aria-current. #}
+<nav aria-label="{{ t('offres_filter_label') }}" class="filtres-offres">
+<ul>
+{% for code, cle in [('toutes', 'offres_filter_all'), ('ouvertes', 'offres_filter_open'), ('fermees', 'offres_filter_closed')] %}
+<li><a{% if code == filtre %} aria-current="page"{% endif %} class="filtres-offres__lien" href="{{ url_for('espace.offres', filtre=code) if code != 'toutes' else url_for('espace.offres') }}">{{ t(cle) }}</a></li>
+{% endfor %}
+</ul>
+</nav>
+{% endif %}
+
 <div class="card">
 {% if offres %}
-<table class="table table--stack">
+{# Nombres de candidatures : comptés dans la route sur la liste isolée de l'entreprise. #}
+<table class="table table--stack table--offres">
 <thead>
-<tr><th scope="col">{{ t('offres_col_title') }}</th><th scope="col">{{ t('offres_col_status') }}</th><th scope="col">{{ t('offres_col_created') }}</th></tr>
+<tr>
+<th scope="col">{{ t('offres_col_title') }}</th>
+<th scope="col">{{ t('offres_col_status') }}</th>
+<th scope="col">{{ t('offres_col_candidates') }}</th>
+<th scope="col">{{ t('offres_place_label') }}</th>
+<th scope="col">{{ t('offres_contract_label') }}</th>
+<th scope="col">{{ t('offres_deadline_label') }}</th>
+<th scope="col">{{ t('offres_col_created') }}</th>
+</tr>
 </thead>
 <tbody>
 {% for offre in offres %}
+{% set total, a_examiner = nombres.get(offre.id, (0, 0)) %}
 <tr>
-<td data-label="{{ t('offres_col_title') }}"><a href="{{ url_for('espace.voir_offre', id_offre=offre.id) }}">{{ offre.titre }}</a></td>
+<td data-label="{{ t('offres_col_title') }}"><a href="{{ url_for('espace.voir_offre', id_offre=offre.id) }}"><span lang="{{ offre.langue }}">{{ offre.titre }}</span></a></td>
 <td data-label="{{ t('offres_col_status') }}"><span class="badge badge--{{ offre.statut }}">{{ t('offres_status_' ~ offre.statut) }}</span></td>
+<td data-label="{{ t('offres_col_candidates') }}"><a class="offres-nombre" href="{{ url_for('espace.candidats', id_offre=offre.id) }}"><strong>{{ total }}</strong>{% if a_examiner %} <span class="offres-nombre__examiner">{{ t('offres_to_review') | replace('{n}', a_examiner | string) }}</span>{% endif %}</a></td>
+<td data-label="{{ t('offres_place_label') }}">{{ offre.lieu or t('offres_not_specified') }}</td>
+<td data-label="{{ t('offres_contract_label') }}">{{ t('offres_contract_' ~ offre.type_contrat) if offre.type_contrat else t('offres_not_specified') }}</td>
+<td data-label="{{ t('offres_deadline_label') }}">{% if offre.date_limite %}<time datetime="{{ offre.date_limite.isoformat() }}">{{ offre.date_limite | jour_texte('date_format_short') }}</time>{% else %}{{ t('offres_deadline_none') }}{% endif %}</td>
 <td data-label="{{ t('offres_col_created') }}"><time datetime="{{ offre.cree_le | heure_locale('%Y-%m-%d') }}">{{ offre.cree_le | date_texte('date_format_short') }}</time></td>
 </tr>
 {% endfor %}
 </tbody>
 </table>
+{% elif filtre != 'toutes' %}
+<div class="empty-state">
+<p>{{ t('offres_none_filtered') }}</p>
+<a class="btn btn--outline" href="{{ url_for('espace.offres') }}">{{ t('offres_filter_all') }}</a>
+</div>
 {% else %}
 <div class="empty-state">
 <p>{{ t('offres_none') }}</p>
