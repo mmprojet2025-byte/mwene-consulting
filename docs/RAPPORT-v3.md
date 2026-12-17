@@ -120,9 +120,33 @@ Améliorations inspirées d'une revue UI/UX, **sans changer aucun texte** (CSS e
 | **En-tête** : rien à changer à 1024 px ; mais entre 641 et ~880 px (tablette en portrait), les liens passaient sur deux lignes et la page débordait. Le menu est maintenant replié dès 900 px (choix validé), sur toutes les pages du site vitrine. | `bb855bf` |
 | **Liens « En savoir plus → »** : l'espace avant la flèche est revenu. | `60f9e33` |
 
+## 1 quinquies. Espace Recrutement : revue UI/UX
+
+Sept améliorations d'après une revue de chef de projet. Un commit par point, tests verts avant chacun, poussé sur `origin/v3`. **Aucune migration.** L'isolation entre entreprises ne change pas. Chaque point a été vérifié dans Chrome à 1280 et 390 px, sur un serveur de démonstration séparé, avec une base temporaire remplie de données fictives : ta base de développement n'a été ni ouverte ni modifiée. Les nouveaux textes sont listés dans le README (« Textes à faire valider », rubrique « Revue UI/UX de l'Espace Recrutement »).
+
+| Point | Ce qui a changé | Commit |
+|---|---|---|
+| 1 | **Fiche d'un candidat** : sur téléphone, le bloc Statut vient juste sous l'en-tête. « Télécharger le CV » devient un bouton secondaire : « Mettre à jour le statut » est le seul bouton principal de la fiche, sur ordinateur comme sur téléphone. | `8a97488` |
+| 2 | **Candidats d'une offre**, sur téléphone : un onglet par statut avec le nombre, puis la liste verticale du statut choisi ; le lien public est replié (« Afficher le lien public de l'offre »). Partout : une colonne vide affiche un tiret au lieu de la phrase répétée (la phrase reste lue par les lecteurs d'écran). | `60a214b` |
+| 3 | **Bandeau consultant**, sur téléphone : une barre fine de 44 px de haut, avec un bouton « Quitter » qui garde 44 px de zone tactile. | `7493bef` |
+| 4 | **Liste des offres** : nombre de candidatures (« dont N à examiner »), lieu, contrat, date limite, et filtre Toutes / Ouvertes / Fermées. Les nombres sont comptés sur la liste des candidats de l'entreprise : une autre entreprise ne les change jamais (testé, y compris en accès consultant). | `d420834` |
+| 5 | **Page d'une offre** : « Voir les candidats » devient le bouton principal, en haut, avec le nombre de candidats sous le titre. | `fbd72b4` |
+| 6 | **Analyse en mode démo** : le début du texte du CV n'est plus enregistré ni affiché, seulement le nombre de pages et de mots. | `ce99afd` |
+| 7 | **Administration** : lien « Accès consultant » dans le menu ; sur le tableau de bord de l'administrateur, pour chaque entreprise active, les candidatures à examiner et les offres ouvertes (nombres seulement, aucune donnée de candidat), avec le bouton « Travailler pour cette entreprise » ; page Pays : liste déroulante des fuseaux, groupée par région, avec une aide en mots simples. | `9af8faa` |
+
+### Choix faits en cours de route (à vérifier)
+
+- **Un seul bouton principal par page** : sur la page d'une offre fermée, « Rouvrir l'offre » est aussi devenu secondaire. Sur la fiche d'un candidat, « Planifier » reste principal, mais il est dans le formulaire d'entretien replié, qu'on ouvre soi-même.
+- **Fiche sur téléphone** : le Statut remonte seulement à l'écran (CSS). Au clavier et pour un lecteur d'écran, l'ordre reste celui de la page sur ordinateur (analyse, entretiens, puis statut).
+- **Onglets des candidats** : de simples liens (`?statut=…`), qui marchent sans JavaScript. Par défaut, l'onglet affiché est le premier statut qui a des candidats.
+- **Barre du bas de l'administrateur** : 5 liens, donc des libellés courts « Admin », « Consultant » et « Compte » (« Administration » et « A minha conta » ne tenaient pas à 390 px). Le menu des entreprises garde ses 4 liens.
+- **Anciennes analyses démo** : elles avaient enregistré le début du CV. La fiche n'en affiche plus que la première ligne, qui se termine encore par « Début du texte : ». L'extrait disparaît de la base quand on relance l'analyse.
+- **Liste des fuseaux** : seules les régions principales sont proposées (Afrique, Amérique, Europe…, puis « Autres » avec UTC). Un ancien nom comme `US/Eastern` n'apparaît que s'il est déjà le fuseau du pays, pour ne jamais le perdre en enregistrant. Le serveur revérifie toujours la valeur. L'aide répète un peu l'exemple « Africa/Luanda » de la phrase qui existait déjà.
+- **Texte existant modifié** : `analyse_demo_summary` perd « Début du texte : », dans les 3 langues.
+
 ## 2. Les tests
 
-- **1256 tests passent** (1038 avant la finalisation, 795 à la première version de ce rapport), y compris avec `pytest -W error::sqlalchemy.exc.SAWarning`. La suite complète dure environ 1 min 10 s.
+- **1318 tests passent** (1256 avant la revue UI/UX de l'Espace, 1038 avant la finalisation, 795 à la première version de ce rapport), y compris avec `pytest -W error::sqlalchemy.exc.SAWarning`. La suite complète dure environ 1 min 10 s.
 - **Aucun appel réel** n'est possible pendant les tests :
   - **IA** : la création d'un client Anthropic fait échouer le test ;
   - **SMTP** : la fixture `aucun_envoi_reel` refuse toute connexion à un serveur d'e-mail ;
@@ -136,6 +160,7 @@ Améliorations inspirées d'une revue UI/UX, **sans changer aucun texte** (CSS e
   - `test_entretiens.py`, `test_courriers.py` et `test_suivi.py` ;
   - finalisation : `test_historique.py`, `test_consultant.py`, `test_statuts_feminin.py`, `test_alerte_retrait.py` et `test_purge_derniere_action.py` (et de nouveaux tests dans les fichiers existants : champs des offres, case « Prévenir le candidat », dates en toutes lettres) ;
   - depuis : `test_identite_visuelle.py` (logo, favicon, contrastes WCAG calculés, or jamais en texte sur blanc), `test_tableau_de_bord.py`, `test_fiche_candidat.py` et `test_colonnes_candidats.py` (maquettes de l'Espace) ; `test_migrations.py` vérifie aussi la montée et la descente sur une base v2 remplie ; `test_vitrine.py` couvre les 4 pays, la langue du navigateur, la nouvelle page d'accueil et les pages Services, À propos et Contact (ancres, étiquettes, devis, boutons radio, `?service=` inconnu ou piégé qui ne coche rien, états du formulaire, honeypot, aucune donnée de la maquette dans les gabarits).
+  - revue UI/UX de l'Espace : `test_liste_offres.py` (nombres de candidatures, isolation entre entreprises, filtre, valeurs piégées) et `test_administration_ux.py` (menu, chiffres par entreprise sans donnée personnelle, 403 pour un client, liste des fuseaux) ; nouveaux tests dans `test_fiche_candidat.py`, `test_colonnes_candidats.py` (onglets, `?statut=` piégé, isolation), `test_consultant.py`, `test_suivi_candidats.py` et `test_analyse_cv.py`.
 - **Les tests que je n'ai pas pu faire** sont dans les sections 3 et 4 : un vrai serveur SMTP, un vrai Redis, un vrai navigateur et un lecteur d'écran.
 
 Pour relancer les tests :
@@ -234,7 +259,14 @@ Vérifie dans les 3 langues (PT, FR, EN), puis en mode téléphone (outils de d�
     - menu bordeaux à gauche sur ordinateur, barre en bas sur téléphone ;
     - tableau de bord : les chiffres clés mènent aux bonnes pages, le bouton « Copier le lien » fonctionne ;
     - fiche d'un candidat : le formulaire d'entretien est replié, et s'ouvre après une erreur ;
-    - candidats d'une offre : une colonne par statut, qui défile horizontalement sur téléphone.
+    - candidats d'une offre : une colonne par statut sur ordinateur (un tiret dans une colonne vide) ; sur téléphone, des onglets par statut avec le nombre, et le lien public replié ;
+    - **revue UI/UX** (téléphone à 390 px et ordinateur) :
+      - fiche d'un candidat : sur téléphone, le bloc Statut est juste sous l'en-tête ; « Télécharger le CV » est un bouton secondaire ;
+      - accès consultant sur téléphone : le bandeau est une barre fine avec un bouton « Quitter » ;
+      - liste des offres : les nombres (« dont N à examiner »), le lieu, le contrat, la date limite ; essaie les filtres Ouvertes et Fermées ;
+      - page d'une offre : « Voir les candidats » est le bouton principal, en haut ;
+      - analyse d'un CV sans clé d'IA : aucun extrait du CV, seulement le nombre de pages et de mots ;
+      - administrateur : le lien « Accès consultant » dans le menu (5 liens dans la barre du bas sur téléphone), les nombres par entreprise sur le tableau de bord, et la liste déroulante des fuseaux sur la page Pays.
 12. **Clavier seul** :
     - la touche Tab fait d'abord apparaître « Aller au contenu » ;
     - après une erreur de saisie, le focus est sur le bloc d'erreurs, et les champs en erreur ont une bordure rouge.
