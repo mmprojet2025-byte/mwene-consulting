@@ -268,6 +268,8 @@ Rien n'est inventé, mais certains textes n'ont pas encore été relus :
   - point 3 : accès consultant, clés `consultant_*` et `historique_action_consultant_*`, dans les 3 langues.
   - point 2 : historique des actions, clés `historique_*` (libellés des actions, « Consultant Mwene », « Automatique »…), dans les 3 langues.
   - point 1 : `privacy_form_service_pending` (la phrase portugaise de la page de confidentialité, traduite en FR et EN) et `honeypot_label` (« Ne pas remplir », lu seulement par les lecteurs d'écran).
+- **Revue UI/UX de l'Espace Recrutement** (après la finalisation), nouveaux textes dans les 3 langues :
+  - point 2 : onglets par statut sur téléphone et lien public replié, clés `candidats_tabs_label` et `candidats_public_link_show`.
 - **Textes de l'analyse des CV** (étape 14, clés `analyse_*`, dans les 3 langues). Ils comprennent les mentions « Généré par IA — à vérifier » et « Mode démo — résumé généré sans IA », la phrase qui rappelle que l'analyse ne change pas le statut et ne classe pas les candidats, et les messages d'erreur (PDF illisible, scanné ou trop long). Le message `ia_error_too_many` a aussi changé : il parle maintenant des brouillons **et** des analyses de CV.
 
 ## Avancement de la v3

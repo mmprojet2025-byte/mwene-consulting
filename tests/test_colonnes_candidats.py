@@ -155,11 +155,16 @@ def test_zone_qui_defile_accessible_au_clavier(client, donnees):
     assert 'aria-describedby="columns-hint"' in zone
 
 
-def test_colonnes_defilent_sur_telephone():
+def test_colonnes_sur_ordinateur_onglets_sur_telephone():
+    """Revue UI/UX, point 2 : sous 640 px, les colonnes et la carte du lien public
+    sont masquées ; les onglets, la liste du statut choisi et le lien replié s'affichent."""
     css = (RACINE / "app/static/css/style.css").read_text(encoding="utf-8")
     assert ".colonnes-statut {\n  overflow-x: auto;" in css
     assert "grid-template-columns: repeat(5, minmax(170px, 1fr));" in css  # 5 colonnes sur un écran de 1280 px
-    assert ".colonnes-statut { grid-template-columns: repeat(5, minmax(240px, 82vw)); }" in css
+    assert ".onglets-statut, .liste-statut, .partage-telephone { display: none; }" in css
+    regle = css.index("  .colonnes-statut, .partage-ordinateur { display: none; }")
+    bloc = css[css.rindex("@media (max-width: 640px) {", 0, regle):regle]
+    assert "}\n}" not in bloc
 
 
 def test_lien_public_a_copier(client, donnees):
@@ -193,3 +198,92 @@ def test_isolation_et_administrateur(client, donnees):
     client.post("/pt/espace/deconnexion", data={"csrf_token": jeton(client, "/pt/espace/tableau-de-bord")})
     se_connecter(client, ADMIN)
     assert client.get(f"/pt/espace/offres/{donnees['offre']}/candidats").status_code == 403
+
+
+# --- Téléphone : onglets par statut (revue UI/UX, point 2) --------------------------
+
+
+def onglets(html):
+    return html[html.index('<nav aria-label='):html.index("</nav>", html.index('class="onglets-statut"'))]
+
+
+def liste_du_statut(html):
+    morceau = html[html.index('class="liste-statut"'):]
+    return morceau[:morceau.index("</section>")]
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_onglets_par_statut_avec_le_nombre(client, donnees, lang):
+    se_connecter(client, lang=lang)
+    html = page(client, donnees["offre"], lang)
+    nav = html[html.index('class="onglets-statut"') - 200:]
+    nav = nav[nav.index("<nav"):nav.index("</nav>")]
+    assert f'aria-label="{texte("candidats_tabs_label", lang)}"' in nav
+    nombres = {"recu": 2, "preselectionne": 1, "entretien": 1, "retenu": 0, "refuse": 1}
+    liens = re.findall(r'<a( aria-current="page")? class="onglets-statut__lien" href="([^"]+)">(.*?)</a>', nav)
+    assert [lien[1] for lien in liens] == [
+        f"/{lang}/espace/offres/{donnees['offre']}/candidats?statut={statut}#onglets-statut" for statut in STATUTS_CANDIDAT]
+    for (courant, _, contenu), statut in zip(liens, STATUTS_CANDIDAT):
+        assert texte(f"candidats_column_{statut}", lang) in contenu
+        assert f'<span class="colonne-statut__nombre">{nombres[statut]}</span>' in contenu
+        assert bool(courant) == (statut == "recu")  # par défaut : le premier statut qui a des candidats
+    noms = re.findall(r'<span class="carte-candidat__nom">([^<]+)</span>', liste_du_statut(html))
+    assert noms == ["Pessoa 0", "Pessoa 1"]
+
+
+def test_onglet_choisi(client, donnees):
+    se_connecter(client)
+    html = client.get(f"/pt/espace/offres/{donnees['offre']}/candidats?statut=refuse").get_data(as_text=True)
+    assert re.search(r'aria-current="page" class="onglets-statut__lien" href="[^"]*statut=refuse', html)
+    assert html.count('aria-current="page" class="onglets-statut__lien"') == 1
+    liste = liste_du_statut(html)
+    assert re.findall(r'<span class="carte-candidat__nom">([^<]+)</span>', liste) == ["Pessoa 4"]
+    assert texte("candidats_card_refusal_sent") in liste
+    # Statut sans candidat : la phrase complète (une seule fois sur téléphone).
+    vide = client.get(f"/pt/espace/offres/{donnees['offre']}/candidats?statut=retenu").get_data(as_text=True)
+    assert texte("candidats_column_empty") in liste_du_statut(vide)
+    assert "carte-candidat" not in liste_du_statut(vide)
+
+
+@pytest.mark.parametrize("valeur", ["inconnu", "RECU", "<script>x</script>", "recu%22onmouseover", ""])
+def test_onglet_inconnu_ou_piege(client, donnees, valeur):
+    se_connecter(client)
+    reponse = client.get(f"/pt/espace/offres/{donnees['offre']}/candidats", query_string={"statut": valeur})
+    assert reponse.status_code == 200
+    html = reponse.get_data(as_text=True)
+    assert re.search(r'aria-current="page" class="onglets-statut__lien" href="[^"]*statut=recu#', html)
+    # Jamais recopiée telle quelle (le sélecteur de langue la garde, encodée : %3Cscript%3E).
+    assert "<script>x" not in html and '"onmouseover' not in html
+
+
+def test_onglets_isoles_par_entreprise(app, client, donnees):
+    """Une candidature d'une autre entreprise ne change ni les nombres ni la liste."""
+    with app.app_context():
+        autre = db.session.execute(db.select(Company).filter_by(nom="Autre SA")).scalar_one()
+        offre_autre = JobOffer(company=autre, titre="Outra", description="D", langue="pt", devise="AOA")
+        db.session.add(Candidate(offre=offre_autre, nom="Intrusa", email="x@exemple.test", cv_fichier="f" * 32 + ".pdf",
+                                 consentement_le=datetime.now(timezone.utc), consentement_version=VERSION_CONSENTEMENT,
+                                 consentement_langue="pt", statut="retenu"))
+        db.session.commit()
+    se_connecter(client)
+    html = client.get(f"/pt/espace/offres/{donnees['offre']}/candidats?statut=retenu").get_data(as_text=True)
+    assert "Intrusa" not in html
+    assert re.search(r'statut=retenu#onglets-statut">.*?<span class="colonne-statut__nombre">0</span>', html)
+
+
+def test_colonne_vide_un_tiret_et_la_phrase_pour_les_lecteurs_d_ecran(client, donnees):
+    se_connecter(client)
+    retenu = colonne(page(client, donnees["offre"]), "retenu")
+    assert ('<p class="colonne-statut__vide colonne-statut__vide--tiret"><span aria-hidden="true">—</span>'
+            f'<span class="sr-only">{texte("candidats_column_empty")}</span></p>') in retenu
+
+
+def test_lien_public_replie_sur_telephone(client, donnees):
+    se_connecter(client)
+    html = page(client, donnees["offre"])
+    replie = html[html.index('<details class="card partage-telephone">'):]
+    replie = replie[:replie.index("</details>")]
+    assert f"<summary>{texte('candidats_public_link_show')}</summary>" in replie
+    assert f'value="http://localhost/pt/offres/{donnees["public"]}"' in replie
+    assert 'data-copier="lien-public-candidats-telephone"' in replie
+    assert '<div class="card espace-partage-ligne partage-ordinateur">' in html

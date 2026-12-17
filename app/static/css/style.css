@@ -1659,6 +1659,30 @@ body.espace-app > main { grid-column: 2; min-width: 0; }
 .carte-candidat__detail abbr { text-decoration: none; }
 .carte-candidat__info { font-size: 0.8rem; font-weight: 600; color: var(--accent-texte); }
 .colonne-statut__vide { margin: 0; padding: 14px; border: 1px dashed var(--gray); border-radius: 10px; font-size: 0.85rem; color: var(--text-light); background: rgba(255,255,255,0.5); }
+/* Colonne vide : un tiret (la phrase reste pour les lecteurs d'écran). */
+.colonne-statut__vide--tiret { padding: 8px; text-align: center; font-size: 1rem; }
+
+/* Téléphone (sous 640 px) : onglets par statut et liste verticale à la place des
+   colonnes ; lien public replié. Sur ordinateur, ces éléments sont masqués. */
+.onglets-statut, .liste-statut, .partage-telephone { display: none; }
+@media (max-width: 640px) {
+  .colonnes-statut, .partage-ordinateur { display: none; }
+  .onglets-statut, .liste-statut { display: block; }
+  .onglets-statut { scroll-margin-top: 70px; }
+  .onglets-statut ul { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .onglets-statut__lien {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 12px;
+    border: 1px solid var(--gray-mid); border-radius: 99px; background: var(--white);
+    color: var(--text); font-size: 0.88rem; text-decoration: none;
+  }
+  .onglets-statut__lien:hover { text-decoration: none; border-color: var(--primaire); }
+  .onglets-statut__lien .colonne-statut__nombre { background: var(--gray-light); }
+  .onglets-statut__lien[aria-current="page"] { background: var(--primaire); border-color: var(--primaire); color: var(--white); font-weight: 600; }
+  .onglets-statut__lien[aria-current="page"] .colonne-statut__nombre { background: var(--white); color: var(--primaire); }
+  .partage-telephone { display: block; padding: 0 18px; }
+  .partage-telephone[open] { padding-bottom: 18px; }
+  .partage-telephone summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--primaire); }
+}
 
 @media (max-width: 900px) {
   body.espace-app { display: block; padding-bottom: 84px; }
@@ -1722,7 +1746,6 @@ body.espace-app > main { grid-column: 2; min-width: 0; }
 }
 @media (max-width: 640px) {
   .analyse-points { grid-template-columns: 1fr; }
-  .colonnes-statut { grid-template-columns: repeat(5, minmax(240px, 82vw)); }
   .fiche-avatar { width: 48px; height: 48px; font-size: 1rem; }
   .fiche-entete__identite { flex-direction: column; align-items: flex-start; gap: 10px; }
   .fiche-entete__actions, .fiche-entete__actions .btn { width: 100%; }

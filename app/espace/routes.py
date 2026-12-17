@@ -1330,6 +1330,12 @@ def candidats(id_offre):
     # Une colonne par statut, dans l'ordre de STATUTS_CANDIDAT (maquette Candidats.dc.html).
     # Pas de glisser-déposer : le statut se change sur la fiche du candidat (POST + CSRF).
     colonnes = [(statut, [c for c in liste if c.statut == statut]) for statut in STATUTS_CANDIDAT]
+    # Téléphone (sous 640 px) : un onglet par statut (?statut=…), et la liste du statut
+    # choisi. Seule une valeur de STATUTS_CANDIDAT est acceptée ; sinon, le premier
+    # statut qui a des candidats (ou « reçu »). Tout vient de la liste déjà isolée.
+    statut_choisi = request.args.get("statut")
+    if statut_choisi not in STATUTS_CANDIDAT:
+        statut_choisi = next((statut for statut, groupe in colonnes if groupe), CANDIDAT_RECU)
     # Prochain entretien prévu de chaque candidat (le plus proche dans le futur).
     prochains = {}
     for entretien in db.session.execute(
@@ -1344,7 +1350,7 @@ def candidats(id_offre):
         prochains.setdefault(entretien.candidate_id, entretien)
     return render_template(
         "espace/candidats.html", offre=offre, candidats=liste, colonnes=colonnes,
-        prochains_entretiens=prochains, page="espace",
+        statut_choisi=statut_choisi, prochains_entretiens=prochains, page="espace",
     )
 
 

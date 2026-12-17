@@ -583,6 +583,8 @@
   "candidats_offer_details": "Détails de l'offre",
   "candidats_columns_label": "Candidats par statut",
   "candidats_columns_hint": "Pour changer le statut d'un candidat, ouvrez sa fiche.",
+  "candidats_tabs_label": "Statuts des candidatures",
+  "candidats_public_link_show": "Afficher le lien public de l'offre",
   "candidats_columns_note": "Le statut est toujours choisi par une personne : l'IA ne déplace jamais un candidat.",
   "candidats_column_recu": "Reçues",
   "candidats_column_preselectionne": "Présélectionnées",

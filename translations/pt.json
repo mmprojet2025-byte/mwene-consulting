@@ -583,6 +583,8 @@
   "candidats_offer_details": "Detalhes da oferta",
   "candidats_columns_label": "Candidatos por estado",
   "candidats_columns_hint": "Para alterar o estado de um candidato, abra a sua ficha.",
+  "candidats_tabs_label": "Estados das candidaturas",
+  "candidats_public_link_show": "Mostrar o link público da oferta",
   "candidats_columns_note": "O estado é sempre escolhido por uma pessoa: a IA nunca move um candidato.",
   "candidats_column_recu": "Recebidas",
   "candidats_column_preselectionne": "Pré-selecionadas",

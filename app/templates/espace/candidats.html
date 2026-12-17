@@ -8,6 +8,24 @@
 
 {% block title %}{{ t('candidats_title') }} — {{ offre.titre }} — Mwene Consulting{% endblock %}
 
+{# Carte d'un candidat : dans les colonnes (ordinateur) et dans la liste du statut
+   choisi (téléphone). Nom, date, langue, prochain entretien, refus envoyé ; pas d'e-mail. #}
+{% macro carte(candidat) %}
+{% set entretien = prochains_entretiens.get(candidat.id) %}
+<li>
+<a class="carte-candidat" href="{{ url_for('espace.voir_candidat', id_candidat=candidat.id) }}">
+<span class="carte-candidat__nom">{{ candidat.nom }}</span>
+<span class="carte-candidat__detail">{{ t('candidat_received') | replace('{date}', candidat.cree_le | date_relative) }} · <abbr title="{{ t('language_' ~ candidat.consentement_langue) }}">{{ candidat.consentement_langue | upper }}</abbr></span>
+{% if entretien %}
+<span class="carte-candidat__info">{{ t('candidats_card_interview') | replace('{date}', entretien.debut | date_texte('date_format_short')) | replace('{heure}', entretien.debut | heure_locale('%H:%M')) }}</span>
+{% endif %}
+{% if candidat.courriers | selectattr('type', 'equalto', 'refus') | list %}
+<span class="carte-candidat__info">{{ t('candidats_card_refusal_sent') }}</span>
+{% endif %}
+</a>
+</li>
+{% endmacro %}
+
 {% block content %}
 <section aria-labelledby="candidates-title" class="espace">
 <div class="container">
@@ -35,14 +53,40 @@
 {{ nav.messages_flash() }}
 
 {% if offre.est_ouverte %}
-{# Lien public de l'offre (langue de l'offre, identifiant aléatoire), avec bouton « Copier ». #}
-<div class="card espace-partage-ligne">
-{{ nav.lien_a_copier(url_for('candidature.voir_offre', lang=offre.langue, identifiant=offre.identifiant_public, _external=True), 'lien-public-candidats', t('offres_public_link_title')) }}
+{# Lien public de l'offre (langue de l'offre, identifiant aléatoire), avec bouton « Copier ».
+   Ouvert sur ordinateur ; replié dans un <details> sous 640 px (style.css). Une seule
+   des deux versions est affichée : l'autre est en display: none, ignorée des lecteurs d'écran. #}
+{% set lien_public = url_for('candidature.voir_offre', lang=offre.langue, identifiant=offre.identifiant_public, _external=True) %}
+<div class="card espace-partage-ligne partage-ordinateur">
+{{ nav.lien_a_copier(lien_public, 'lien-public-candidats', t('offres_public_link_title')) }}
 </div>
+<details class="card partage-telephone">
+<summary>{{ t('candidats_public_link_show') }}</summary>
+{{ nav.lien_a_copier(lien_public, 'lien-public-candidats-telephone', t('offres_public_link_title')) }}
+</details>
 {% endif %}
 
 {% if candidats %}
 <p class="form-hint" id="columns-hint">{{ t('candidats_columns_hint') }}</p>
+{# Téléphone (sous 640 px) : un onglet par statut avec le nombre, puis la liste
+   verticale du statut choisi. De simples liens (?statut=…), sans JavaScript. #}
+<nav aria-label="{{ t('candidats_tabs_label') }}" class="onglets-statut" id="onglets-statut">
+<ul>
+{% for statut, liste in colonnes %}
+<li><a{% if statut == statut_choisi %} aria-current="page"{% endif %} class="onglets-statut__lien" href="{{ url_for('espace.candidats', id_offre=offre.id, statut=statut, _anchor='onglets-statut') }}">{{ nav.symbole_statut(statut) }} {{ t('candidats_column_' ~ statut) }} <span class="colonne-statut__nombre">{{ liste | length }}</span></a></li>
+{% endfor %}
+</ul>
+</nav>
+{% for statut, liste in colonnes if statut == statut_choisi %}
+<section aria-labelledby="liste-statut-titre" class="liste-statut">
+<h2 class="sr-only" id="liste-statut-titre">{{ t('candidats_column_' ~ statut) }}</h2>
+{% if liste %}
+<ul class="colonne-statut__cartes">{% for candidat in liste %}{{ carte(candidat) }}{% endfor %}</ul>
+{% else %}
+<p class="colonne-statut__vide">{{ t('candidats_column_empty') }}</p>
+{% endif %}
+</section>
+{% endfor %}
 {# Zone qui défile horizontalement sur petit écran : focusable au clavier (tabindex)
    et nommée (role="region"), pour qu'on puisse la faire défiler sans souris. #}
 <div aria-describedby="columns-hint" aria-label="{{ t('candidats_columns_label') }}" class="colonnes-statut" role="region" tabindex="0">
@@ -50,25 +94,11 @@
 <section aria-labelledby="colonne-{{ statut }}" class="colonne-statut colonne-statut--{{ statut }}">
 <h2 class="colonne-statut__titre" id="colonne-{{ statut }}"><span>{{ nav.symbole_statut(statut) }} {{ t('candidats_column_' ~ statut) }}</span> <span class="colonne-statut__nombre">{{ liste | length }}</span></h2>
 {% if liste %}
-<ul class="colonne-statut__cartes">
-{% for candidat in liste %}
-{% set entretien = prochains_entretiens.get(candidat.id) %}
-<li>
-<a class="carte-candidat" href="{{ url_for('espace.voir_candidat', id_candidat=candidat.id) }}">
-<span class="carte-candidat__nom">{{ candidat.nom }}</span>
-<span class="carte-candidat__detail">{{ t('candidat_received') | replace('{date}', candidat.cree_le | date_relative) }} · <abbr title="{{ t('language_' ~ candidat.consentement_langue) }}">{{ candidat.consentement_langue | upper }}</abbr></span>
-{% if entretien %}
-<span class="carte-candidat__info">{{ t('candidats_card_interview') | replace('{date}', entretien.debut | date_texte('date_format_short')) | replace('{heure}', entretien.debut | heure_locale('%H:%M')) }}</span>
-{% endif %}
-{% if candidat.courriers | selectattr('type', 'equalto', 'refus') | list %}
-<span class="carte-candidat__info">{{ t('candidats_card_refusal_sent') }}</span>
-{% endif %}
-</a>
-</li>
-{% endfor %}
-</ul>
+<ul class="colonne-statut__cartes">{% for candidat in liste %}{{ carte(candidat) }}{% endfor %}</ul>
 {% else %}
-<p class="colonne-statut__vide">{{ t('candidats_column_empty') }}</p>
+{# Colonne vide : un tiret visible (la phrase répétée alourdissait la vue),
+   la phrase complète pour les lecteurs d'écran. #}
+<p class="colonne-statut__vide colonne-statut__vide--tiret"><span aria-hidden="true">—</span><span class="sr-only">{{ t('candidats_column_empty') }}</span></p>
 {% endif %}
 </section>
 {% endfor %}

@@ -583,6 +583,8 @@
   "candidats_offer_details": "Offer details",
   "candidats_columns_label": "Candidates by status",
   "candidats_columns_hint": "To change a candidate's status, open their page.",
+  "candidats_tabs_label": "Application statuses",
+  "candidats_public_link_show": "Show the public link to the offer",
   "candidats_columns_note": "The status is always chosen by a person: the AI never moves a candidate.",
   "candidats_column_recu": "Received",
   "candidats_column_preselectionne": "Shortlisted",
