@@ -118,6 +118,40 @@
 {# Pas en accès consultant : sous le tableau de bord de l'entreprise, le lien
    « Administration » du menu suffit. #}
 {% if current_user.is_admin and not mode_consultant() %}
+{# Entreprises actives : des nombres seulement (aucune donnée de candidat), calculés
+   par _chiffres_par_entreprise(), et un bouton pour travailler pour chacune. #}
+<section aria-labelledby="companies-title" class="card">
+<h2 id="companies-title">{{ t('admin_dashboard_companies_title') }}</h2>
+{% if chiffres_entreprises %}
+<table class="table table--stack">
+<thead>
+<tr>
+<th scope="col">{{ t('admin_col_name') }}</th>
+<th scope="col">{{ t('admin_dashboard_col_to_review') }}</th>
+<th scope="col">{{ t('admin_dashboard_col_open_offers') }}</th>
+<th scope="col"><span class="sr-only">{{ t('consultant_col_action') }}</span></th>
+</tr>
+</thead>
+<tbody>
+{% for entreprise, a_examiner, ouvertes in chiffres_entreprises %}
+<tr>
+<td data-label="{{ t('admin_col_name') }}">{{ entreprise.nom }}</td>
+<td class="chiffre-admin" data-label="{{ t('admin_dashboard_col_to_review') }}">{{ a_examiner }}</td>
+<td class="chiffre-admin" data-label="{{ t('admin_dashboard_col_open_offers') }}">{{ ouvertes }}</td>
+<td data-label="{{ t('consultant_col_action') }}">
+<form action="{{ url_for('espace.commencer_consultant', id_entreprise=entreprise.id) }}" method="post">
+<input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
+<button aria-label="{{ t('consultant_start_for') | replace('{entreprise}', entreprise.nom) }}" class="btn btn--outline btn--sm" type="submit">{{ t('consultant_start') }}</button>
+</form>
+</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+<p class="form-hint">{{ t('consultant_none') }}</p>
+{% endif %}
+</section>
 <div class="espace-grid espace-grid--tiles">
 <a class="card espace-tile" href="{{ url_for('espace.admin') }}">
 <h2>{{ t('admin_title') }}</h2>

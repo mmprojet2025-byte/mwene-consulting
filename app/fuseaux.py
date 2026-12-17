@@ -24,6 +24,30 @@ def fuseau_valide(nom):
     return isinstance(nom, str) and nom in fuseaux_disponibles()
 
 
+# Régions de la liste déroulante des fuseaux (page Pays), dans cet ordre. Le nom de
+# chaque région est traduit (pays_timezone_region_<région en minuscules>).
+REGIONS_FUSEAUX = ("Africa", "America", "Antarctica", "Arctic", "Asia", "Atlantic",
+                   "Australia", "Europe", "Indian", "Pacific")
+
+
+def fuseaux_par_region(fuseau_actuel=None):
+    """Liste de (région, [fuseaux]) pour une liste déroulante, puis ("other", …) avec
+    UTC. Les anciens noms (« US/Eastern »…) ne sont pas proposés, sauf le fuseau
+    actuel s'il en est un : il reste choisi et n'est jamais perdu en enregistrant.
+    Seul l'affichage change : la validation reste fuseau_valide()."""
+    groupes = {region: [] for region in REGIONS_FUSEAUX}
+    for nom in fuseaux_disponibles():
+        region = nom.split("/", 1)[0]
+        if region in groupes and "/" in nom:
+            groupes[region].append(nom)
+    autres = ["UTC"]
+    if fuseau_valide(fuseau_actuel) and fuseau_actuel != "UTC" and not any(
+        fuseau_actuel in liste for liste in groupes.values()
+    ):
+        autres.append(fuseau_actuel)
+    return [(region.lower(), groupes[region]) for region in REGIONS_FUSEAUX] + [("other", autres)]
+
+
 def en_utc(moment):
     """Une date de la base (sans fuseau, en UTC) devient une date « avec fuseau » UTC."""
     if moment.tzinfo is None:

@@ -99,17 +99,23 @@
 </div>
 <div class="form-group">
 <label class="form-label" for="country-timezone">{{ t('pays_timezone_label') }}</label>
-<input{{ nav.etat_champ(erreurs, ['admin_error_timezone'], 'country-timezone-hint') }} autocomplete="off" class="form-control" id="country-timezone" list="fuseaux" name="fuseau" required="" type="text" value="{{ saisie.get('fuseau', '') }}"/>
-<span class="form-hint" id="country-timezone-hint">{{ t('pays_timezone_hint') }}</span>
+{# Liste déroulante groupée par région (fuseaux_par_region) ; le serveur revérifie
+   toujours la valeur reçue (fuseau_valide). Aide en mots simples au-dessous. #}
+<select{{ nav.etat_champ(erreurs, ['admin_error_timezone'], 'country-timezone-hint') }} class="form-control" id="country-timezone" name="fuseau" required="">
+<option value="">{{ t('offres_choose') }}</option>
+{% for region, noms in groupes_fuseaux %}
+<optgroup label="{{ t('pays_timezone_region_' ~ region) }}">
+{% for nom in noms %}<option value="{{ nom }}"{% if saisie.get('fuseau') == nom %} selected=""{% endif %}>{{ nom }}</option>{% endfor %}
+</optgroup>
+{% endfor %}
+</select>
+<span class="form-hint" id="country-timezone-hint">{{ t('pays_timezone_help') }} {{ t('pays_timezone_hint') }}</span>
 </div>
 <div class="form-group">
 <label class="form-label" for="country-retention">{{ t('pays_retention_label') }}</label>
 <input{{ nav.etat_champ(erreurs, ['pays_error_retention'], 'country-retention-hint') }} class="form-control" id="country-retention" inputmode="numeric" max="{{ duree_max }}" min="{{ duree_min }}" name="duree" type="number" value="{{ saisie.get('duree', '') }}"/>
 <span class="form-hint" id="country-retention-hint">{{ t('pays_retention_hint') }}</span>
 </div>
-<datalist id="fuseaux">
-{% for nom in fuseaux %}<option value="{{ nom }}"></option>{% endfor %}
-</datalist>
 <button class="btn btn--primary" type="submit">{% if pays_modifie %}{{ t('admin_save') }}{% else %}{{ t('pays_create_submit') }}{% endif %}</button>
 </form>
 </div>

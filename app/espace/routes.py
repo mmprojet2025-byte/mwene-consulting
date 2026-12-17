@@ -46,7 +46,9 @@ from app.courriers import (
     preparer_courrier,
 )
 from app.courriel import envoyer_email
-from app.fuseaux import HeureInvalide, fuseau_valide, fuseaux_disponibles, locale_vers_utc, maintenant_utc
+from app.fuseaux import (
+    HeureInvalide, fuseau_valide, fuseaux_disponibles, fuseaux_par_region, locale_vers_utc, maintenant_utc,
+)
 from app.i18n import LANGUES, brancher_langue, t
 from app.models import (
     ActionLog,
@@ -116,6 +118,7 @@ RUBRIQUES_ESPACE = {
     "changer_langue_emails": "compte",
     "admin_pays": "pays",
     "modifier_pays": "pays",
+    "admin_consultant": "consultant",
 }
 
 
@@ -142,6 +145,10 @@ def rubrique_du_menu():
         rubrique = "admin"
     else:
         rubrique = "offres"
+    if rubrique == "consultant" and mode_consultant():
+        # En accès consultant, le menu est celui de l'entreprise : « Administration »
+        # y mène aussi au choix de l'entreprise.
+        rubrique = "admin"
     return {"rubrique_espace": rubrique}
 
 
@@ -237,7 +244,7 @@ def tableau_de_bord():
         }
     return render_template(
         "espace/tableau-de-bord.html", resume=resume, page="espace", maintenant=maintenant_utc(),
-        jours_entretiens=JOURS_ENTRETIENS_A_VENIR,
+        jours_entretiens=JOURS_ENTRETIENS_A_VENIR, chiffres_entreprises=_chiffres_par_entreprise(),
     )
 
 
@@ -776,7 +783,7 @@ def _afficher_pays(erreurs=(), saisie=None, statut=200, pays_modifie=None):
         pays_modifie=pays_modifie,
         erreurs=erreurs,
         saisie=saisie or {},
-        fuseaux=fuseaux_disponibles(),
+        groupes_fuseaux=fuseaux_par_region((saisie or {}).get("fuseau")),
         duree_min=DUREE_CONSERVATION_MIN,
         duree_max=DUREE_CONSERVATION_MAX,
         page="espace",
@@ -837,6 +844,35 @@ def modifier_pays(id_pays):
 # session (CLE_CONSULTANT) et relue à chaque requête par entreprise_courante(),
 # qui l'ignore pour un compte client. Chaque action est notée dans l'historique
 # avec le compte de l'administrateur.
+
+
+def _chiffres_par_entreprise():
+    """Tableau de bord de l'administrateur Mwene (revue UI/UX, point 7) : pour chaque
+    entreprise active, le nombre de candidatures à examiner (statut « reçu ») et
+    d'offres ouvertes.
+
+    C'est la SEULE lecture de l'Espace qui couvre plusieurs entreprises : elle ne
+    renvoie que des nombres (jamais un nom, un e-mail ni un CV de candidat), et
+    seulement à un administrateur hors accès consultant (sinon, une liste vide).
+    Liste de (entreprise, à examiner, offres ouvertes), par nom d'entreprise.
+    """
+    if not (current_user.is_authenticated and current_user.is_admin and not mode_consultant()):
+        return []
+    entreprises = db.session.execute(
+        db.select(Company).where(Company.active.is_(True)).order_by(Company.nom, Company.id)
+    ).scalars().all()
+    a_examiner = dict(db.session.execute(
+        db.select(JobOffer.company_id, db.func.count(Candidate.id))
+        .join(Candidate.offre)
+        .where(Candidate.statut == CANDIDAT_RECU)
+        .group_by(JobOffer.company_id)
+    ).all())
+    ouvertes = dict(db.session.execute(
+        db.select(JobOffer.company_id, db.func.count(JobOffer.id))
+        .where(JobOffer.statut == OFFRE_OUVERTE)
+        .group_by(JobOffer.company_id)
+    ).all())
+    return [(entreprise, a_examiner.get(entreprise.id, 0), ouvertes.get(entreprise.id, 0)) for entreprise in entreprises]
 
 
 def _afficher_consultant(erreurs=(), statut=200):
