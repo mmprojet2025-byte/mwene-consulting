@@ -127,20 +127,94 @@ def test_barre_du_bas_a_5_colonnes_pour_l_administrateur():
 # --- Tableau de bord de l'administrateur -----------------------------------------------------
 
 
+def lignes_du_tableau(tableau):
+    """[(nom, pays, à examiner, offres ouvertes)] dans l'ordre du tableau. Un nombre > 0
+    est dans une pastille, 0 est écrit à part."""
+    lignes = []
+    for ligne in re.findall(r"<tr>(.*?)</tr>", tableau, re.S)[1:]:
+        nom = re.search(r'<button class="lien-entreprise" type="submit">([^<]+)<', ligne).group(1)
+        cellules = re.findall(r"<td[^>]*>(.*?)</td>", ligne, re.S)
+        nombres = [re.search(r'<span class="(pastille|chiffre-admin__zero)">(\d+)</span>', c).groups() for c in cellules[2:]]
+        lignes.append((nom, cellules[1], *nombres))
+    return lignes
+
+
 @pytest.mark.parametrize("lang", LANGUES)
 def test_chiffres_par_entreprise_active(client, donnees, lang):
     se_connecter(client, lang=lang)
     html = client.get(f"/{lang}/espace/tableau-de-bord").get_data(as_text=True)
     tableau = tableau_entreprises(html)
     assert texte("admin_dashboard_companies_title", lang) in tableau
-    for cle in ("admin_col_name", "admin_dashboard_col_to_review", "admin_dashboard_col_open_offers"):
-        assert f'<th scope="col">{texte(cle, lang)}</th>' in tableau
-    lignes = re.findall(r"<tr>\s*<td[^>]*>([^<]+)</td>\s*<td[^>]*>(\d+)</td>\s*<td[^>]*>(\d+)</td>", tableau)
-    # Par nom ; l'entreprise désactivée n'apparaît pas. Kianda : 3 reçues (offre fermée
-    # comprise), 1 offre ouverte ; la présélectionnée et la refusée ne comptent pas.
-    assert lignes == [("Bela SA", "0", "1"), ("Kianda Lda", "3", "1")]
-    assert f'action="/{lang}/espace/admin/consultant/{donnees["kianda"]}"' in tableau
-    assert 'name="csrf_token"' in tableau
+    assert texte("admin_dashboard_companies_hint", lang) in tableau
+    entetes = re.findall(r'<th scope="col">([^<]+)</th>', tableau)
+    assert entetes == [texte(cle, lang) for cle in ("admin_col_name", "admin_col_country",
+                                                   "admin_dashboard_col_to_review", "admin_dashboard_col_open_offers")]
+    # Le plus à examiner en haut ; l'entreprise désactivée n'apparaît pas. Kianda : 3 reçues
+    # (offre fermée comprise), 1 offre ouverte ; la présélectionnée et la refusée ne comptent pas.
+    angola = texte("country_ao", lang)
+    assert lignes_du_tableau(tableau) == [
+        ("Kianda Lda", angola, ("pastille", "3"), ("pastille", "1")),
+        ("Bela SA", angola, ("chiffre-admin__zero", "0"), ("pastille", "1")),
+    ]
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_le_nom_est_le_bouton_travailler_pour(client, donnees, lang):
+    """Le nom de l'entreprise est le bouton (POST + CSRF) ; son nom accessible commence par
+    le nom visible et dit l'action. Pas de gros bouton répété."""
+    se_connecter(client, lang=lang)
+    tableau = tableau_entreprises(client.get(f"/{lang}/espace/tableau-de-bord").get_data(as_text=True))
+    formulaire = re.search(rf'<form action="/{lang}/espace/admin/consultant/{donnees["kianda"]}" class="form-entreprise" '
+                           r'method="post">(.*?)</form>', tableau, re.S).group(1)
+    assert 'name="csrf_token"' in formulaire
+    assert (f'<button class="lien-entreprise" type="submit">Kianda Lda<span class="sr-only"> — '
+            f'{texte("consultant_start", lang)}</span><span aria-hidden="true" class="lien-entreprise__fleche">→</span></button>'
+            ) in formulaire
+    assert "btn" not in tableau and "aria-label" not in formulaire
+    assert tableau.count('class="lien-entreprise"') == 2
+
+
+def test_le_bouton_ouvre_l_acces_consultant(client, donnees):
+    se_connecter(client)
+    reponse = client.post(f"/pt/espace/admin/consultant/{donnees['kianda']}", data={"csrf_token": jeton(client)})
+    assert reponse.status_code == 302
+    assert "Kianda Lda" in client.get("/pt/espace/tableau-de-bord").get_data(as_text=True)
+    sans_jeton = client.post(f"/pt/espace/admin/consultant/{donnees['bela']}")
+    assert sans_jeton.status_code == 400
+
+
+def test_tri_par_nom_a_egalite(app, client, donnees):
+    """À égalité de candidatures à examiner, l'ordre est celui des noms (sans tenir compte
+    des majuscules)."""
+    with app.app_context():
+        angola = db.session.get(Country, donnees["angola"])
+        db.session.add_all([Company(nom="alfa Lda", country=angola), Company(nom="Zeta SA", country=angola)])
+        db.session.commit()
+    se_connecter(client)
+    tableau = tableau_entreprises(client.get("/pt/espace/tableau-de-bord").get_data(as_text=True))
+    assert [ligne[0] for ligne in lignes_du_tableau(tableau)] == ["Kianda Lda", "alfa Lda", "Bela SA", "Zeta SA"]
+
+
+@pytest.mark.parametrize("lang", LANGUES)
+def test_date_du_jour_et_pas_de_cartes_qui_repetent_le_menu(client, donnees, lang):
+    se_connecter(client, lang=lang)
+    html = client.get(f"/{lang}/espace/tableau-de-bord").get_data(as_text=True)
+    contenu = html[html.index('<main id="main-content"'):html.index("</main>")]
+    assert re.search(r'<p class="espace-date">[^<]+</p>\s*<h1 id="dashboard-title">', contenu)
+    assert "espace-tile" not in contenu
+    for cle in ("admin_intro", "consultant_intro", "pays_intro"):
+        assert texte(cle, lang) not in contenu
+
+
+def test_tableau_sans_debordement():
+    """Rien d'insécable dans le tableau : il tient de 360 à 1440 px (vérifié dans Chrome)."""
+    from pathlib import Path
+    css = (Path(__file__).resolve().parent.parent / "app/static/css/style.css").read_text(encoding="utf-8")
+    debut = css.index(".table--entreprises { table-layout: auto; }")
+    bloc = css[debut:css.index(".pastille {", debut)]
+    # Seule la flèche est insécable (elle suit le dernier mot du nom).
+    assert bloc.count("nowrap") == 1 and ".lien-entreprise__fleche { margin-left: 6px; white-space: nowrap; }" in bloc
+    assert "min-width" not in bloc and "overflow-wrap: anywhere;" in bloc  # un nom très long passe à la ligne
 
 
 def test_aucune_donnee_personnelle(client, donnees):
@@ -173,7 +247,7 @@ def test_la_fonction_se_protege_elle_meme(app, donnees):
         assert _chiffres_par_entreprise() == []
     with app.test_request_context("/pt/espace/tableau-de-bord"):
         login_user(db.session.get(User, donnees["admin"]))
-        assert [(e.nom, n, o) for e, n, o in _chiffres_par_entreprise()] == [("Bela SA", 0, 1), ("Kianda Lda", 3, 1)]
+        assert [(e.nom, n, o) for e, n, o in _chiffres_par_entreprise()] == [("Kianda Lda", 3, 1), ("Bela SA", 0, 1)]
 
 
 @pytest.mark.parametrize("chemin", ["admin/consultant", "admin/pays"])

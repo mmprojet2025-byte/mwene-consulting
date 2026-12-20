@@ -12,8 +12,8 @@
 
 <div class="espace-head">
 <div>
-{% if resume is not none %}
 <p class="espace-date">{{ maintenant | date_texte }}</p>
+{% if resume is not none %}
 <h1 id="dashboard-title">{{ t('dashboard_greeting') }}</h1>
 {% else %}
 <h1 id="dashboard-title">{{ t('espace_dashboard_title') }}</h1>
@@ -114,36 +114,40 @@
 {% endif %}
 {% endif %}
 
-{# --- Administration Mwene : raccourcis ------------------------------------------ #}
-{# Pas en accès consultant : sous le tableau de bord de l'entreprise, le lien
-   « Administration » du menu suffit. #}
+{# --- Administration Mwene : entreprises actives ------------------------------------ #}
+{# Pas en accès consultant : le tableau de bord est alors celui de l'entreprise. #}
 {% if current_user.is_admin and not mode_consultant() %}
-{# Entreprises actives : des nombres seulement (aucune donnée de candidat), calculés
-   par _chiffres_par_entreprise(), et un bouton pour travailler pour chacune. #}
+{# Des nombres seulement (aucune donnée de candidat), calculés par
+   _chiffres_par_entreprise() et triés : le plus à examiner en haut, puis par nom.
+   Le nom de l'entreprise est le bouton qui ouvre l'accès consultant (POST + CSRF) ;
+   son nom accessible commence par le nom visible (« Kianda Lda — Travailler pour
+   cette entreprise »). Pas de cartes de raccourcis : le menu suffit. #}
 <section aria-labelledby="companies-title" class="card">
 <h2 id="companies-title">{{ t('admin_dashboard_companies_title') }}</h2>
 {% if chiffres_entreprises %}
-<table class="table table--stack">
+<p class="form-hint">{{ t('admin_dashboard_companies_hint') }}</p>
+<table class="table table--stack table--entreprises">
 <thead>
 <tr>
 <th scope="col">{{ t('admin_col_name') }}</th>
+<th scope="col">{{ t('admin_col_country') }}</th>
 <th scope="col">{{ t('admin_dashboard_col_to_review') }}</th>
 <th scope="col">{{ t('admin_dashboard_col_open_offers') }}</th>
-<th scope="col"><span class="sr-only">{{ t('consultant_col_action') }}</span></th>
 </tr>
 </thead>
 <tbody>
 {% for entreprise, a_examiner, ouvertes in chiffres_entreprises %}
 <tr>
-<td data-label="{{ t('admin_col_name') }}">{{ entreprise.nom }}</td>
-<td class="chiffre-admin" data-label="{{ t('admin_dashboard_col_to_review') }}">{{ a_examiner }}</td>
-<td class="chiffre-admin" data-label="{{ t('admin_dashboard_col_open_offers') }}">{{ ouvertes }}</td>
-<td data-label="{{ t('consultant_col_action') }}">
-<form action="{{ url_for('espace.commencer_consultant', id_entreprise=entreprise.id) }}" method="post">
+<td data-label="{{ t('admin_col_name') }}">
+<form action="{{ url_for('espace.commencer_consultant', id_entreprise=entreprise.id) }}" class="form-entreprise" method="post">
 <input name="csrf_token" type="hidden" value="{{ csrf_token() }}"/>
-<button aria-label="{{ t('consultant_start_for') | replace('{entreprise}', entreprise.nom) }}" class="btn btn--outline btn--sm" type="submit">{{ t('consultant_start') }}</button>
+<button class="lien-entreprise" type="submit">{{ entreprise.nom }}<span class="sr-only"> — {{ t('consultant_start') }}</span><span aria-hidden="true" class="lien-entreprise__fleche">→</span></button>
 </form>
 </td>
+<td data-label="{{ t('admin_col_country') }}">{{ entreprise.country.nom(lang) if entreprise.country.nom_traduit else entreprise.country.code }}</td>
+{% for nombre, cle in [(a_examiner, 'admin_dashboard_col_to_review'), (ouvertes, 'admin_dashboard_col_open_offers')] %}
+<td class="chiffre-admin" data-label="{{ t(cle) }}">{% if nombre %}<span class="pastille">{{ nombre }}</span>{% else %}<span class="chiffre-admin__zero">0</span>{% endif %}</td>
+{% endfor %}
 </tr>
 {% endfor %}
 </tbody>
@@ -152,24 +156,6 @@
 <p class="form-hint">{{ t('consultant_none') }}</p>
 {% endif %}
 </section>
-<div class="espace-grid espace-grid--tiles">
-<a class="card espace-tile" href="{{ url_for('espace.admin') }}">
-<h2>{{ t('admin_title') }}</h2>
-<p>{{ t('admin_intro') }}</p>
-</a>
-<a class="card espace-tile" href="{{ url_for('espace.admin_consultant') }}">
-<h2>{{ t('consultant_title') }}</h2>
-<p>{{ t('consultant_intro') }}</p>
-</a>
-<a class="card espace-tile" href="{{ url_for('espace.admin_pays') }}">
-<h2>{{ t('pays_title') }}</h2>
-<p>{{ t('pays_intro') }}</p>
-</a>
-<a class="card espace-tile" href="{{ url_for('espace.mon_compte') }}">
-<h2>{{ t('compte_title') }}</h2>
-<p>{{ t('compte_tile_text') }}</p>
-</a>
-</div>
 {% endif %}
 </div>
 </section>

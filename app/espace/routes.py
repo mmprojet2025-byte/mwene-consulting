@@ -25,6 +25,7 @@ from flask import (
 )
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import selectinload
 from werkzeug.utils import secure_filename
 
 from app.ai import ErreurIA, analyser_cv, ia_disponible, proposer_brouillon
@@ -854,12 +855,13 @@ def _chiffres_par_entreprise():
     C'est la SEULE lecture de l'Espace qui couvre plusieurs entreprises : elle ne
     renvoie que des nombres (jamais un nom, un e-mail ni un CV de candidat), et
     seulement à un administrateur hors accès consultant (sinon, une liste vide).
-    Liste de (entreprise, à examiner, offres ouvertes), par nom d'entreprise.
+    Liste de (entreprise, à examiner, offres ouvertes) : les plus nombreuses
+    candidatures à examiner en haut, puis par nom d'entreprise.
     """
     if not (current_user.is_authenticated and current_user.is_admin and not mode_consultant()):
         return []
     entreprises = db.session.execute(
-        db.select(Company).where(Company.active.is_(True)).order_by(Company.nom, Company.id)
+        db.select(Company).where(Company.active.is_(True)).options(selectinload(Company.country))
     ).scalars().all()
     a_examiner = dict(db.session.execute(
         db.select(JobOffer.company_id, db.func.count(Candidate.id))
@@ -872,7 +874,8 @@ def _chiffres_par_entreprise():
         .where(JobOffer.statut == OFFRE_OUVERTE)
         .group_by(JobOffer.company_id)
     ).all())
-    return [(entreprise, a_examiner.get(entreprise.id, 0), ouvertes.get(entreprise.id, 0)) for entreprise in entreprises]
+    lignes = [(entreprise, a_examiner.get(entreprise.id, 0), ouvertes.get(entreprise.id, 0)) for entreprise in entreprises]
+    return sorted(lignes, key=lambda ligne: (-ligne[1], ligne[0].nom.casefold(), ligne[0].id))
 
 
 def _afficher_consultant(erreurs=(), statut=200):

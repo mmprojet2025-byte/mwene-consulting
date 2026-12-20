@@ -1669,8 +1669,29 @@ body.espace-app > main { grid-column: 2; min-width: 0; }
 .carte-candidat__detail abbr { text-decoration: none; }
 .carte-candidat__info { font-size: 0.8rem; font-weight: 600; color: var(--accent-texte); }
 .colonne-statut__vide { margin: 0; padding: 14px; border: 1px dashed var(--gray); border-radius: 10px; font-size: 0.85rem; color: var(--text-light); background: rgba(255,255,255,0.5); }
-/* Tableau de bord de l'administrateur : nombres par entreprise. */
-.chiffre-admin { font-family: var(--font-head); font-weight: 600; font-size: 1.05rem; }
+/* Tableau de bord de l'administrateur : nombres par entreprise. Rien n'y est
+   « nowrap » : le tableau tient sans débordement de 360 à 1440 px. */
+.table--entreprises { table-layout: auto; }
+.table--entreprises td { vertical-align: middle; }
+.form-entreprise { margin: 0; }
+/* Le nom de l'entreprise est un bouton (POST) qui a l'air d'un lien. */
+.lien-entreprise {
+  display: block; min-height: 44px; padding: 10px 0;
+  background: none; border: 0; cursor: pointer; text-align: left;
+  font: inherit; font-weight: 600; line-height: 1.5; color: var(--primaire); overflow-wrap: anywhere;
+}
+.lien-entreprise:hover { text-decoration: underline; }
+.lien-entreprise:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--radius); }
+.lien-entreprise__fleche { margin-left: 6px; white-space: nowrap; }
+.chiffre-admin { font-family: var(--font-head); font-weight: 600; font-size: 1rem; }
+.chiffre-admin__zero { color: var(--text-light); }
+/* Pastille bordeaux pour un nombre supérieur à 0 (blanc sur bordeaux : 13:1). */
+.pastille {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: none; align-self: center;  /* jamais étirée dans une cellule en flex (téléphone) */
+  min-width: 30px; padding: 2px 10px; border-radius: 99px;
+  background: var(--primaire); color: var(--white); font-size: 0.9rem;
+}
 
 /* Liste des offres : filtre Toutes / Ouvertes / Fermées, nombre de candidatures. */
 .filtres-offres ul { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
